@@ -37,6 +37,11 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     private CanvasGroup _lockedPanel;
     private float _unlockTime;
 
+    /// <summary>Điểm phong cảnh đang chơi (đặt khi bấm "Bắt đầu ghép hình").</summary>
+    public int CurrentSpotId { get; private set; } = 1;
+
+    private UIScreen _lastMap = UIScreen.MapCity;
+
     /// <summary>Màn đang hiện.</summary>
     public UIScreen Current { get; private set; }
 
@@ -82,6 +87,26 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     public void ShowSuccess() => Show(UIScreen.Success);
     public void ShowCollection() => Show(UIScreen.Collection);
     public void ShowSettings() => Show(UIScreen.Settings);
+
+    /// <summary>Thanh dưới → Bản đồ: mở lại cấp bản đồ xem gần nhất (thành phố hoặc khuôn viên).</summary>
+    public void ShowMap() => Show(_lastMap);
+
+    /// <summary>Bottom sheet → "Bắt đầu ghép hình" ở điểm <paramref name="spotId"/>.</summary>
+    public void StartPuzzle(int spotId)
+    {
+        CurrentSpotId = spotId;
+        Show(UIScreen.Play);
+    }
+
+    /// <summary>
+    /// Ghép xong điểm đang chơi: lưu đã giải rồi sang Thành công.
+    /// (Phần D sẽ gọi qua OnSolved; hiện nút debug "Simulate solved" gọi hàm này.)
+    /// </summary>
+    public void CompletePuzzle()
+    {
+        SpotProgress.MarkSolved(CurrentSpotId);
+        Show(UIScreen.Success);
+    }
 
     /// <summary>Chạm Splash: đi tới bước đầu tiên chưa xong (xem ShowNextOnboardingStep).</summary>
     public void ContinueFromSplash() => ShowNextOnboardingStep();
@@ -159,6 +184,9 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
 
         if (hintText != null)
             hintText.SetActive(false);
+
+        if (target == UIScreen.MapCity || target == UIScreen.MapCampus)
+            _lastMap = target;
 
         Current = target;
         _hasCurrent = true;

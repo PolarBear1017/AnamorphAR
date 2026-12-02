@@ -27,5 +27,9 @@ public enum ThemeToken
     Orb,        // hình tròn quầng sáng ở màn Bắt đầu (prototype: Orb)
     OrbGlow,    // ánh toả quanh quầng sáng, có độ trong suốt (prototype: OrbGlow)
     Shadow,     // bóng của thẻ minh hoạ
-    Danger      // chữ báo lỗi
+    Danger,     // chữ báo lỗi
+
+    // Bước 6
+    Scrim,      // lớp tối mờ phía sau bottom sheet (có độ trong suốt)
+    OnWarm      // chữ đặt trên nền Warm (nhãn "Bạn ở đây", "Manh mối mới", ghim Taipei Tech)
 }

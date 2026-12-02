@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3c39c74b195ec84b84e7016856aa672, type: 3}
+  m_Name: CampusSpots
+  m_EditorClassIdentifier: Assembly-CSharp::CampusSpots
+  spots:
+  - id: 1
+    nameKey: scene1
+    clueKey: clueText
+    mapPosition: {x: 0.17, y: 0.72}
+    latitude: 0
+    longitude: 0
+    radius: 30
+    mockDistance: 140
+    photo: {fileID: 0}
+    debugState: 0
+  - id: 2
+    nameKey: scene2
+    clueKey: clueText
+    mapPosition: {x: 0.51, y: 0.5}
+    latitude: 0
+    longitude: 0
+    radius: 30
+    mockDistance: 210
+    photo: {fileID: 0}
+    debugState: 0
+  - id: 3
+    nameKey: scene3
+    clueKey: clueText
+    mapPosition: {x: 0.83, y: 0.76}
+    latitude: 0
+    longitude: 0
+    radius: 30
+    mockDistance: 260
+    photo: {fileID: 0}
+    debugState: 0
+  - id: 4
+    nameKey: scene4
+    clueKey: clueText
+    mapPosition: {x: 0.24, y: 0.28}
+    latitude: 0
+    longitude: 0
+    radius: 30
+    mockDistance: 320
+    photo: {fileID: 0}
+    debugState: 0
+  - id: 5
+    nameKey: scene5
+    clueKey: clueText
+    mapPosition: {x: 0.8, y: 0.24}
+    latitude: 0
+    longitude: 0
+    radius: 30
+    mockDistance: 380
+    photo: {fileID: 0}
+    debugState: 0

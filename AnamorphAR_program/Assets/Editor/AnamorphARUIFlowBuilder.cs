@@ -49,6 +49,12 @@ public static class AnamorphARUIFlowBuilder
     private static TMP_FontAsset _pixelFont;
     private static TMP_FontAsset _boldFont;      // WenKai Bold cho tiêu đề lớn (prototype: font-weight 700)
     private static Sprite _rounded, _circle, _glow, _orbGlow, _iconLocation, _iconCamera, _spinner;
+    private static Sprite _ring, _ringDashed, _iconCheck, _iconLock, _iconLocate, _iconMap, _iconGrid, _iconBack,
+        _mapRiver, _mapArc, _roundedDashed;
+
+    private const string SpotsFolder = "Assets/Data";
+    private const string SpotsPath = SpotsFolder + "/CampusSpots.asset";
+    private const float NavHeight = 84f;      // thanh dưới (UI_Handoff_A.md mục 3.11)
 
     // ---------- Biểu tượng pixel (mỗi ký tự = một ô vuông) ----------
     // W = Warm (vàng cam) · K = Ink (chữ chính; ở chế độ tối là màu kem) · C = Card (trắng kem)
@@ -90,11 +96,36 @@ public static class AnamorphARUIFlowBuilder
         ".C.",
     };
 
+    // Ghim Taipei Tech trên bản đồ thành phố (prototype: 48 × 60 px, lưới 13 × 16).
+    // A = Accent (xanh) · D = Deco (mảng sáng bên trái) · W = Warm (tâm vàng).
+    private static readonly string[] CityPinPixels =
+    {
+        "....AAAAA....",
+        "..AAAAAAAAA..",
+        ".ADDAAAAAAAA.",
+        ".ADAAAAAAAAA.",
+        "ADDAAWWWAAAAA",
+        "ADAAAWWWAAAAA",
+        "ADAAAWWWAAAAA",
+        ".ADAAAAAAAAA.",
+        ".AAAAAAAAAAA.",
+        "..AAAAAAAAA..",
+        "...AAAAAAA...",
+        "....AAAAA....",
+        ".....AAA.....",
+        ".....AAA.....",
+        "......A......",
+        "......A......",
+    };
+    private const float CityPinWidth = 48f, CityPinHeight = 60f;
+
     private static readonly Dictionary<char, ThemeToken> PixelColors = new Dictionary<char, ThemeToken>
     {
         { 'W', ThemeToken.Warm },
         { 'K', ThemeToken.Ink },
         { 'C', ThemeToken.Card },
+        { 'A', ThemeToken.Accent },
+        { 'D', ThemeToken.Deco },
     };
 
     // ---------- Mô tả chữ / nút ----------
@@ -148,6 +179,17 @@ public static class AnamorphARUIFlowBuilder
     private static readonly RaisedStyle SecondaryStyle = new RaisedStyle
         { face = ThemeToken.Line, hasFill = true, fill = ThemeToken.Card, borderWidth = 1.5f, shadow = ThemeToken.Line, radius = 16 };
 
+    private static readonly RaisedStyle SmallPrimaryStyle = new RaisedStyle
+        { face = ThemeToken.BtnBg, shadow = ThemeToken.BtnShadow, radius = 14 };
+
+    /// <summary>Nút viền trên bản đồ (‹ Đài Bắc): viền Ink 1.5; bóng cùng màu nền bản đồ nên coi như không có bóng.</summary>
+    private static readonly RaisedStyle MapOutlineStyle = new RaisedStyle
+        { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.MapLand, borderWidth = 1.5f, shadow = ThemeToken.MapLand, radius = 16 };
+
+    /// <summary>Nút viền trong bottom sheet ("Xem trong bộ sưu tập", "Đóng"): viền Ink 1.5, không bóng.</summary>
+    private static readonly RaisedStyle SheetOutlineStyle = new RaisedStyle
+        { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.Card, borderWidth = 1.5f, shadow = ThemeToken.Card, radius = 14 };
+
     private static readonly RaisedStyle GoogleStyle = new RaisedStyle
         { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.Card, borderWidth = 2f, shadow = ThemeToken.Ink, radius = 16 }; // bóng cùng màu viền
 
@@ -190,6 +232,12 @@ public static class AnamorphARUIFlowBuilder
         root.AddComponent<LocalizationManager>();
 
         var flow = root.AddComponent<AnamorphARUIFlow>();
+
+        // Dữ liệu 5 điểm + vị trí giả lập (bước 10 thay bằng GPS thật).
+        CampusSpots spots = LoadOrCreateSpots();
+        var location = root.AddComponent<MockLocationSource>();
+        location.spots = spots;
+
         Transform screensParent = CreateRect("Screens", root.transform).transform;
         Stretch((RectTransform)screensParent);
 
@@ -203,20 +251,12 @@ public static class AnamorphARUIFlowBuilder
         Add(UIScreen.Login, BuildLoginScreen(screensParent, flow));
         Add(UIScreen.Start, BuildStartScreen(screensParent, flow));
 
-        Add(UIScreen.MapCity, BuildScreen(screensParent, UIScreen.MapCity,
-            K("city"), K("located"),
-            Primary(K("enterCampus"), flow.ShowMapCampus)));
-
-        Add(UIScreen.MapCampus, BuildScreen(screensParent, UIScreen.MapCampus,
-            K("ntut"), K("progTpl", "0"),
-            Primary(K("startPuzzle"), flow.ShowPlay),
-            Secondary(K("navColl"), flow.ShowCollection),
-            Secondary(K("navSet"), flow.ShowSettings),
-            Secondary(K("city"), flow.ShowMapCity)));
+        Add(UIScreen.MapCity, BuildCityMapScreen(screensParent, flow));
+        Add(UIScreen.MapCampus, BuildCampusMapScreen(screensParent, flow, spots, location));
 
         GameObject play = BuildScreen(screensParent, UIScreen.Play,
             K("tutTitle"), Px("0%"),
-            Primary(Lit("Simulate solved"), flow.ShowSuccess), // nút debug, không dịch
+            Primary(Lit("Simulate solved"), flow.CompletePuzzle), // nút debug, không dịch
             Secondary(K("hint"), flow.ToggleHint),
             Secondary(K("backMap"), flow.ShowMapCampus));
         TextMeshProUGUI hint = AddText(play.transform.Find("SafeArea"), "Hint Text", K("hintWalk"), 18, FontStyles.Bold);
@@ -231,22 +271,27 @@ public static class AnamorphARUIFlowBuilder
             Primary(K("backCampus"), flow.ShowMapCampus),
             Secondary(K("viewColl"), flow.ShowCollection)));
 
+        // Sưu tập + Cài đặt: còn tạm (bước 8 làm thật). Đã có thanh dưới nên bỏ nút "Bản đồ"
+        // và đẩy nhóm nút lên trên thanh dưới.
         Add(UIScreen.Collection, BuildScreen(screensParent, UIScreen.Collection,
-            K("collTitle"), Px("0 / 5"),
-            Primary(K("navMap"), flow.ShowMapCampus)));
+            K("collTitle"), Px("0 / 5")));
 
-        Add(UIScreen.Settings, BuildScreen(screensParent, UIScreen.Settings,
+        GameObject settings = BuildScreen(screensParent, UIScreen.Settings,
             K("settings"), K("signedIn"),
-            Primary(K("navMap"), flow.ShowMapCampus),
             Secondary(K("light"), theme.SetLight),
             Secondary(K("dark"), theme.SetDark),
             Secondary(K("language"), flow.ShowLanguage),
             Secondary(K("reset"), flow.SimulateFirstLaunch),
-            Secondary(K("logout"), flow.SignOut)));
+            Secondary(K("logout"), flow.SignOut));
+        LiftButtonsAboveNav(settings);
+        Add(UIScreen.Settings, settings);
 
         flow.firstScreen = UIScreen.Splash;
         flow.screens = entries;
         flow.hintText = hint.gameObject;
+
+        // Thanh dưới dùng chung, nằm trên mọi màn.
+        BuildBottomNav(root.transform, flow);
 
         // Trong Editor chỉ để Splash hiện, các màn khác tắt.
         foreach (AnamorphARUIFlow.ScreenEntry e in entries)
@@ -308,6 +353,33 @@ public static class AnamorphARUIFlowBuilder
         _iconLocation = FirstLightSpriteGenerator.IconLocation;
         _iconCamera = FirstLightSpriteGenerator.IconCamera;
         _spinner = FirstLightSpriteGenerator.Spinner;
+        _ring = FirstLightSpriteGenerator.Ring;
+        _ringDashed = FirstLightSpriteGenerator.RingDashed;
+        _iconCheck = FirstLightSpriteGenerator.IconCheck;
+        _iconLock = FirstLightSpriteGenerator.IconLock;
+        _iconLocate = FirstLightSpriteGenerator.IconLocate;
+        _iconMap = FirstLightSpriteGenerator.IconMap;
+        _iconGrid = FirstLightSpriteGenerator.IconGrid;
+        _iconBack = FirstLightSpriteGenerator.IconBack;
+        _mapRiver = FirstLightSpriteGenerator.MapRiver;
+        _mapArc = FirstLightSpriteGenerator.MapArc;
+        _roundedDashed = FirstLightSpriteGenerator.RoundedDashed;
+    }
+
+    /// <summary>Lấy dữ liệu 5 điểm có sẵn; chưa có thì tạo mới (không ghi đè dữ liệu nhóm đã sửa).</summary>
+    private static CampusSpots LoadOrCreateSpots()
+    {
+        var spots = AssetDatabase.LoadAssetAtPath<CampusSpots>(SpotsPath);
+        if (spots != null)
+            return spots;
+
+        if (!AssetDatabase.IsValidFolder(SpotsFolder))
+            AssetDatabase.CreateFolder("Assets", "Data");
+        spots = ScriptableObject.CreateInstance<CampusSpots>();
+        spots.SetDefaults();
+        AssetDatabase.CreateAsset(spots, SpotsPath);
+        AssetDatabase.SaveAssets();
+        return spots;
     }
 
     /// <summary>Chữ tiếng Anh để nhìn trong Editor (khi Play, LocalizedText thay bằng ngôn ngữ đang chọn).</summary>
@@ -657,22 +729,15 @@ public static class AnamorphARUIFlowBuilder
 
         // Nhãn "PERSPECTIVE PUZZLE" (prototype): Pixelify 13, letter-spacing 3, chữ Accent,
         // nền Pale, padding 4 × 10, bo góc 6, khung ôm sát chữ.
-        const float pillTop = 44f, pillPadX = 10f, pillPadY = 4f, pillToTitle = 14f;
-        Image pill = AddRoundedImage(safe, "Label Pill", ThemeToken.Pale, 6);
-        TextMeshProUGUI pillText = AddText(pill.transform, "Label", Px("PERSPECTIVE PUZZLE"), 13, FontStyles.Normal);
-        Themed(pillText, ThemeToken.Accent);
-        pillText.characterSpacing = LetterSpacing(3, 13);
-        pillText.textWrappingMode = TextWrappingModes.NoWrap;
-        pillText.alignment = TextAlignmentOptions.Center;
-
-        // Đo đúng kích thước chữ rồi đặt khung = chữ + padding (không dùng ContentSizeFitter).
-        Vector2 textSize = pillText.GetPreferredValues(pillText.text);
-        if (textSize.x <= 0f || textSize.y <= 0f)
-            textSize = new Vector2(190, 16); // dự phòng nếu chưa có font
-        Vector2 pillSize = new Vector2(Mathf.Ceil(textSize.x + 2 * pillPadX), Mathf.Ceil(textSize.y + 2 * pillPadY));
-        SetRect(pill.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -pillTop), pillSize);
-        Stretch(pillText.rectTransform);
+        const float pillTop = 44f, pillToTitle = 14f;
+        PillFit pill = AddLabelPill(safe, "Label Pill", Px("PERSPECTIVE PUZZLE"), ThemeToken.Pale, ThemeToken.Accent,
+            13, bold: false, padding: new Vector2(10, 4), radius: 6,
+            anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -pillTop));
+        pill.text.characterSpacing = LetterSpacing(3, 13);
+        pill.Fit(); // đo lại sau khi giãn chữ
+        Vector2 pillSize = ((RectTransform)pill.transform).sizeDelta;
+        if (pillSize.y <= 0f)
+            pillSize = new Vector2(210, 24); // dự phòng nếu chưa có font
 
         // "First Light": WenKai Bold 56, cách nhãn 14 px. Chiều cao khung = chiều cao dòng chữ đo thật,
         // để khoảng cách tới tagline tính từ đáy dòng chữ (giống CSS), không phải từ một khung đoán.
@@ -731,7 +796,616 @@ public static class AnamorphARUIFlowBuilder
         return panel;
     }
 
-    // ---------- Màn tạm (bước 6–8 sẽ làm thật) ----------
+    // ---------- 6. Bản đồ thành phố (ảnh prototype 7) ----------
+
+    private static GameObject BuildCityMapScreen(Transform parent, AnamorphARUIFlow flow)
+    {
+        (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.MapCity + " Screen");
+        Themed(panel.GetComponent<Image>(), ThemeToken.MapLand);
+        var screen = panel.AddComponent<CityMapScreen>();
+
+        // Bản đồ phẳng phủ kín màn hình (nằm dưới SafeArea). Toạ độ 0–1, y tính từ dưới lên.
+        var map = (RectTransform)CreateRect("Map", panel.transform).transform;
+        Stretch(map);
+        map.SetAsFirstSibling();
+
+        MapShape(map, "Lawn A", ThemeToken.MapLawn, new Vector2(0.04f, 0.90f), new Vector2(0.30f, 0.97f), 10);
+        MapShape(map, "Lawn B", ThemeToken.MapLawn, new Vector2(0.31f, 0.22f), new Vector2(0.46f, 0.33f), 10);
+        MapShape(map, "River", ThemeToken.MapWater, new Vector2(-0.05f, 0.70f), new Vector2(1.05f, 0.88f), 0, 0, _mapRiver);
+
+        MapShape(map, "Block 1", ThemeToken.MapBlock, new Vector2(0.07f, 0.42f), new Vector2(0.28f, 0.55f), 10);
+        MapShape(map, "Block 2", ThemeToken.MapBlock, new Vector2(0.64f, 0.56f), new Vector2(0.93f, 0.66f), 10);
+        MapShape(map, "Block 3", ThemeToken.MapBlock, new Vector2(0.60f, 0.35f), new Vector2(0.93f, 0.47f), 10);
+        MapShape(map, "Block 4", ThemeToken.MapBlock, new Vector2(0.07f, 0.22f), new Vector2(0.29f, 0.37f), 10);
+        MapShape(map, "Block 5", ThemeToken.MapBlock, new Vector2(0.40f, 0.09f), new Vector2(0.66f, 0.20f), 10);
+        MapShape(map, "Block 6", ThemeToken.MapBlock, new Vector2(0.74f, 0.09f), new Vector2(0.96f, 0.22f), 10);
+
+        MapShape(map, "Road V1", ThemeToken.MapRoad, new Vector2(0.355f, 0.12f), new Vector2(0.372f, 0.72f), 3);
+        MapShape(map, "Road V2", ThemeToken.MapRoad, new Vector2(0.485f, 0.03f), new Vector2(0.525f, 0.74f), 5, -1.5f);
+        MapShape(map, "Road V3", ThemeToken.MapRoad, new Vector2(0.565f, 0.03f), new Vector2(0.582f, 0.71f), 3, -1f);
+        MapShape(map, "Road H1", ThemeToken.MapRoad, new Vector2(-0.05f, 0.668f), new Vector2(1.05f, 0.679f), 3);
+        MapShape(map, "Road H2", ThemeToken.MapRoad, new Vector2(-0.05f, 0.493f), new Vector2(1.05f, 0.513f), 4, 3f);
+        MapShape(map, "Road H3", ThemeToken.MapRoad, new Vector2(-0.05f, 0.298f), new Vector2(1.05f, 0.318f), 4, 2f);
+
+        // Ghim Taipei Tech (chạm → khuôn viên).
+        var pin = (RectTransform)CreateRect("Taipei Tech Pin", map).transform;
+        pin.anchorMin = pin.anchorMax = new Vector2(0.5f, 0.53f);
+        pin.sizeDelta = new Vector2(CityPinWidth, CityPinHeight);
+        Image pinHit = AddHitArea(pin, new Vector2(0, 10), new Vector2(130, 110));
+        var pinButton = pin.gameObject.AddComponent<Button>();
+        pinButton.targetGraphic = pinHit;
+        pinButton.transition = Selectable.Transition.None;
+        UnityEventTools.AddPersistentListener(pinButton.onClick, flow.ShowMapCampus);
+
+        // Ghim pixel 48 × 60 (lưới 13 × 16, ô hơi chữ nhật để khớp đúng kích thước prototype).
+        BuildPixelIcon(pin, "Pin", CityPinPixels, CityPinWidth / 13f, CityPinHeight / 16f);
+
+        // Nhãn "Taipei Tech": chữ 14 đậm, nền BtnBg, chữ BtnFg, padding 4 × 12, bo 8, cách ghim 4 px.
+        AddLabelPill(pin, "Label", K("ntutShort"), ThemeToken.BtnBg, ThemeToken.BtnFg, 14, bold: true,
+            padding: new Vector2(12, 4), radius: 8,
+            anchor: new Vector2(0.5f, 1f), pivot: new Vector2(0.5f, 0f), position: new Vector2(0, 4));
+
+        RectTransform player = BuildPlayerDot(map);
+        player.anchorMin = player.anchorMax = new Vector2(0.58f, 0.46f);
+
+        // Thanh "Đã định vị" phía trên.
+        (Image barBorder, Image barFill) = Outlined(safe, "Located Bar", ThemeToken.Ink, ThemeToken.MapLand, 16, 1.5f);
+        SetRect(barBorder.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -16), new Vector2(-40, 50));
+        Image locateIcon = AddImage(barFill.transform, "Icon", _iconLocate, ThemeToken.Ink);
+        SetRect(locateIcon.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f),
+            new Vector2(14, 0), new Vector2(18, 18));
+        TextMeshProUGUI located = AddText(barFill.transform, "Text", K("located"), 13, FontStyles.Normal);
+        Themed(located, ThemeToken.Ink);
+        located.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(located.rectTransform);
+        located.rectTransform.offsetMin = new Vector2(42, 4);
+        located.rectTransform.offsetMax = new Vector2(-70, -4);
+        EnableAutoSize(located, 10, 13);
+        TextMeshProUGUI city = AddText(barFill.transform, "City", K("city"), 13, FontStyles.Normal);
+        Themed(city, ThemeToken.Ink);
+        city.alignment = TextAlignmentOptions.MidlineRight;
+        SetRect(city.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f),
+            new Vector2(-14, 0), new Vector2(58, -8));
+        EnableAutoSize(city, 10, 13);
+
+        // Thẻ trường phía dưới (ngay trên thanh dưới).
+        (Image cardBorder, Image cardFill) = Outlined(safe, "Campus Card", ThemeToken.Ink, ThemeToken.Bg, 18, 1.5f);
+        SetRect(cardBorder.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, NavHeight + 14), new Vector2(-40, 84));
+
+        // Cột chữ bên trái: co lại khi nút "Vào khuôn viên" rộng ra (PillFit của nút đặt mép phải cột này).
+        var textColumn = (RectTransform)CreateRect("Text", cardFill.transform).transform;
+        Stretch(textColumn);
+        textColumn.offsetMin = new Vector2(16, 10);
+        textColumn.offsetMax = new Vector2(-166, -10);
+
+        TextMeshProUGUI campusName = UseBoldFont(AddText(textColumn, "Name", K("ntut"), 15, FontStyles.Normal));
+        Themed(campusName, ThemeToken.Ink);
+        campusName.alignment = TextAlignmentOptions.TopLeft; // tự xuống dòng nếu dài
+        Stretch(campusName.rectTransform);
+        campusName.rectTransform.offsetMin = new Vector2(0, 20);
+        EnableAutoSize(campusName, 11, 15);
+        TextMeshProUGUI progress = AddText(textColumn, "Progress", K("progTpl", "0"), 12, FontStyles.Normal);
+        Themed(progress, ThemeToken.Sub);
+        progress.alignment = TextAlignmentOptions.BottomLeft;
+        SetRect(progress.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            Vector2.zero, new Vector2(0, 18));
+
+        // Nút "Vào khuôn viên": cao 44, padding ngang 16, bo 14, chữ 15 đậm, rộng theo chữ (không cắt chữ).
+        Button enter = CreateRaisedButton(cardFill.transform, "Enter Campus Button", 44, SmallPrimaryStyle,
+            flow.ShowMapCampus, out RectTransform enterContent);
+        SetRect((RectTransform)enter.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f),
+            new Vector2(-14, 2), new Vector2(136, 44));
+        TextMeshProUGUI enterLabel = UseBoldFont(AddText(enterContent, "Label", K("enterCampus"), 15, FontStyles.Normal));
+        Themed(enterLabel, ThemeToken.BtnFg);
+        enterLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(enterLabel.rectTransform);
+        var enterFit = enter.gameObject.AddComponent<PillFit>();
+        enterFit.text = enterLabel;
+        enterFit.padding = new Vector2(16, 0);
+        enterFit.fitHeight = false;
+        enterFit.shrinkNeighbor = textColumn;
+        enterFit.neighborGap = 12;
+        enterFit.Fit();
+
+        screen.progressText = progress.GetComponent<LocalizedText>();
+        return panel;
+    }
+
+    // ---------- 7. Bản đồ khuôn viên (ảnh prototype 8–9) ----------
+
+    private static GameObject BuildCampusMapScreen(Transform parent, AnamorphARUIFlow flow, CampusSpots spots,
+        MockLocationSource location)
+    {
+        (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.MapCampus + " Screen");
+        Themed(panel.GetComponent<Image>(), ThemeToken.MapLand);
+
+        var screen = panel.AddComponent<CampusMapScreen>();
+        screen.flow = flow;
+        screen.spots = spots;
+        screen.locationSource = location;
+        screen.pathDotSprite = _circle;
+
+        // Hàng trên: ‹ Đài Bắc + thẻ tiến độ.
+        Button back = CreateRaisedButton(safe, "Back Button", 48, MapOutlineStyle, flow.ShowMapCity,
+            out RectTransform backContent);
+        SetRect((RectTransform)back.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+            new Vector2(20, -16), new Vector2(100, 48));
+        var backRow = backContent.gameObject.AddComponent<HorizontalLayoutGroup>();
+        backRow.childAlignment = TextAnchor.MiddleCenter;
+        backRow.spacing = 6;
+        backRow.childControlWidth = true;
+        backRow.childControlHeight = false;
+        backRow.childForceExpandWidth = backRow.childForceExpandHeight = false;
+        Image backIcon = AddImage(backContent, "Icon", _iconBack, ThemeToken.Ink);
+        SetFixedSize(backIcon.gameObject, 14, 14);
+        TextMeshProUGUI backLabel = AddText(backContent, "Label", K("city"), 15, FontStyles.Normal);
+        Themed(backLabel, ThemeToken.Ink);
+        backLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        backLabel.rectTransform.sizeDelta = new Vector2(0, 30);
+
+        (Image cardBorder, Image cardFill) = Outlined(safe, "Progress Card", ThemeToken.Ink, ThemeToken.MapLand, 16, 1.5f);
+        RectTransform card = cardBorder.rectTransform;
+        card.anchorMin = new Vector2(0, 1);
+        card.anchorMax = new Vector2(1, 1);
+        card.pivot = new Vector2(0.5f, 1);
+        card.offsetMin = new Vector2(132, -16 - 48);
+        card.offsetMax = new Vector2(-20, -16);
+
+        TextMeshProUGUI campusShort = UseBoldFont(AddText(cardFill.transform, "Campus", K("ntutShort"), 13, FontStyles.Normal));
+        Themed(campusShort, ThemeToken.Ink);
+        campusShort.alignment = TextAlignmentOptions.TopLeft;
+        SetRect(campusShort.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1),
+            new Vector2(14, -8), new Vector2(-112, 18));
+        EnableAutoSize(campusShort, 9, 13);
+        TextMeshProUGUI progress = AddText(cardFill.transform, "Progress", K("progTpl", "0"), 12, FontStyles.Normal);
+        Themed(progress, ThemeToken.Sub);
+        progress.alignment = TextAlignmentOptions.TopRight;
+        SetRect(progress.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
+            new Vector2(-14, -8), new Vector2(96, 18));
+        EnableAutoSize(progress, 9, 12);
+        Image barBg = AddRoundedImage(cardFill.transform, "Bar", ThemeToken.Pale, 3);
+        SetRect(barBg.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 9), new Vector2(-28, 6));
+        Image barFill = AddRoundedImage(barBg.transform, "Fill", ThemeToken.Accent, 3);
+        RectTransform fill = barFill.rectTransform;
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = new Vector2(0f, 1f);
+        fill.offsetMin = fill.offsetMax = Vector2.zero;
+
+        screen.progressText = progress.GetComponent<LocalizedText>();
+        screen.progressFill = fill;
+
+        // Khung khuôn viên.
+        Image area = AddRoundedImage(safe, "Campus Map", ThemeToken.MapLawn, 26);
+        RectTransform areaRect = area.rectTransform;
+        areaRect.anchorMin = Vector2.zero;
+        areaRect.anchorMax = Vector2.one;
+        areaRect.offsetMin = new Vector2(20, NavHeight + 12);
+        areaRect.offsetMax = new Vector2(-20, -(16 + 48 + 16));
+        screen.mapArea = areaRect;
+
+        MapShape(areaRect, "Block NW", ThemeToken.MapBlock, new Vector2(0.07f, 0.79f), new Vector2(0.33f, 0.90f), 10);
+        MapShape(areaRect, "Block NE", ThemeToken.MapBlock, new Vector2(0.67f, 0.79f), new Vector2(0.93f, 0.90f), 10);
+        MapShape(areaRect, "Block SW", ThemeToken.MapBlock, new Vector2(0.07f, 0.06f), new Vector2(0.36f, 0.20f), 10);
+        MapShape(areaRect, "Block SE", ThemeToken.MapBlock, new Vector2(0.62f, 0.07f), new Vector2(0.93f, 0.18f), 10);
+        MapShape(areaRect, "Road V", ThemeToken.MapRoad, new Vector2(0.485f, 0.02f), new Vector2(0.515f, 0.98f), 5);
+        MapShape(areaRect, "Road H", ThemeToken.MapRoad, new Vector2(-0.02f, 0.385f), new Vector2(1.02f, 0.405f), 4);
+        MapShape(areaRect, "Path Arc", ThemeToken.MapRoad, new Vector2(0.08f, 0.64f), new Vector2(0.92f, 0.80f), 0, 0, _mapArc);
+
+        var path = (RectTransform)CreateRect("Walking Path", areaRect).transform;
+        Stretch(path);
+        screen.pathRoot = path;
+        screen.playerDot = BuildPlayerDot(areaRect);
+
+        for (int i = 0; i < spots.Count; i++)
+        {
+            SpotPin pin = BuildSpotPin(areaRect, i, spots[i], screen);
+            pin.PlaceAt(spots[i].mapPosition);
+            pin.SetState(i == 0 ? SpotState.Clue : SpotState.Locked, spots[i]); // xem trước trong Editor
+            screen.pins.Add(pin);
+        }
+
+        screen.sheet = BuildSpotSheet(panel.transform, screen);
+        return panel;
+    }
+
+    /// <summary>Ghim một điểm: 4 hình trạng thái chồng lên nhau + nhãn dưới ghim.</summary>
+    private static SpotPin BuildSpotPin(RectTransform area, int index, SpotData spot, CampusMapScreen screen)
+    {
+        var go = new GameObject($"Spot {spot.id} Pin", typeof(RectTransform), typeof(Button), typeof(SpotPin));
+        go.transform.SetParent(area, false);
+        var rect = (RectTransform)go.transform;
+        const float pinSize = 52f; // prototype: ghim tròn 52
+        rect.sizeDelta = new Vector2(pinSize, pinSize);
+
+        Image hit = AddHitArea(rect, new Vector2(0, -12), new Vector2(84, 92));
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = hit;
+        button.transition = Selectable.Transition.None;
+        UnityEventTools.AddIntPersistentListener(button.onClick, screen.OnPinTapped, index);
+
+        // Đã giải: tròn Accent + dấu ✓.
+        var solved = (RectTransform)CreateRect("Solved", rect).transform;
+        Centered(solved, Vector2.zero, new Vector2(pinSize, pinSize));
+        Stretch(AddImage(solved, "Disc", _circle, ThemeToken.Accent).rectTransform);
+        Centered(AddImage(solved, "Check", _iconCheck, ThemeToken.Card).rectTransform, Vector2.zero, new Vector2(24, 24));
+
+        // Ở đây: toả sáng + vòng nhấp nháy + viền vàng dày + dấu cộng pixel.
+        var here = (RectTransform)CreateRect("Here", rect).transform;
+        Centered(here, Vector2.zero, new Vector2(pinSize, pinSize));
+        Centered(AddImage(here, "Glow", _glow, ThemeToken.Warm).rectTransform, Vector2.zero, new Vector2(120, 120));
+        Image pulse = AddImage(here, "Pulse", _ring, ThemeToken.Warm);
+        Stretch(pulse.rectTransform);
+        pulse.gameObject.AddComponent<MapPulse>().maxScale = 1.7f;
+        Stretch(AddImage(here, "Ring", _circle, ThemeToken.Warm).rectTransform);
+        Inset(AddImage(here, "Fill", _circle, ThemeToken.Card).rectTransform, 4);
+        BuildPixelIcon(here, "Cross", CrossPixels, 7);
+
+        // Manh mối: vòng nét đứt + "?".
+        var clue = (RectTransform)CreateRect("Clue", rect).transform;
+        Centered(clue, Vector2.zero, new Vector2(pinSize, pinSize));
+        Inset(AddImage(clue, "Fill", _circle, ThemeToken.MapLand).rectTransform, 2);
+        Stretch(AddImage(clue, "Dashed Ring", _ringDashed, ThemeToken.Warm).rectTransform);
+        TextMeshProUGUI question = UseBoldFont(AddText(clue, "?", Lit("?"), 20, FontStyles.Normal));
+        Themed(question, ThemeToken.Warm);
+        Stretch(question.rectTransform);
+
+        // Khoá: vòng mảnh + ổ khoá.
+        var locked = (RectTransform)CreateRect("Locked", rect).transform;
+        Centered(locked, Vector2.zero, new Vector2(pinSize, pinSize));
+        Stretch(AddImage(locked, "Fill", _circle, ThemeToken.MapLand).rectTransform);
+        Stretch(AddImage(locked, "Ring", _ring, ThemeToken.Line).rectTransform);
+        Centered(AddImage(locked, "Lock", _iconLock, ThemeToken.Sub).rectTransform, Vector2.zero, new Vector2(20, 20));
+
+        // Nhãn dưới ghim: chữ 12 đậm, nền Card, chữ Ink, padding 2 × 8, bo 6, không xuống dòng, cách ghim 4 px.
+        PillFit label = AddLabelPill(rect, "Label", K(spot.nameKey), ThemeToken.Card, ThemeToken.Ink, 12, bold: true,
+            padding: new Vector2(8, 2), radius: 6,
+            anchor: new Vector2(0.5f, 0f), pivot: new Vector2(0.5f, 1f), position: new Vector2(0, -4));
+
+        var pin = go.GetComponent<SpotPin>();
+        pin.solvedVisual = solved.gameObject;
+        pin.hereVisual = here.gameObject;
+        pin.clueVisual = clue.gameObject;
+        pin.lockedVisual = locked.gameObject;
+        pin.label = label.GetComponentInChildren<LocalizedText>();
+        return pin;
+    }
+
+    /// <summary>Bottom sheet: lớp tối (chạm để đóng) + tấm bo góc trên trượt lên.</summary>
+    private static SpotSheet BuildSpotSheet(Transform panel, CampusMapScreen screen)
+    {
+        var sheet = panel.gameObject.AddComponent<SpotSheet>();
+
+        // Lớp phủ có Canvas riêng (vẽ sau) để lớp tối + tấm nằm TRÊN cả thanh điều hướng, như prototype
+        // (lớp tối inset 0, tấm bottom 0) — nội dung sheet không bị thanh dưới che.
+        GameObject overlay = CreateRect("Sheet Overlay", panel);
+        Stretch((RectTransform)overlay.transform);
+        var overlayCanvas = overlay.AddComponent<Canvas>();
+        overlayCanvas.overrideSorting = true;
+        overlayCanvas.sortingOrder = 30; // canvas gốc = 10, thanh dưới nằm trong canvas gốc
+        overlay.AddComponent<GraphicRaycaster>();
+
+        Image scrim = AddImage(overlay.transform, "Scrim", null, ThemeToken.Scrim, raycast: true);
+        Stretch(scrim.rectTransform);
+        var scrimButton = scrim.gameObject.AddComponent<Button>();
+        scrimButton.targetGraphic = scrim;
+        scrimButton.transition = Selectable.Transition.None;
+        UnityEventTools.AddPersistentListener(scrimButton.onClick, screen.CloseSheet);
+
+        // Tấm: viền trên 2 px Ink (ảnh viền Ink ở dưới + lòng Card lùi xuống 2 px), bo góc trên 26,
+        // kéo dài xuống dưới mép màn hình 40 px để giấu góc dưới (nhìn như bottom 0). Cao theo nội dung.
+        Image body = AddRoundedImage(overlay.transform, "Sheet", ThemeToken.Ink, 26);
+        body.raycastTarget = true; // chạm vào tấm không đóng sheet
+        RectTransform bodyRect = body.rectTransform;
+        SetRect(bodyRect, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, -sheet.hiddenBottom), Vector2.zero);
+
+        Image bodyFill = AddRoundedImage(bodyRect, "Fill", ThemeToken.Card, 24);
+        bodyFill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        Stretch(bodyFill.rectTransform);
+        bodyFill.rectTransform.offsetMax = new Vector2(0, -2);
+
+        // padding 14 / 20 / 30 (trên / ngang / dưới), gap 12 — dưới cộng thêm phần kéo dài 40 px.
+        var layout = body.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(20, 20, 14, (int)(30 + sheet.hiddenBottom));
+        layout.spacing = 12;
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // Thanh kéo nhỏ ở giữa (một hàng cao 5 px trong cột).
+        GameObject handleRow = CreateRect("Handle Row", bodyRect);
+        var handleRowLayout = handleRow.AddComponent<LayoutElement>();
+        handleRowLayout.minHeight = handleRowLayout.preferredHeight = 5;
+        Image handle = AddRoundedImage(handleRow.transform, "Handle", ThemeToken.Line, 2.5f);
+        Centered(handle.rectTransform, Vector2.zero, new Vector2(40, 5));
+
+        // Ảnh phong cảnh (hoặc ô chữ "[Ảnh phong cảnh]").
+        Image photoBox = AddRoundedImage(bodyRect, "Photo", ThemeToken.Pale, 16);
+        var photoLayout = photoBox.gameObject.AddComponent<LayoutElement>();
+        photoLayout.minHeight = photoLayout.preferredHeight = 120;
+        TextMeshProUGUI placeholder = AddText(photoBox.transform, "Placeholder", K("photo"), 13, FontStyles.Normal);
+        Themed(placeholder, ThemeToken.Sub);
+        Stretch(placeholder.rectTransform);
+        var photoGo = new GameObject("Image", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        photoGo.transform.SetParent(photoBox.transform, false);
+        var photo = photoGo.GetComponent<Image>();
+        photo.preserveAspect = true;
+        photo.raycastTarget = false;
+        Inset(photo.rectTransform, 0);
+        photoGo.SetActive(false);
+
+        // Nhãn trạng thái (ôm sát chữ: 12 đậm, padding 2 × 10, bo 8) + khoảng cách nằm ngay bên cạnh.
+        // Hàng không tự co giãn con: mỗi con tự đặt kích thước bằng PillFit, hàng chỉ xếp từ trái sang.
+        GameObject tagRow = CreateRect("Tag Row", bodyRect);
+        var rowLayout = tagRow.AddComponent<HorizontalLayoutGroup>();
+        rowLayout.spacing = 8;
+        rowLayout.childAlignment = TextAnchor.MiddleLeft;
+        rowLayout.childControlWidth = rowLayout.childControlHeight = false;
+        rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
+        PillFit tag = AddLabelPill(tagRow.transform, "Tag", K("clueTag"), ThemeToken.Warm, ThemeToken.OnWarm, 12, bold: true,
+            padding: new Vector2(10, 2), radius: 8,
+            anchor: new Vector2(0, 0.5f), pivot: new Vector2(0, 0.5f), position: Vector2.zero);
+        TextMeshProUGUI distance = AddText(tagRow.transform, "Distance", Lit("12 m"), 13, FontStyles.Normal);
+        Themed(distance, ThemeToken.Sub);
+        distance.textWrappingMode = TextWrappingModes.NoWrap;
+        distance.alignment = TextAlignmentOptions.MidlineLeft;
+        var distanceFit = distance.gameObject.AddComponent<PillFit>();
+        distanceFit.text = distance;
+        distanceFit.padding = new Vector2(0, 2);
+        distanceFit.Fit();
+
+        TextMeshProUGUI title = UseBoldFont(AddColumnText(bodyRect, K("mystery"), 24, ThemeToken.Ink));
+        TextMeshProUGUI desc = AddColumnText(bodyRect, K("within"), 14, ThemeToken.Sub);
+        desc.lineSpacing = 6;
+
+        // 3 kiểu nút (chỉ bật một tuỳ trạng thái):
+        // chính "Bắt đầu ghép hình" cao 56 · viền Ink "Xem trong bộ sưu tập"/"Đóng" cao 52 ·
+        // nét đứt Deco "Giả lập đã đến" cao 44 (nút phụ, chỉ cho bản thử).
+        Button primary = CreateRaisedButton(bodyRect, "Primary Action", 56, PrimaryStyle, screen.OnSheetAction,
+            out RectTransform primaryContent);
+        TextMeshProUGUI primaryLabel = UseBoldFont(AddText(primaryContent, "Label", K("startPuzzle"), 18, FontStyles.Normal));
+        Themed(primaryLabel, ThemeToken.BtnFg);
+        Inset(primaryLabel.rectTransform, 10);
+        EnableAutoSize(primaryLabel, 13, 18);
+
+        Button outline = CreateRaisedButton(bodyRect, "Outline Action", 52, SheetOutlineStyle, screen.OnSheetAction,
+            out RectTransform outlineContent);
+        TextMeshProUGUI outlineLabel = UseBoldFont(AddText(outlineContent, "Label", K("viewInColl"), 16, FontStyles.Normal));
+        Themed(outlineLabel, ThemeToken.Ink);
+        Inset(outlineLabel.rectTransform, 10);
+        EnableAutoSize(outlineLabel, 12, 16);
+
+        GameObject dashed = BuildDashedButton(bodyRect, "Dashed Action", 44, screen.OnSheetAction, K("simArrive"),
+            out TextMeshProUGUI dashedLabel);
+
+        sheet.overlay = overlay;
+        sheet.panel = bodyRect;
+        sheet.photo = photo;
+        sheet.photoPlaceholder = placeholder.gameObject;
+        sheet.tagBackground = tag.GetComponent<ThemeColor>();
+        sheet.tagText = tag.text.GetComponent<LocalizedText>();
+        sheet.tagTextColor = tag.text.GetComponent<ThemeColor>();
+        sheet.distanceText = distance;
+        sheet.title = title.GetComponent<LocalizedText>();
+        sheet.description = desc.GetComponent<LocalizedText>();
+        sheet.primaryAction = new SpotSheet.ActionButton { root = primary.gameObject, label = primaryLabel.GetComponent<LocalizedText>() };
+        sheet.outlineAction = new SpotSheet.ActionButton { root = outline.gameObject, label = outlineLabel.GetComponent<LocalizedText>() };
+        sheet.dashedAction = new SpotSheet.ActionButton { root = dashed, label = dashedLabel.GetComponent<LocalizedText>() };
+        outline.gameObject.SetActive(false);
+        dashed.SetActive(false);
+
+        overlay.SetActive(false);
+        return sheet;
+    }
+
+    /// <summary>
+    /// Nút phụ nét đứt (prototype "Giả lập đã đến"): nền trong suốt, viền nét đứt 1.5 px màu Deco, bo 12,
+    /// chữ 13 màu Sub. Dùng rounded_dashed.png chế độ Tiled để nét đứt lặp đều, không bị kéo dãn.
+    /// </summary>
+    private static GameObject BuildDashedButton(Transform parent, string name, float height, UnityAction action,
+        TextSpec text, out TextMeshProUGUI label)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button),
+            typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        var layout = go.GetComponent<LayoutElement>();
+        layout.minHeight = layout.preferredHeight = height;
+
+        var border = go.GetComponent<Image>();
+        border.sprite = _roundedDashed;
+        border.type = Image.Type.Tiled;
+        border.fillCenter = true; // lòng ảnh trong suốt sẵn
+        border.pixelsPerUnitMultiplier = 1f;
+        border.raycastTarget = true;
+        Themed(border, ThemeToken.Deco);
+
+        var button = go.GetComponent<Button>();
+        SetupButtonColors(button, border);
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+
+        label = AddText(go.transform, "Label", text, 13, FontStyles.Normal);
+        Themed(label, ThemeToken.Sub);
+        Inset(label.rectTransform, 8);
+        EnableAutoSize(label, 10, 13);
+        return go;
+    }
+
+    // ---------- Thanh điều hướng dưới (ảnh prototype 7–11) ----------
+
+    private static void BuildBottomNav(Transform root, AnamorphARUIFlow flow)
+    {
+        GameObject overlay = CreateRect("Bottom Nav", root);
+        Stretch((RectTransform)overlay.transform);
+        var nav = overlay.AddComponent<BottomNav>();
+        nav.flow = flow;
+
+        GameObject safe = CreateRect("SafeArea", overlay.transform);
+        Stretch((RectTransform)safe.transform);
+        safe.AddComponent<SafeArea>();
+
+        var bar = (RectTransform)CreateRect("Bar", safe.transform).transform;
+        SetRect(bar, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, NavHeight));
+
+        // Phần nền kéo xuống dưới vùng home-indicator (ngoài SafeArea).
+        Image below = AddImage(bar, "Below Safe Area", null, ThemeToken.Card);
+        SetRect(below.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 120));
+        Image background = AddImage(bar, "Background", null, ThemeToken.Card, raycast: true);
+        Stretch(background.rectTransform);
+        Image topLine = AddImage(bar, "Top Line", null, ThemeToken.Line);
+        SetRect(topLine.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 1));
+
+        GameObject row = CreateRect("Tabs", bar);
+        Stretch((RectTransform)row.transform);
+        var rowLayout = row.AddComponent<HorizontalLayoutGroup>();
+        rowLayout.padding = new RectOffset(8, 8, 10, 12);
+        rowLayout.childControlWidth = rowLayout.childControlHeight = true;
+        rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = true;
+
+        nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Map, _iconMap, "navMap", flow.ShowMap));
+        nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Collection, _iconGrid, "navColl", flow.ShowCollection));
+        nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Settings, null, "navSet", flow.ShowSettings));
+
+        nav.bar = bar.gameObject;
+        bar.gameObject.SetActive(false); // Splash không có thanh dưới
+    }
+
+    /// <summary>Một mục thanh dưới: icon (hoặc avatar nếu icon = null) + chữ.</summary>
+    private static BottomNav.Tab BuildNavTab(Transform row, BottomNav.TabId id, Sprite icon, string labelKey, UnityAction action)
+    {
+        var go = new GameObject(id + " Tab", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        go.transform.SetParent(row, false);
+        var hit = go.GetComponent<Image>();
+        hit.color = new Color(0, 0, 0, 0);
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = hit;
+        button.transition = Selectable.Transition.None;
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+
+        var holder = (RectTransform)CreateRect("Icon", go.transform).transform;
+        SetRect(holder, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(52, 32));
+        Image pill = AddRoundedImage(holder, "Active Pill", ThemeToken.Pale, 16);
+        Stretch(pill.rectTransform);
+        pill.gameObject.SetActive(false);
+
+        ThemeColor iconColor = null;
+        GameObject ring = null;
+        if (icon != null)
+        {
+            Image glyph = AddImage(holder, "Glyph", icon, ThemeToken.Sub);
+            Centered(glyph.rectTransform, Vector2.zero, new Vector2(20, 20));
+            iconColor = glyph.GetComponent<ThemeColor>();
+        }
+        else
+        {
+            // Ảnh đại diện Google (tạm: chữ cái đầu trên nền Accent), viền vàng khi đang chọn.
+            Image activeRing = AddImage(holder, "Active Ring", _circle, ThemeToken.Warm);
+            Centered(activeRing.rectTransform, Vector2.zero, new Vector2(30, 30));
+            activeRing.gameObject.SetActive(false);
+            ring = activeRing.gameObject;
+            Image avatar = AddImage(holder, "Avatar", _circle, ThemeToken.Accent);
+            Centered(avatar.rectTransform, Vector2.zero, new Vector2(24, 24));
+            TextMeshProUGUI initial = UseBoldFont(AddText(avatar.transform, "Initial", Lit("U"), 12, FontStyles.Normal));
+            Themed(initial, ThemeToken.Card);
+            Stretch(initial.rectTransform);
+        }
+
+        TextMeshProUGUI label = AddText(go.transform, "Label", K(labelKey), 11, FontStyles.Normal);
+        ThemeColor labelColor = Themed(label, ThemeToken.Sub);
+        SetRect(label.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 16));
+        EnableAutoSize(label, 9, 11);
+
+        return new BottomNav.Tab
+        {
+            id = id,
+            activePill = pill.gameObject,
+            icon = iconColor,
+            label = labelColor,
+            activeRing = ring,
+        };
+    }
+
+    // ---------- Phần dùng chung cho bản đồ ----------
+
+    /// <summary>Hình phẳng trên bản đồ, đặt theo toạ độ 0–1 (y từ dưới lên). Có thể bo góc hoặc xoay nhẹ.</summary>
+    private static Image MapShape(Transform parent, string name, ThemeToken token, Vector2 min, Vector2 max,
+        float radius, float rotation = 0f, Sprite sprite = null)
+    {
+        Image image = AddImage(parent, name, sprite, token);
+        if (sprite == null && radius > 0f)
+            MakeRounded(image, radius);
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        rect.localRotation = Quaternion.Euler(0, 0, rotation);
+        return image;
+    }
+
+    /// <summary>Chấm vị trí người chơi: vòng toả nhấp nháy + viền trắng + lõi xanh.</summary>
+    private static RectTransform BuildPlayerDot(Transform parent)
+    {
+        var dot = (RectTransform)CreateRect("Player", parent).transform;
+        Centered(dot, Vector2.zero, new Vector2(18, 18));
+        Image pulse = AddImage(dot, "Pulse", _circle, ThemeToken.Accent);
+        Stretch(pulse.rectTransform);
+        pulse.gameObject.AddComponent<MapPulse>();
+        Stretch(AddImage(dot, "Ring", _circle, ThemeToken.Card).rectTransform);
+        Inset(AddImage(dot, "Core", _circle, ThemeToken.Accent).rectTransform, 3);
+        return dot;
+    }
+
+    /// <summary>
+    /// Nhãn viên thuốc ôm sát chữ: PillFit đo chữ thật rồi cộng padding (x = trái/phải, y = trên/dưới),
+    /// tự đo lại khi chữ đổi. Neo một điểm (<paramref name="anchor"/>), không kéo giãn, không LayoutGroup.
+    /// </summary>
+    private static PillFit AddLabelPill(Transform parent, string name, TextSpec text, ThemeToken background,
+        ThemeToken textColor, float size, bool bold, Vector2 padding, float radius,
+        Vector2 anchor, Vector2 pivot, Vector2 position)
+    {
+        Image pill = AddRoundedImage(parent, name, background, radius);
+        SetRect(pill.rectTransform, anchor, anchor, pivot, position, Vector2.zero);
+
+        TextMeshProUGUI label = AddText(pill.transform, "Text", text, size, FontStyles.Normal);
+        if (bold)
+            UseBoldFont(label);
+        Themed(label, textColor);
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.alignment = TextAlignmentOptions.Center;
+        Stretch(label.rectTransform);
+
+        var fit = pill.gameObject.AddComponent<PillFit>();
+        fit.text = label;
+        fit.padding = padding;
+        fit.Fit(); // xem trước đúng kích thước trong Editor
+        return fit;
+    }
+
+    /// <summary>Vùng chạm trong suốt (không màu, chỉ để bấm).</summary>
+    private static Image AddHitArea(Transform parent, Vector2 position, Vector2 size)
+    {
+        var go = new GameObject("Hit Area", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var image = go.GetComponent<Image>();
+        image.color = new Color(0, 0, 0, 0);
+        image.raycastTarget = true;
+        Centered(image.rectTransform, position, size);
+        return image;
+    }
+
+    /// <summary>Màn có thanh dưới: đẩy nhóm nút lên trên thanh dưới.</summary>
+    private static void LiftButtonsAboveNav(GameObject panel)
+    {
+        var buttons = panel.transform.Find("SafeArea/Buttons") as RectTransform;
+        if (buttons != null)
+            buttons.anchoredPosition = new Vector2(0, NavHeight + 16);
+    }
+
+    // ---------- Màn tạm (bước 7–8 sẽ làm thật) ----------
 
     /// <summary>Màn thường: nền Bg, tiêu đề Ink, mô tả Sub, các nút ở dưới — tất cả theo theme + ngôn ngữ.</summary>
     private static GameObject BuildScreen(Transform parent, UIScreen id, TextSpec title, TextSpec subtitle,
@@ -943,11 +1617,15 @@ public static class AnamorphARUIFlowBuilder
     }
 
     /// <summary>Biểu tượng pixel: mỗi ký tự trong lưới là một ô vuông, màu theo PixelColors.</summary>
-    private static GameObject BuildPixelIcon(Transform parent, string name, string[] rows, float cell)
+    private static GameObject BuildPixelIcon(Transform parent, string name, string[] rows, float cell) =>
+        BuildPixelIcon(parent, name, rows, cell, cell);
+
+    /// <summary>Biểu tượng pixel với ô chữ nhật (để khớp đúng kích thước prototype, vd ghim 48 × 60).</summary>
+    private static GameObject BuildPixelIcon(Transform parent, string name, string[] rows, float cellWidth, float cellHeight)
     {
         GameObject go = CreateRect(name, parent);
         int cols = rows[0].Length;
-        Centered((RectTransform)go.transform, Vector2.zero, new Vector2(cols * cell, rows.Length * cell));
+        Centered((RectTransform)go.transform, Vector2.zero, new Vector2(cols * cellWidth, rows.Length * cellHeight));
 
         for (int r = 0; r < rows.Length; r++)
             for (int c = 0; c < rows[r].Length; c++)
@@ -956,7 +1634,7 @@ public static class AnamorphARUIFlowBuilder
                     continue;
                 Image px = AddImage(go.transform, $"px {r},{c}", null, token);
                 SetRect(px.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-                    new Vector2(c * cell, -r * cell), new Vector2(cell, cell));
+                    new Vector2(c * cellWidth, -r * cellHeight), new Vector2(cellWidth, cellHeight));
             }
         return go;
     }

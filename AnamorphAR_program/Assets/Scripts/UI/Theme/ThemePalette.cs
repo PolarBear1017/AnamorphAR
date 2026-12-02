@@ -39,8 +39,12 @@ public sealed class ThemePalette : ScriptableObject
     public Color shadow = Color.black;
     public Color danger = Color.red;
 
+    [Header("Bản đồ: lớp tối sau bottom sheet / chữ trên nền vàng")]
+    public Color scrim = new Color(0, 0, 0, 0.5f);
+    public Color onWarm = Color.black;
+
     /// <summary>Phiên bản bảng màu: tăng khi thêm vai trò mới, để tự điền màu cho asset cũ.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     // Màu OrbGlow tối của bản 2 (trắng xám) — bản 3 đổi theo prototype.
     private const string OldDarkOrbGlow = "#DCE6FF4D";
@@ -74,6 +78,8 @@ public sealed class ThemePalette : ScriptableObject
             case ThemeToken.OrbGlow: return orbGlow;
             case ThemeToken.Shadow: return shadow;
             case ThemeToken.Danger: return danger;
+            case ThemeToken.Scrim: return scrim;
+            case ThemeToken.OnWarm: return onWarm;
             default: return Color.magenta; // màu hồng chói = quên khai báo token
         }
     }
@@ -99,6 +105,7 @@ public sealed class ThemePalette : ScriptableObject
         mapWater = Hex(dark ? "#0C1530" : "#D5E1F7");
         mapLawn = Hex(dark ? "#24365C" : "#E3EAFA");
         SetVersion2Defaults(dark);
+        SetVersion4Defaults(dark);
         version = CurrentVersion;
     }
 
@@ -115,8 +122,16 @@ public sealed class ThemePalette : ScriptableObject
         // Bản 3: OrbGlow tối đổi sang xanh lam nhạt — chỉ thay nếu vẫn là màu mặc định cũ (chưa ai chỉnh).
         if (version < 3 && dark && SameColor(orbGlow, Hex(OldDarkOrbGlow)))
             orbGlow = Hex(DarkOrbGlow);
+        if (version < 4)
+            SetVersion4Defaults(dark);
         version = CurrentVersion;
         return true;
+    }
+
+    private void SetVersion4Defaults(bool dark)
+    {
+        scrim = Hex(dark ? "#00000080" : "#1F356159"); // tối: đen 50% · sáng: navy 35%
+        onWarm = Hex(dark ? "#101B33" : "#1F3561");
     }
 
     private static bool SameColor(Color a, Color b) =>

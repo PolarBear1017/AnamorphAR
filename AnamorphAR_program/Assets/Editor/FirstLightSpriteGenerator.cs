@@ -25,6 +25,22 @@ public static class FirstLightSpriteGenerator
     public static Sprite Spinner => Load("spinner");
     public static Sprite OrbGlow => Load("orb_glow");
 
+    // Bước 6 — bản đồ + thanh dưới
+    public static Sprite Ring => Load("ring");
+    public static Sprite RingDashed => Load("ring_dashed");
+    public static Sprite IconCheck => Load("icon_check");
+    public static Sprite IconLock => Load("icon_lock");
+    public static Sprite IconLocate => Load("icon_locate");
+    public static Sprite IconMap => Load("icon_map");
+    public static Sprite IconGrid => Load("icon_grid");
+    public static Sprite IconBack => Load("icon_back");
+    public static Sprite MapRiver => Load("map_river");
+    public static Sprite MapArc => Load("map_arc");
+    public static Sprite RoundedDashed => Load("rounded_dashed");
+
+    /// <summary>Bán kính góc (px) của rounded_dashed.png — dùng Image.Type.Tiled, multiplier 1.</summary>
+    public const float DashedRadius = 12f;
+
     // Quầng sáng màn Bắt đầu = CSS "box-shadow: 0 0 70px 24px" quanh hình tròn 190 px.
     public const float OrbDiameter = 190f;
     public const float OrbGlowSpread = 24f;  // bóng nở thêm 24 px quanh hình tròn
@@ -75,7 +91,129 @@ public static class FirstLightSpriteGenerator
         Make("icon_location", 96, LocationIcon, 0, force);
         Make("icon_camera", 96, CameraIcon, 0, force);
         Make("spinner", 64, SpinnerRing, 0, force);
+
+        // --- Bước 6 ---
+        // Vòng tròn mảnh (viền ghim) và vòng nét đứt (ghim "?").
+        Make("ring", 128, (x, y) => Stroke(Length(x - 64, y - 64) - 60f, 4f), 0, force);
+        Make("ring_dashed", 128, DashedRing, 0, force);
+
+        // Icon nét (64 px, nét dày ~6 → hiển thị 20 px ≈ 2 px).
+        Make("icon_check", 64, (x, y) => Polyline(x, y, 6.5f, 14, 33, 27, 20, 50, 45), 0, force);
+        Make("icon_lock", 64, LockIcon, 0, force);
+        Make("icon_locate", 64, LocateIcon, 0, force);
+        Make("icon_map", 64, MapIcon, 0, force);
+        Make("icon_grid", 64, GridIcon, 0, force);
+        Make("icon_back", 64, (x, y) => Polyline(x, y, 6.5f, 40, 12, 22, 32, 40, 52), 0, force);
+
+        // Hình bản đồ: sông uốn lượn (thành phố) và đường cong (khuôn viên). Kéo giãn theo khung.
+        Make("map_river", 512, 128, (x, y) =>
+        {
+            float center = 64f + 20f * Mathf.Sin(x / 512f * Mathf.PI * 2.2f + 0.6f);
+            float halfWidth = 30f + 6f * Mathf.Sin(x / 512f * Mathf.PI * 3.1f);
+            return Fill(Mathf.Abs(y - center) - halfWidth);
+        }, 0, force);
+        Make("map_arc", 512, 128, (x, y) => Stroke(Length(x - 256f, y + 560f) - 660f, 12f), 0, force);
+
+        // Viền nét đứt bo góc 12 px (nút "Giả lập đã đến"). 9-slice: góc liền, cạnh là nét đứt
+        // chu kỳ 8 px (5 nét + 3 hở) và dùng Image.Type.Tiled để cạnh lặp lại thay vì bị kéo dãn.
+        Make("rounded_dashed", 64, DashedRoundedRect, 16, force);
     }
+
+    private static float DashedRoundedRect(float x, float y)
+    {
+        float alpha = Stroke(SdRoundBox(x, y, 32, 32, 31.25f, 31.25f, DashedRadius), 1.5f);
+        bool topOrBottomEdge = x > 16f && x < 48f && (y < 8f || y > 56f);
+        bool leftOrRightEdge = y > 16f && y < 48f && (x < 8f || x > 56f);
+        if (topOrBottomEdge && (x - 16f) % 8f >= 5f)
+            return 0f;
+        if (leftOrRightEdge && (y - 16f) % 8f >= 5f)
+            return 0f;
+        return alpha;
+    }
+
+    // ---------- Hình vẽ bước 6 ----------
+
+    /// <summary>Vòng tròn chia 16 nét đứt.</summary>
+    private static float DashedRing(float x, float y)
+    {
+        const int dashes = 16;
+        const float radius = 60f, duty = 0.55f;
+        float ring = Stroke(Length(x - 64, y - 64) - radius, 5f);
+        float angle01 = (Mathf.Atan2(y - 64, x - 64) / (2f * Mathf.PI) + 1f) % 1f;
+        float s = (angle01 * dashes) % 1f;
+        if (s > duty)
+            return 0f;
+        float edgePx = Mathf.Min(s, duty - s) * (2f * Mathf.PI * radius / dashes);
+        return ring * Mathf.Clamp01(edgePx + 0.5f);
+    }
+
+    /// <summary>Ổ khoá: thân đặc + quai nét.</summary>
+    private static float LockIcon(float x, float y)
+    {
+        float body = Fill(SdRoundBox(x, y, 32, 22, 17, 13, 4));
+        float shackleArc = y >= 36f ? Length(x - 32, y - 36) - 10f : float.MaxValue;
+        float leftBar = SdSegment(x, y, 22, 30, 22, 36);
+        float rightBar = SdSegment(x, y, 42, 30, 42, 36);
+        float shackle = Mathf.Max(Stroke(shackleArc, 5.5f),
+            Mathf.Max(StrokeLine(leftBar, 5.5f), StrokeLine(rightBar, 5.5f)));
+        return Mathf.Max(body, shackle);
+    }
+
+    /// <summary>Định vị: vòng + chấm giữa + 4 vạch.</summary>
+    private static float LocateIcon(float x, float y)
+    {
+        float ring = Stroke(Length(x - 32, y - 32) - 15f, 5f);
+        float dot = Fill(Length(x - 32, y - 32) - 5f);
+        float ticks = Mathf.Max(
+            Mathf.Max(StrokeLine(SdSegment(x, y, 32, 52, 32, 60), 5f), StrokeLine(SdSegment(x, y, 32, 4, 32, 12), 5f)),
+            Mathf.Max(StrokeLine(SdSegment(x, y, 4, 32, 12, 32), 5f), StrokeLine(SdSegment(x, y, 52, 32, 60, 32), 5f)));
+        return Mathf.Max(ring, Mathf.Max(dot, ticks));
+    }
+
+    /// <summary>Bản đồ gấp 3 nếp.</summary>
+    private static float MapIcon(float x, float y)
+    {
+        var p = new Vector2(x, y);
+        float outline = SdPolygon(p, new[]
+        {
+            new Vector2(10, 14), new Vector2(24, 8), new Vector2(40, 14), new Vector2(54, 8),
+            new Vector2(54, 50), new Vector2(40, 56), new Vector2(24, 50), new Vector2(10, 56),
+        });
+        float folds = Mathf.Max(StrokeLine(SdSegment(x, y, 24, 8, 24, 50), 5f),
+            StrokeLine(SdSegment(x, y, 40, 14, 40, 56), 5f));
+        return Mathf.Max(Stroke(outline, 5f), folds);
+    }
+
+    /// <summary>Lưới 4 ô vuông bo góc (Bộ sưu tập).</summary>
+    private static float GridIcon(float x, float y)
+    {
+        float a = 0f;
+        foreach (float cx in new[] { 21f, 43f })
+            foreach (float cy in new[] { 21f, 43f })
+                a = Mathf.Max(a, Stroke(SdRoundBox(x, y, cx, cy, 8, 8, 3), 5f));
+        return a;
+    }
+
+    /// <summary>Đường gấp khúc qua các điểm (x0, y0, x1, y1, …), nét dày <paramref name="width"/>, đầu tròn.</summary>
+    private static float Polyline(float x, float y, float width, params float[] points)
+    {
+        float d = float.MaxValue;
+        for (int i = 0; i + 3 < points.Length; i += 2)
+            d = Mathf.Min(d, SdSegment(x, y, points[i], points[i + 1], points[i + 2], points[i + 3]));
+        return StrokeLine(d, width);
+    }
+
+    /// <summary>Khoảng cách tới đoạn thẳng AB (luôn ≥ 0).</summary>
+    private static float SdSegment(float px, float py, float ax, float ay, float bx, float by)
+    {
+        var p = new Vector2(px - ax, py - ay);
+        var b = new Vector2(bx - ax, by - ay);
+        float h = Mathf.Clamp01(Vector2.Dot(p, b) / Vector2.Dot(b, b));
+        return (p - b * h).magnitude;
+    }
+
+    /// <summary>Độ phủ của nét dày <paramref name="width"/> quanh một đường (khoảng cách không âm).</summary>
+    private static float StrokeLine(float distance, float width) => Mathf.Clamp01(width * 0.5f - distance + 0.5f);
 
     // ---------- Hình vẽ ----------
 
@@ -156,19 +294,22 @@ public static class FirstLightSpriteGenerator
 
     // ---------- Ghi file + cài đặt import ----------
 
-    private static void Make(string name, int size, Func<float, float, float> alpha, int border, bool force)
+    private static void Make(string name, int size, Func<float, float, float> alpha, int border, bool force) =>
+        Make(name, size, size, alpha, border, force);
+
+    private static void Make(string name, int width, int height, Func<float, float, float> alpha, int border, bool force)
     {
         string path = $"{Folder}/{name}.png";
         if (!force && File.Exists(path))
             return;
 
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        var pixels = new Color32[size * size];
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
+        var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        var pixels = new Color32[width * height];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
             {
                 byte a = (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha(x + 0.5f, y + 0.5f)) * 255f);
-                pixels[y * size + x] = new Color32(255, 255, 255, a);
+                pixels[y * width + x] = new Color32(255, 255, 255, a);
             }
         tex.SetPixels32(pixels);
         tex.Apply();
@@ -185,6 +326,11 @@ public static class FirstLightSpriteGenerator
         importer.filterMode = FilterMode.Bilinear;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.spriteBorder = new Vector4(border, border, border, border);
+        // Full Rect: cần cho Image.Type.Tiled có viền 9-slice (tránh cảnh báo và méo hình).
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        settings.spriteMeshType = SpriteMeshType.FullRect;
+        importer.SetTextureSettings(settings);
         importer.SaveAndReimport();
     }
 
