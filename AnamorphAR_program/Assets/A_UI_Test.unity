@@ -1275,7 +1275,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1659594463}
   m_CullTransparentMesh: 1
---- !u!1001 &1760707520620928841
+--- !u!1001 &9148032434497554416
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1387,4 +1387,4 @@ SceneRoots:
   - {fileID: 466562322}
   - {fileID: 903905017}
   - {fileID: 398496551}
-  - {fileID: 1760707520620928841}
+  - {fileID: 9148032434497554416}

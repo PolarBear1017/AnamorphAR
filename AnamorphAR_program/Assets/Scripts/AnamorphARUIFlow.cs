@@ -67,6 +67,20 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     public void ShowCollection() => Show(UIScreen.Collection);
     public void ShowSettings() => Show(UIScreen.Settings);
 
+    /// <summary>Chạm Splash: lần đầu → Chọn ngôn ngữ; các lần sau → Bắt đầu (UI_Handoff_A.md mục 2).</summary>
+    public void ContinueFromSplash()
+    {
+        Show(LocalizationManager.FirstLaunchDone ? UIScreen.Start : UIScreen.Language);
+    }
+
+    /// <summary>Chỉ cho bản thử: quên ngôn ngữ đã chọn và quay về Splash như mới cài app.</summary>
+    public void SimulateFirstLaunch()
+    {
+        LocalizationManager.ResetFirstLaunch();
+        _history.Clear();
+        SetScreen(UIScreen.Splash, remember: false);
+    }
+
     // --- Giữ tên cũ để code/scene cũ không hỏng ---
     public void ShowGameplay() => Show(UIScreen.Play);
 

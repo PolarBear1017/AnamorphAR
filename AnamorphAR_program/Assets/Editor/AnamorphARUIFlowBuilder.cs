@@ -19,8 +19,8 @@ using UnityEngine.UI;
 ///   [Tên] Screen   ← nền full màn hình (phủ cả vùng tai thỏ)
 ///     └─ SafeArea  ← chữ + nút nằm trong đây, tránh tai thỏ
 ///
-/// Màu: mỗi nền / chữ / nút có ThemeColor (vai trò màu), bảng màu nằm ở
-/// Assets/Themes/Theme_Light.asset và Theme_Dark.asset.
+/// Màu: ThemeColor (Assets/Themes). Chữ: LocalizedText với key trong UI_Localization.csv.
+/// Font: WenKai TC cho chữ thường, Pixelify Sans cho nhãn số / tiếng Anh nhỏ (FirstLightFontTools).
 /// </summary>
 public static class AnamorphARUIFlowBuilder
 {
@@ -39,21 +39,42 @@ public static class AnamorphARUIFlowBuilder
 
     private const float Margin = 24f;
 
-    // Bảng màu sáng: dùng làm màu hiển thị trong Editor (lúc chưa bấm Play).
-    private static ThemePalette _editorPalette;
+    // Dữ liệu dùng trong lúc dựng.
+    private static ThemePalette _editorPalette;  // màu sáng để nhìn trong Editor
+    private static LocalizationTable _table;     // để điền sẵn chữ tiếng Anh
+    private static TMP_FontAsset _bodyFont;
+    private static TMP_FontAsset _pixelFont;
+
+    private enum FontKind { Body, Pixel }
+
+    /// <summary>Một dòng chữ: theo key trong CSV, hoặc chữ cố định (không dịch).</summary>
+    private struct TextSpec
+    {
+        public string key;
+        public string literal;
+        public string[] args;
+        public FontKind font;
+    }
+
+    private static TextSpec K(string key, params string[] args) =>
+        new TextSpec { key = key, args = args, font = FontKind.Body };
+
+    private static TextSpec Lit(string text) => new TextSpec { literal = text, font = FontKind.Body };
+
+    private static TextSpec Px(string text) => new TextSpec { literal = text, font = FontKind.Pixel };
 
     private struct ButtonDef
     {
-        public string label;
+        public TextSpec text;
         public UnityAction action;
         public bool primary;
     }
 
-    private static ButtonDef Primary(string label, UnityAction action) =>
-        new ButtonDef { label = label, action = action, primary = true };
+    private static ButtonDef Primary(TextSpec text, UnityAction action) =>
+        new ButtonDef { text = text, action = action, primary = true };
 
-    private static ButtonDef Secondary(string label, UnityAction action) =>
-        new ButtonDef { label = label, action = action, primary = false };
+    private static ButtonDef Secondary(TextSpec text, UnityAction action) =>
+        new ButtonDef { text = text, action = action, primary = false };
 
     [MenuItem("AnamorphAR/Build First Light UI")]
     private static void Build()
@@ -77,6 +98,8 @@ public static class AnamorphARUIFlowBuilder
             Undo.DestroyObjectImmediate(existing);
         }
 
+        PrepareData();
+
         ThemePalette light = LoadOrCreatePalette(LightPalettePath, dark: false);
         ThemePalette dark = LoadOrCreatePalette(DarkPalettePath, dark: true);
         _editorPalette = light;
@@ -87,6 +110,7 @@ public static class AnamorphARUIFlowBuilder
         var theme = root.AddComponent<ThemeManager>();
         theme.lightPalette = light;
         theme.darkPalette = dark;
+        root.AddComponent<LocalizationManager>();
 
         var flow = root.AddComponent<AnamorphARUIFlow>();
         Transform screensParent = CreateRect("Screens", root.transform).transform;
@@ -97,43 +121,40 @@ public static class AnamorphARUIFlowBuilder
             entries.Add(new AnamorphARUIFlow.ScreenEntry { id = id, panel = panel });
 
         // 1. Splash — luôn tối, chạm bất cứ đâu để sang màn tiếp.
-        GameObject splash = BuildSplash(screensParent, flow.ShowLanguage);
-        Add(UIScreen.Splash, splash);
+        Add(UIScreen.Splash, BuildSplash(screensParent, flow.ContinueFromSplash));
 
-        Add(UIScreen.Language, BuildScreen(screensParent, UIScreen.Language,
-            "Choose your language", "6 languages (step 4)",
-            Primary("Continue", flow.ShowPermission)));
+        // 2. Chọn ngôn ngữ — có LanguagePicker riêng.
+        Add(UIScreen.Language, BuildLanguageScreen(screensParent, flow));
 
         Add(UIScreen.Permission, BuildScreen(screensParent, UIScreen.Permission,
-            "Two permissions before we start", "Location (30 m) + Camera (AR)",
-            Primary("Allow and continue", flow.ShowLogin)));
+            K("permTitle"), K("permDesc"),
+            Primary(K("allow"), flow.ShowLogin)));
 
         Add(UIScreen.Login, BuildScreen(screensParent, UIScreen.Login,
-            "Sign in to First Light", "Mock: tapping the button signs you in",
-            Primary("Sign in with Google (mock)", flow.ShowStart)));
+            K("loginTitle"), K("loginDesc"),
+            Primary(K("google"), flow.ShowStart)));
 
         Add(UIScreen.Start, BuildScreen(screensParent, UIScreen.Start,
-            "First Light", "Shift your view, and the pieces will speak.",
-            Primary("Start", flow.ShowMapCity)));
+            Lit("First Light"), K("tagline"),
+            Primary(K("startBtn"), flow.ShowMapCity)));
 
         Add(UIScreen.MapCity, BuildScreen(screensParent, UIScreen.MapCity,
-            "Taipei", "Located: you are near Taipei Tech",
-            Primary("Enter campus", flow.ShowMapCampus)));
+            K("city"), K("located"),
+            Primary(K("enterCampus"), flow.ShowMapCampus)));
 
         Add(UIScreen.MapCampus, BuildScreen(screensParent, UIScreen.MapCampus,
-            "Taipei Tech campus", "5 spots (real map: step 6)",
-            Primary("Start puzzle", flow.ShowPlay),
-            Secondary("Collection", flow.ShowCollection),
-            Secondary("Settings", flow.ShowSettings),
-            Secondary("Back to city", flow.ShowMapCity)));
+            K("ntut"), K("progTpl", "0"),
+            Primary(K("startPuzzle"), flow.ShowPlay),
+            Secondary(K("navColl"), flow.ShowCollection),
+            Secondary(K("navSet"), flow.ShowSettings),
+            Secondary(K("city"), flow.ShowMapCity)));
 
         GameObject play = BuildScreen(screensParent, UIScreen.Play,
-            "Find the right angle", "0%  (MockAlignmentSource: step 7)",
-            Primary("Simulate solved", flow.ShowSuccess),
-            Secondary("Hint", flow.ToggleHint),
-            Secondary("Pause: Back to map", flow.ShowMapCampus));
-        TextMeshProUGUI hint = AddText(play.transform.Find("SafeArea"), "Hint Text",
-            "Hint: Walk a few steps left", 18, FontStyles.Bold);
+            K("tutTitle"), Px("0%"),
+            Primary(Lit("Simulate solved"), flow.ShowSuccess), // nút debug, không dịch
+            Secondary(K("hint"), flow.ToggleHint),
+            Secondary(K("backMap"), flow.ShowMapCampus));
+        TextMeshProUGUI hint = AddText(play.transform.Find("SafeArea"), "Hint Text", K("hintWalk"), 18, FontStyles.Bold);
         Themed(hint, ThemeToken.Warm);
         SetRect(hint.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f),
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-2 * Margin, 60));
@@ -141,20 +162,22 @@ public static class AnamorphARUIFlowBuilder
         Add(UIScreen.Play, play);
 
         Add(UIScreen.Success, BuildScreen(screensParent, UIScreen.Success,
-            "Pieced together!", "Saved to collection",
-            Primary("Back to campus map", flow.ShowMapCampus),
-            Secondary("View collection", flow.ShowCollection)));
+            K("complete"), K("saved"),
+            Primary(K("backCampus"), flow.ShowMapCampus),
+            Secondary(K("viewColl"), flow.ShowCollection)));
 
         Add(UIScreen.Collection, BuildScreen(screensParent, UIScreen.Collection,
-            "Collection", "0 / 5",
-            Primary("Map", flow.ShowMapCampus)));
+            K("collTitle"), Px("0 / 5"),
+            Primary(K("navMap"), flow.ShowMapCampus)));
 
         Add(UIScreen.Settings, BuildScreen(screensParent, UIScreen.Settings,
-            "Settings", "Signed in with Google",
-            Primary("Map", flow.ShowMapCampus),
-            Secondary("Light", theme.SetLight),
-            Secondary("Dark", theme.SetDark),
-            Secondary("Sign out", flow.ShowLogin)));
+            K("settings"), K("signedIn"),
+            Primary(K("navMap"), flow.ShowMapCampus),
+            Secondary(K("light"), theme.SetLight),
+            Secondary(K("dark"), theme.SetDark),
+            Secondary(K("language"), flow.ShowLanguage),
+            Secondary(K("reset"), flow.SimulateFirstLaunch),
+            Secondary(K("logout"), flow.ShowLogin)));
 
         flow.firstScreen = UIScreen.Splash;
         flow.screens = entries;
@@ -170,8 +193,50 @@ public static class AnamorphARUIFlowBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = root;
         EditorGUIUtility.PingObject(root);
+
+        string fontNote = _bodyFont != null && _bodyFont.name.Contains("WenKai")
+            ? ""
+            : "\n\n⚠ Chưa có font WenKai → tạm dùng LiberationSans (chữ Hán/Hàn/dấu tiếng Việt sẽ lỗi). Xem hướng dẫn tạo Font Asset.";
         EditorUtility.DisplayDialog("First Light UI",
-            $"Đã dựng xong 11 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.", "OK");
+            $"Đã dựng xong 11 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.{fontNote}", "OK");
+    }
+
+    // ---------- Chuẩn bị dữ liệu ----------
+
+    private static void PrepareData()
+    {
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(FirstLightFontTools.CsvAssetPath);
+        if (csv == null)
+            Debug.LogWarning($"[Builder] Không thấy {FirstLightFontTools.CsvAssetPath} — chạy AnamorphAR → Sync Localization CSV.");
+        _table = LocalizationTable.Parse(csv != null ? csv.text : "key");
+
+        TMP_FontAsset fallback = TMP_Settings.defaultFontAsset != null
+            ? TMP_Settings.defaultFontAsset
+            : Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+
+        _bodyFont = FirstLightFontTools.BodyFont;
+        if (_bodyFont == null)
+        {
+            Debug.LogWarning("[Builder] Chưa có Font Asset LXGW WenKai TC — tạm dùng font mặc định.");
+            _bodyFont = fallback;
+        }
+
+        _pixelFont = FirstLightFontTools.PixelFont;
+        if (_pixelFont == null)
+        {
+            Debug.LogWarning("[Builder] Chưa có Font Asset Pixelify Sans — nhãn số tạm dùng font chữ thường.");
+            _pixelFont = _bodyFont;
+        }
+    }
+
+    /// <summary>Chữ tiếng Anh để nhìn trong Editor (khi Play, LocalizedText thay bằng ngôn ngữ đang chọn).</summary>
+    private static string PreviewText(TextSpec spec)
+    {
+        if (string.IsNullOrEmpty(spec.key))
+            return spec.literal ?? string.Empty;
+        return _table.TryGet(spec.key, LocalizationManager.DefaultLanguage, out string value)
+            ? LocalizationTable.ApplyArgs(value, spec.args)
+            : "#" + spec.key;
     }
 
     // ---------- Theme ----------
@@ -194,10 +259,12 @@ public static class AnamorphARUIFlowBuilder
     }
 
     /// <summary>Gắn ThemeColor và tô sẵn màu sáng để nhìn trong Editor.</summary>
-    private static void Themed(Graphic graphic, ThemeToken token)
+    private static ThemeColor Themed(Graphic graphic, ThemeToken token)
     {
         graphic.color = _editorPalette.Get(token);
-        graphic.gameObject.AddComponent<ThemeColor>().token = token;
+        var themeColor = graphic.gameObject.AddComponent<ThemeColor>();
+        themeColor.token = token;
+        return themeColor;
     }
 
     // ---------- Dựng từng phần ----------
@@ -219,7 +286,7 @@ public static class AnamorphARUIFlowBuilder
         return root;
     }
 
-    /// <summary>Tạo panel: nền full màn hình + con SafeArea. Trả về (panel, safeArea).</summary>
+    /// <summary>Tạo panel: nền full màn hình + con SafeArea.</summary>
     private static (GameObject panel, Transform safe) CreatePanel(Transform parent, string name)
     {
         // Lớp nền: kéo giãn toàn màn hình, KHÔNG nằm trong SafeArea.
@@ -242,11 +309,11 @@ public static class AnamorphARUIFlowBuilder
         var bg = panel.GetComponent<Image>();
         bg.color = SplashBg;
 
-        TextMeshProUGUI title = AddText(safe, "Title", "First Light", 30, FontStyles.Bold);
+        TextMeshProUGUI title = AddText(safe, "Title", Lit("First Light"), 30, FontStyles.Bold);
         title.color = SplashText;
         PlaceTitle(title);
 
-        TextMeshProUGUI sub = AddText(safe, "Subtitle", "PERSPECTIVE PUZZLE\n\n(Red House animation: step 9)", 16, FontStyles.Normal);
+        TextMeshProUGUI sub = AddText(safe, "Subtitle", Px("PERSPECTIVE PUZZLE"), 16, FontStyles.Normal);
         sub.color = SplashWarm;
         PlaceSubtitle(sub);
 
@@ -255,15 +322,84 @@ public static class AnamorphARUIFlowBuilder
         button.transition = Selectable.Transition.None;
         UnityEventTools.AddPersistentListener(button.onClick, onTap);
 
-        TextMeshProUGUI tap = AddText(safe, "Tap Hint", "TAP TO START", 16, FontStyles.Bold);
+        TextMeshProUGUI tap = AddText(safe, "Tap Hint", Lit("TAP TO START · 輕觸開始"), 16, FontStyles.Bold);
         tap.color = SplashWarm;
         SetRect(tap.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
             new Vector2(0, 80), new Vector2(-2 * Margin, 40));
         return panel;
     }
 
-    /// <summary>Màn thường: nền Bg, tiêu đề Ink, mô tả Sub, các nút ở dưới — tất cả theo theme.</summary>
-    private static GameObject BuildScreen(Transform parent, UIScreen id, string title, string subtitle,
+    /// <summary>Màn Chọn ngôn ngữ: tiêu đề + 6 nút ngôn ngữ (có ✓) + nút Tiếp tục.</summary>
+    private static GameObject BuildLanguageScreen(Transform parent, AnamorphARUIFlow flow)
+    {
+        // Tạo panel trước để có chỗ gắn LanguagePicker, rồi mới nối nút Continue vào picker.
+        (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.Language + " Screen");
+        Themed(panel.GetComponent<Image>(), ThemeToken.Bg);
+
+        var picker = panel.AddComponent<LanguagePicker>();
+        picker.flow = flow;
+
+        TextMeshProUGUI title = AddText(safe, "Title", K("chooseLang"), 30, FontStyles.Bold);
+        Themed(title, ThemeToken.Ink);
+        PlaceTitle(title);
+        EnableAutoSize(title, 22, 30);
+
+        // Danh sách 6 ngôn ngữ ngay dưới tiêu đề.
+        GameObject list = CreateRect("Languages", safe);
+        SetRect((RectTransform)list.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -168), new Vector2(-2 * Margin, 0));
+        AddVerticalLayout(list, spacing: 8, alignment: TextAnchor.UpperCenter);
+
+        string current = LocalizationManager.DefaultLanguage;
+        for (int i = 0; i < LocalizationManager.Codes.Length; i++)
+        {
+            string code = LocalizationManager.Codes[i];
+            bool selected = code == current;
+
+            GameObject option = new GameObject(code + " Option", typeof(RectTransform), typeof(CanvasRenderer),
+                typeof(Image), typeof(Button), typeof(LayoutElement));
+            option.transform.SetParent(list.transform, false);
+            option.GetComponent<LayoutElement>().preferredHeight = 48;
+
+            var image = option.GetComponent<Image>();
+            ThemeColor bgColor = Themed(image, selected ? ThemeToken.BtnBg : ThemeToken.Pale);
+            Button button = option.GetComponent<Button>();
+            SetupButtonColors(button, image);
+            UnityEventTools.AddStringPersistentListener(button.onClick, picker.Select, code);
+
+            // Tên gốc của ngôn ngữ, căn trái.
+            TextMeshProUGUI label = AddText(option.transform, "Label", Lit(LocalizationManager.NativeNames[i]), 18, FontStyles.Bold);
+            ThemeColor labelColor = Themed(label, selected ? ThemeToken.BtnFg : ThemeToken.Ink);
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(20, 0);
+            label.rectTransform.offsetMax = new Vector2(-48, 0);
+
+            // Dấu ✓ bên phải (chỉ hiện ở ngôn ngữ đang chọn).
+            TextMeshProUGUI check = AddText(option.transform, "Check", Lit("✓"), 22, FontStyles.Bold);
+            Themed(check, ThemeToken.BtnFg);
+            check.alignment = TextAlignmentOptions.MidlineRight;
+            Stretch(check.rectTransform);
+            check.rectTransform.offsetMax = new Vector2(-20, 0);
+            check.gameObject.SetActive(selected);
+
+            picker.options.Add(new LanguagePicker.Option
+            {
+                code = code,
+                background = bgColor,
+                label = labelColor,
+                check = check.gameObject
+            });
+        }
+
+        // Nút Tiếp tục ở dưới cùng.
+        GameObject buttons = CreateButtonGroup(safe);
+        AddButton(buttons.transform, Primary(K("confirm"), picker.Continue));
+        return panel;
+    }
+
+    /// <summary>Màn thường: nền Bg, tiêu đề Ink, mô tả Sub, các nút ở dưới — tất cả theo theme + ngôn ngữ.</summary>
+    private static GameObject BuildScreen(Transform parent, UIScreen id, TextSpec title, TextSpec subtitle,
         params ButtonDef[] buttons)
     {
         (GameObject panel, Transform safe) = CreatePanel(parent, id + " Screen");
@@ -272,6 +408,7 @@ public static class AnamorphARUIFlowBuilder
         TextMeshProUGUI titleText = AddText(safe, "Title", title, 30, FontStyles.Bold);
         Themed(titleText, ThemeToken.Ink);
         PlaceTitle(titleText);
+        EnableAutoSize(titleText, 22, 30); // câu dài (tiếng Việt / Hàn) tự thu nhỏ, không tràn
 
         TextMeshProUGUI subText = AddText(safe, "Subtitle", subtitle, 16, FontStyles.Normal);
         Themed(subText, ThemeToken.Sub);
@@ -279,26 +416,35 @@ public static class AnamorphARUIFlowBuilder
 
         if (buttons.Length > 0)
         {
-            GameObject group = CreateRect("Buttons", safe);
-            SetRect((RectTransform)group.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
-                new Vector2(0, 32), new Vector2(-2 * Margin, 0));
-
-            var layout = group.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 12;
-            layout.childAlignment = TextAnchor.LowerCenter;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-
-            var fitter = group.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
+            GameObject group = CreateButtonGroup(safe);
             foreach (ButtonDef def in buttons)
                 AddButton(group.transform, def);
         }
 
         return panel;
+    }
+
+    private static GameObject CreateButtonGroup(Transform safe)
+    {
+        GameObject group = CreateRect("Buttons", safe);
+        SetRect((RectTransform)group.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 32), new Vector2(-2 * Margin, 0));
+        AddVerticalLayout(group, spacing: 12, alignment: TextAnchor.LowerCenter);
+        return group;
+    }
+
+    private static void AddVerticalLayout(GameObject go, float spacing, TextAnchor alignment)
+    {
+        var layout = go.AddComponent<VerticalLayoutGroup>();
+        layout.spacing = spacing;
+        layout.childAlignment = alignment;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        var fitter = go.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
     }
 
     private static void PlaceTitle(TextMeshProUGUI text) =>
@@ -311,7 +457,8 @@ public static class AnamorphARUIFlowBuilder
 
     private static void AddButton(Transform parent, ButtonDef def)
     {
-        var go = new GameObject(def.label + " Button", typeof(RectTransform), typeof(CanvasRenderer),
+        string name = (def.text.key ?? def.text.literal) + " Button";
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer),
             typeof(Image), typeof(Button), typeof(LayoutElement));
         go.transform.SetParent(parent, false);
 
@@ -321,8 +468,23 @@ public static class AnamorphARUIFlowBuilder
         var image = go.GetComponent<Image>();
         Themed(image, def.primary ? ThemeToken.BtnBg : ThemeToken.Pale);
 
-        // Màu nút = màu Image × màu trạng thái; để trắng ở trạng thái thường thì đúng màu theme.
         var button = go.GetComponent<Button>();
+        SetupButtonColors(button, image);
+
+        // Lưu listener vào scene/prefab (AddListener thường sẽ mất khi lưu).
+        UnityEventTools.AddPersistentListener(button.onClick, def.action);
+
+        TextMeshProUGUI label = AddText(go.transform, "Label", def.text, def.primary ? 20 : 17, FontStyles.Bold);
+        Themed(label, def.primary ? ThemeToken.BtnFg : ThemeToken.Ink);
+        Stretch(label.rectTransform);
+        label.rectTransform.offsetMin = new Vector2(12, 0);
+        label.rectTransform.offsetMax = new Vector2(-12, 0);
+        EnableAutoSize(label, 13, def.primary ? 20 : 17);
+    }
+
+    /// <summary>Màu nút = màu Image × màu trạng thái; để trắng ở trạng thái thường thì đúng màu theme.</summary>
+    private static void SetupButtonColors(Button button, Image image)
+    {
         button.targetGraphic = image;
         ColorBlock colors = button.colors;
         colors.normalColor = Color.white;
@@ -330,30 +492,37 @@ public static class AnamorphARUIFlowBuilder
         colors.pressedColor = new Color(0.78f, 0.78f, 0.78f);
         colors.selectedColor = Color.white;
         button.colors = colors;
-
-        // Lưu listener vào scene/prefab (AddListener thường sẽ mất khi lưu).
-        UnityEventTools.AddPersistentListener(button.onClick, def.action);
-
-        TextMeshProUGUI label = AddText(go.transform, "Label", def.label, def.primary ? 20 : 17, FontStyles.Bold);
-        Themed(label, def.primary ? ThemeToken.BtnFg : ThemeToken.Ink);
-        Stretch(label.rectTransform);
     }
 
-    private static TextMeshProUGUI AddText(Transform parent, string name, string value, float size, FontStyles style)
+    /// <summary>Tạo chữ TMP; nếu có key thì gắn thêm LocalizedText.</summary>
+    private static TextMeshProUGUI AddText(Transform parent, string name, TextSpec spec, float size, FontStyles style)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var text = go.GetComponent<TextMeshProUGUI>();
-        TMP_FontAsset font = TMP_Settings.defaultFontAsset != null
-            ? TMP_Settings.defaultFontAsset
-            : Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        TMP_FontAsset font = spec.font == FontKind.Pixel ? _pixelFont : _bodyFont;
         if (font != null) text.font = font;
-        text.text = value;
+        text.text = PreviewText(spec);
         text.fontSize = size;
         text.fontStyle = style;
         text.alignment = TextAlignmentOptions.Center;
         text.raycastTarget = false;
+
+        if (!string.IsNullOrEmpty(spec.key))
+        {
+            var localized = go.AddComponent<LocalizedText>();
+            localized.key = spec.key;
+            if (spec.args != null && spec.args.Length > 0)
+                localized.SetArgs(spec.args);
+        }
         return text;
+    }
+
+    private static void EnableAutoSize(TextMeshProUGUI text, float min, float max)
+    {
+        text.enableAutoSizing = true;
+        text.fontSizeMin = min;
+        text.fontSizeMax = max;
     }
 
     // ---------- Tiện ích ----------
