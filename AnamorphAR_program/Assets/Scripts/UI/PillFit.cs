@@ -58,6 +58,15 @@ public sealed class PillFit : MonoBehaviour
         float height = fitHeight ? Mathf.Ceil(size.y + 2f * padding.y) : rect.sizeDelta.y;
         rect.sizeDelta = new Vector2(width, height);
 
+        // Nằm trong LayoutGroup (vd nút Đăng xuất trong hàng tài khoản): báo kích thước qua LayoutElement.
+        var layout = GetComponent<LayoutElement>();
+        if (layout != null)
+        {
+            layout.minWidth = layout.preferredWidth = width;
+            if (fitHeight)
+                layout.minHeight = layout.preferredHeight = height;
+        }
+
         if (shrinkNeighbor != null)
         {
             float rightEdge = -rect.anchoredPosition.x + width + neighborGap;

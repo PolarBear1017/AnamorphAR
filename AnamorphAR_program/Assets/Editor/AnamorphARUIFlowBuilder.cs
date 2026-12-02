@@ -256,25 +256,9 @@ public static class AnamorphARUIFlowBuilder
 
         Add(UIScreen.Play, BuildPlayScreen(screensParent, flow, spots));
 
-        Add(UIScreen.Success, BuildScreen(screensParent, UIScreen.Success,
-            K("complete"), K("saved"),
-            Primary(K("backCampus"), flow.ShowMapCampus),
-            Secondary(K("viewColl"), flow.ShowCollection)));
-
-        // Sưu tập + Cài đặt: còn tạm (bước 8 làm thật). Đã có thanh dưới nên bỏ nút "Bản đồ"
-        // và đẩy nhóm nút lên trên thanh dưới.
-        Add(UIScreen.Collection, BuildScreen(screensParent, UIScreen.Collection,
-            K("collTitle"), Px("0 / 5")));
-
-        GameObject settings = BuildScreen(screensParent, UIScreen.Settings,
-            K("settings"), K("signedIn"),
-            Secondary(K("light"), theme.SetLight),
-            Secondary(K("dark"), theme.SetDark),
-            Secondary(K("language"), flow.ShowLanguage),
-            Secondary(K("reset"), flow.SimulateFirstLaunch),
-            Secondary(K("logout"), flow.SignOut));
-        LiftButtonsAboveNav(settings);
-        Add(UIScreen.Settings, settings);
+        Add(UIScreen.Success, BuildSuccessScreen(screensParent, flow, spots));
+        Add(UIScreen.Collection, BuildCollectionScreen(screensParent, spots));
+        Add(UIScreen.Settings, BuildSettingsScreen(screensParent, flow));
 
         flow.firstScreen = UIScreen.Splash;
         flow.screens = entries;
@@ -785,6 +769,605 @@ public static class AnamorphARUIFlowBuilder
         GameObject buttons = CreateButtonGroup(safe);
         AddButton(buttons.transform, Primary(K("startBtn"), flow.ShowMapCity, height: 60));
         return panel;
+    }
+
+    // ---------- 9. Thành công · Bộ sưu tập · Cài đặt (bước 8) ----------
+
+    // Hình ghép tạm (chờ ảnh thật của C): ô xanh #3F63B8 + dấu cộng kem, tâm vàng — màu cố định như prototype.
+    private static readonly Color ArtBlue = Hex("#3F63B8");
+    private static readonly Dictionary<char, Color> ArtCrossColors = new Dictionary<char, Color>
+    {
+        { 'C', Hex("#FFFDF7") },
+        { 'W', Hex("#F0A93B") },
+    };
+
+    private static readonly string[] PencilPixels =
+    {
+        ".....KK",
+        "....KKK",
+        "...KKK.",
+        "..KKK..",
+        ".KKK...",
+        "KKK....",
+        "KK.....",
+    };
+
+    /// <summary>Nút viền nhỏ (Đăng xuất): viền Ink 1.5, không bóng.</summary>
+    private static readonly RaisedStyle SmallOutlineStyle = new RaisedStyle
+        { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.Card, borderWidth = 1.5f, shadow = ThemeToken.Card, radius = 12 };
+
+    private static GameObject BuildSuccessScreen(Transform parent, AnamorphARUIFlow flow, CampusSpots spots)
+    {
+        (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.Success);
+        var screen = panel.AddComponent<SuccessScreen>();
+        screen.flow = flow;
+        screen.spots = spots;
+
+        RectTransform column = CreateScrollColumn(safe, 0, 0, new RectOffset(24, 24, 36, 28), 12);
+        column.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+
+        // Nhãn "100% · COMPLETE!" (Pixelify, viên thuốc ôm chữ) trong một hàng căn giữa.
+        RectTransform pillRow = AddFixedRow(column, "Complete Label", 26);
+        PillFit pill = AddLabelPill(pillRow, "Pill", Px("100% · COMPLETE!"), ThemeToken.Pale, ThemeToken.Accent, 13,
+            bold: false, padding: new Vector2(10, 4), radius: 6,
+            anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), position: Vector2.zero);
+        pill.text.characterSpacing = LetterSpacing(2, 13);
+        pill.Fit();
+
+        TextMeshProUGUI title = UseBoldFont(AddColumnText(column, K("complete"), 30, ThemeToken.Ink));
+        title.alignment = TextAlignmentOptions.Top;
+        TextMeshProUGUI spotLine = AddColumnText(column, Lit("Taipei Tech · The Ball"), 14, ThemeToken.Sub);
+        spotLine.alignment = TextAlignmentOptions.Top;
+        screen.spotLine = spotLine;
+
+        // Thẻ hình: hình ghép 116 px + "Đặt tên cho bức hình" + ô nhập tên.
+        RectTransform card = AddSectionCard(column, "Art Card");
+        card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+        RectTransform artRow = AddFixedRow(card, "Art Row", 116);
+        BuildArtPicture(artRow, "Art", new Vector2(116, 116), 14);
+        AddColumnText(card, K("nameLabel"), 13, ThemeToken.Sub);
+        TMP_InputField input = BuildNameInput(card);
+        UnityEventTools.AddPersistentListener(input.onEndEdit, screen.OnNameEdited);
+        screen.nameInput = input;
+
+        TextMeshProUGUI saved = AddColumnText(column, K("saved"), 13, ThemeToken.Sub);
+        saved.alignment = TextAlignmentOptions.Top;
+
+        // Thẻ "Có manh mối mới!": viền nét đứt Deco, ô "?" + 2 dòng chữ.
+        var clue = new GameObject("Clue Card", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
+            typeof(HorizontalLayoutGroup));
+        clue.transform.SetParent(column, false);
+        var clueBorder = clue.GetComponent<Image>();
+        clueBorder.sprite = _roundedDashed;
+        clueBorder.type = Image.Type.Tiled;
+        clueBorder.pixelsPerUnitMultiplier = 1f;
+        clueBorder.raycastTarget = false;
+        Themed(clueBorder, ThemeToken.Deco);
+        var clueRow = clue.GetComponent<HorizontalLayoutGroup>();
+        clueRow.padding = new RectOffset(14, 14, 12, 12);
+        clueRow.spacing = 12;
+        clueRow.childAlignment = TextAnchor.MiddleLeft;
+        clueRow.childControlWidth = clueRow.childControlHeight = true;
+        clueRow.childForceExpandWidth = clueRow.childForceExpandHeight = false;
+        Image qBox = AddRoundedImage(clue.transform, "Mark", ThemeToken.Pale, 12);
+        SetFixedSize(qBox.gameObject, 44, 44);
+        TextMeshProUGUI q = AddText(qBox.transform, "?", Px("?"), 20, FontStyles.Bold);
+        Themed(q, ThemeToken.Accent);
+        Stretch(q.rectTransform);
+        GameObject clueText = CreateRect("Text", clue.transform);
+        clueText.AddComponent<LayoutElement>().flexibleWidth = 1;
+        var clueTextLayout = clueText.AddComponent<VerticalLayoutGroup>();
+        clueTextLayout.spacing = 2;
+        clueTextLayout.childControlWidth = clueTextLayout.childControlHeight = true;
+        clueTextLayout.childForceExpandWidth = true;
+        clueTextLayout.childForceExpandHeight = false;
+        UseBoldFont(AddColumnText(clueText.transform, K("clueFound"), 15, ThemeToken.Ink));
+        AddColumnText(clueText.transform, K("clueFoundSub"), 13, ThemeToken.Sub);
+        screen.clueCard = clue;
+
+        AddSpacer(column, 4);
+        AddMenuButton(column, "Back To Campus Button", 56, PrimaryStyle, flow.ShowMapCampus, K("backCampus"), 18, ThemeToken.BtnFg);
+        AddMenuButton(column, "View Collection Button", 52, SheetOutlineStyle, flow.ShowCollection, K("viewColl"), 16, ThemeToken.Ink);
+
+        // Pháo hoa pixel: phủ trên cùng, không chặn chạm.
+        GameObject fireworks = CreateRect("Fireworks", panel.transform);
+        Stretch((RectTransform)fireworks.transform);
+        fireworks.AddComponent<PixelFireworks>();
+        return panel;
+    }
+
+    private static GameObject BuildCollectionScreen(Transform parent, CampusSpots spots)
+    {
+        (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.Collection);
+        var screen = panel.AddComponent<CollectionScreen>();
+        screen.spots = spots;
+
+        RectTransform column = CreateScrollColumn(safe, 0, NavHeight, new RectOffset(24, 24, 28, 24), 8);
+
+        TextMeshProUGUI label = AddColumnText(column, Px("COLLECTION"), 12, ThemeToken.Accent);
+        label.characterSpacing = LetterSpacing(3, 12);
+
+        // collTitle (trái) + "n / 5" (phải).
+        RectTransform titleRow = AddFixedRow(column, "Title Row", 42);
+        TextMeshProUGUI title = UseBoldFont(AddText(titleRow, "Title", K("collTitle"), 30, FontStyles.Normal));
+        Themed(title, ThemeToken.Ink);
+        title.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(title.rectTransform);
+        title.rectTransform.offsetMax = new Vector2(-90, 0);
+        EnableAutoSize(title, 20, 30);
+        TextMeshProUGUI count = AddText(titleRow, "Count", Px("0 / 5"), 20, FontStyles.Bold);
+        Themed(count, ThemeToken.Ink);
+        count.alignment = TextAlignmentOptions.MidlineRight;
+        SetRect(count.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(90, 0));
+        screen.countText = count;
+
+        TextMeshProUGUI subLine = AddColumnText(column, Lit("Taipei Tech · Tap a picture to rename it"), 13, ThemeToken.Sub);
+        screen.subLine = subLine;
+        AddSpacer(column, 8);
+
+        // Lưới 2 cột.
+        GameObject grid = CreateRect("Grid", column);
+        var gridLayout = grid.AddComponent<GridLayoutGroup>();
+        gridLayout.cellSize = new Vector2(163, 196);
+        gridLayout.spacing = new Vector2(16, 18);
+        gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        gridLayout.constraintCount = 2;
+        gridLayout.childAlignment = TextAnchor.UpperCenter;
+
+        for (int i = 0; i < spots.Count; i++)
+            screen.cards.Add(BuildCollectionCard(grid.transform, i, spots[i], screen));
+
+        screen.renameDialog = BuildRenameDialog(panel.transform);
+        return panel;
+    }
+
+    /// <summary>Một thẻ bộ sưu tập: ô hình 120 px (đã giải / chưa giải) + tên + dòng phụ.</summary>
+    private static CollectionCard BuildCollectionCard(Transform grid, int index, SpotData spot, CollectionScreen screen)
+    {
+        var go = new GameObject($"Card {spot.id}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
+            typeof(Button), typeof(CollectionCard));
+        go.transform.SetParent(grid, false);
+        var hit = go.GetComponent<Image>();
+        hit.color = new Color(0, 0, 0, 0);
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = hit;
+        button.transition = Selectable.Transition.None;
+        UnityEventTools.AddIntPersistentListener(button.onClick, screen.OnCardTapped, index);
+
+        var pictureArea = (RectTransform)CreateRect("Picture", go.transform).transform;
+        SetRect(pictureArea, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 120));
+
+        // Đã giải: nền xanh #3F63B8, viền đặc Deco 1.5, hình pixel.
+        (Image solvedBorder, Image solvedFill) = Outlined(pictureArea, "Solved", ThemeToken.Deco, ThemeToken.Accent, 16, 1.5f);
+        FixedColor(solvedFill, ArtBlue);
+        Stretch(solvedBorder.rectTransform);
+        BuildPixelIconColors(solvedFill.transform, "Art", CrossPixels, 14, ArtCrossColors);
+
+        // Chưa giải: viền nét đứt Deco + "?".
+        Image unsolved = AddImage(pictureArea, "Unsolved", _roundedDashed, ThemeToken.Deco);
+        unsolved.type = Image.Type.Tiled;
+        unsolved.pixelsPerUnitMultiplier = 1f;
+        Stretch(unsolved.rectTransform);
+        TextMeshProUGUI q = AddText(unsolved.transform, "?", Px("?"), 22, FontStyles.Bold);
+        Themed(q, ThemeToken.Accent);
+        Stretch(q.rectTransform);
+
+        TextMeshProUGUI title = UseBoldFont(AddText(go.transform, "Title", Lit("???"), 13, FontStyles.Normal));
+        Themed(title, ThemeToken.Ink);
+        title.alignment = TextAlignmentOptions.Top;
+        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(-4, 36));
+        EnableAutoSize(title, 10, 13);
+        TextMeshProUGUI sub = AddText(go.transform, "Subtitle", K("notYet"), 11, FontStyles.Normal);
+        Themed(sub, ThemeToken.Sub);
+        sub.alignment = TextAlignmentOptions.Top;
+        SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(-4, 18));
+        EnableAutoSize(sub, 9, 11);
+
+        var card = go.GetComponent<CollectionCard>();
+        card.index = index;
+        card.button = button;
+        card.solvedVisual = solvedBorder.gameObject;
+        card.unsolvedVisual = unsolved.gameObject;
+        card.title = title;
+        card.subtitle = sub.GetComponent<LocalizedText>();
+        solvedBorder.gameObject.SetActive(false);
+        return card;
+    }
+
+    /// <summary>Hộp đổi tên: lớp tối (chạm để đóng) + thẻ có ô nhập và nút Lưu; Canvas riêng nằm trên thanh dưới.</summary>
+    private static RenameDialog BuildRenameDialog(Transform panel)
+    {
+        var dialog = panel.gameObject.AddComponent<RenameDialog>();
+
+        GameObject overlay = CreateRect("Rename Overlay", panel);
+        Stretch((RectTransform)overlay.transform);
+        var overlayCanvas = overlay.AddComponent<Canvas>();
+        overlayCanvas.overrideSorting = true;
+        overlayCanvas.sortingOrder = 30;
+        overlay.AddComponent<GraphicRaycaster>();
+
+        Image scrim = AddImage(overlay.transform, "Scrim", null, ThemeToken.Scrim, raycast: true);
+        Stretch(scrim.rectTransform);
+        var scrimButton = scrim.gameObject.AddComponent<Button>();
+        scrimButton.targetGraphic = scrim;
+        scrimButton.transition = Selectable.Transition.None;
+        UnityEventTools.AddPersistentListener(scrimButton.onClick, dialog.Hide);
+
+        Image card = AddRoundedImage(overlay.transform, "Card", ThemeToken.Card, 20);
+        card.raycastTarget = true;
+        Centered(card.rectTransform, new Vector2(0, 60), new Vector2(320, 0));
+        var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(24, 24, 24, 24);
+        layout.spacing = 14;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        UseBoldFont(AddColumnText(card.transform, K("rename"), 20, ThemeToken.Ink));
+        dialog.input = BuildNameInput(card.transform);
+        AddMenuButton(card.transform, "Save Button", 52, PrimaryStyle, dialog.Save, K("save"), 17, ThemeToken.BtnFg);
+
+        dialog.overlay = overlay;
+        overlay.SetActive(false);
+        return dialog;
+    }
+
+    private static GameObject BuildSettingsScreen(Transform parent, AnamorphARUIFlow flow)
+    {
+        (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.Settings);
+        var screen = panel.AddComponent<SettingsScreen>();
+        screen.flow = flow;
+
+        RectTransform column = CreateScrollColumn(safe, 0, NavHeight, new RectOffset(20, 20, 24, 24), 14);
+        UseBoldFont(AddColumnText(column, K("settings"), 30, ThemeToken.Ink));
+
+        // 1. Tài khoản: avatar · tên + "Đã đăng nhập bằng Google" · Đăng xuất.
+        (Image accountBorder, Image accountFill) = Outlined(column, "Account Card", ThemeToken.Line, ThemeToken.Card, 20, 1.5f);
+        var accountOuter = accountBorder.gameObject.AddComponent<HorizontalLayoutGroup>();
+        accountOuter.padding = new RectOffset(2, 2, 2, 2);
+        accountOuter.childControlWidth = accountOuter.childControlHeight = true;
+        accountOuter.childForceExpandWidth = accountOuter.childForceExpandHeight = true;
+        var accountRow = accountFill.gameObject.AddComponent<HorizontalLayoutGroup>();
+        accountRow.padding = new RectOffset(14, 14, 14, 14);
+        accountRow.spacing = 12;
+        accountRow.childAlignment = TextAnchor.MiddleLeft;
+        accountRow.childControlWidth = accountRow.childControlHeight = true;
+        accountRow.childForceExpandWidth = accountRow.childForceExpandHeight = false;
+
+        Image avatar = AddImage(accountFill.transform, "Avatar", _circle, ThemeToken.Accent);
+        SetFixedSize(avatar.gameObject, 48, 48);
+        TextMeshProUGUI initial = UseBoldFont(AddText(avatar.transform, "Initial", Lit("U"), 18, FontStyles.Normal));
+        Themed(initial, ThemeToken.Card);
+        Stretch(initial.rectTransform);
+
+        GameObject who = CreateRect("Text", accountFill.transform);
+        who.AddComponent<LayoutElement>().flexibleWidth = 1;
+        var whoLayout = who.AddComponent<VerticalLayoutGroup>();
+        whoLayout.spacing = 2;
+        whoLayout.childControlWidth = whoLayout.childControlHeight = true;
+        whoLayout.childForceExpandWidth = true;
+        whoLayout.childForceExpandHeight = false;
+        UseBoldFont(AddColumnText(who.transform, K("user"), 16, ThemeToken.Ink));
+        AddColumnText(who.transform, K("signedIn"), 12, ThemeToken.Sub);
+
+        Button logout = CreateRaisedButton(accountFill.transform, "Logout Button", 36, SmallOutlineStyle, flow.SignOut,
+            out RectTransform logoutContent);
+        TextMeshProUGUI logoutLabel = UseBoldFont(AddText(logoutContent, "Label", K("logout"), 13, FontStyles.Normal));
+        Themed(logoutLabel, ThemeToken.Ink);
+        logoutLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(logoutLabel.rectTransform);
+        var logoutFit = logout.gameObject.AddComponent<PillFit>();
+        logoutFit.text = logoutLabel;
+        logoutFit.padding = new Vector2(14, 0);
+        logoutFit.fitHeight = false;
+        logoutFit.Fit();
+
+        // 2. Giao diện: Sáng / Tối.
+        RectTransform appearance = AddSectionCard(column, "Appearance Card");
+        UseBoldFont(AddColumnText(appearance, K("appearance"), 15, ThemeToken.Ink));
+        GameObject themeRow = CreateRect("Theme Row", appearance);
+        var themeLayout = themeRow.AddComponent<HorizontalLayoutGroup>();
+        themeLayout.spacing = 10;
+        themeLayout.childControlWidth = themeLayout.childControlHeight = true;
+        themeLayout.childForceExpandWidth = true;
+        themeLayout.childForceExpandHeight = false;
+        screen.lightChoice = AddChoiceButton(themeRow.transform, "Light", K("light"), 44, 12, out Button lightButton);
+        screen.lightChoice.value = "light";
+        UnityEventTools.AddPersistentListener(lightButton.onClick, screen.SetLight);
+        screen.darkChoice = AddChoiceButton(themeRow.transform, "Dark", K("dark"), 44, 12, out Button darkButton);
+        screen.darkChoice.value = "dark";
+        UnityEventTools.AddPersistentListener(darkButton.onClick, screen.SetDark);
+
+        // 3. Ngôn ngữ: "Ngôn ngữ · Language" + lưới 2 cột 6 viên thuốc.
+        RectTransform languages = AddSectionCard(column, "Language Card");
+        screen.languageHeader = UseBoldFont(AddColumnText(languages, Lit("Language · Language"), 15, ThemeToken.Ink));
+        GameObject langGrid = CreateRect("Language Grid", languages);
+        var langLayout = langGrid.AddComponent<GridLayoutGroup>();
+        langLayout.cellSize = new Vector2(150, 44);
+        langLayout.spacing = new Vector2(10, 10);
+        langLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        langLayout.constraintCount = 2;
+        langLayout.childAlignment = TextAnchor.UpperCenter;
+        for (int i = 0; i < LocalizationManager.Codes.Length; i++)
+        {
+            string code = LocalizationManager.Codes[i];
+            SettingsScreen.Choice choice = AddChoiceButton(langGrid.transform, code, Lit(LocalizationManager.NativeNames[i]),
+                44, 22, out Button langButton);
+            choice.value = code;
+            UnityEventTools.AddStringPersistentListener(langButton.onClick, screen.SelectLanguage, code);
+            screen.languageChoices.Add(choice);
+        }
+
+        // 4. Âm thanh: nhạc nền, hiệu ứng (có %), độ nhạy 1–5.
+        RectTransform sound = AddSectionCard(column, "Sound Card");
+        UseBoldFont(AddColumnText(sound, K("sound"), 15, ThemeToken.Ink));
+        screen.musicValue = AddValueRow(sound, "Music Row", K("music"), "70%");
+        screen.music = BuildThemedSlider(sound, 0, 100, wholeNumbers: true);
+        UnityEventTools.AddPersistentListener(screen.music.onValueChanged, screen.OnMusicChanged);
+        screen.sfxValue = AddValueRow(sound, "Sfx Row", K("sfx"), "80%");
+        screen.sfx = BuildThemedSlider(sound, 0, 100, wholeNumbers: true);
+        UnityEventTools.AddPersistentListener(screen.sfx.onValueChanged, screen.OnSfxChanged);
+        AddValueRow(sound, "Sensitivity Row", K("sens"), string.Empty);
+        screen.sensitivity = BuildThemedSlider(sound, 1, 5, wholeNumbers: true);
+        UnityEventTools.AddPersistentListener(screen.sensitivity.onValueChanged, screen.OnSensitivityChanged);
+        RectTransform sensLabels = AddFixedRow(sound, "Sensitivity Labels", 16);
+        AddEdgeLabel(sensLabels, K("slow"), TextAlignmentOptions.MidlineLeft);
+        AddEdgeLabel(sensLabels, K("normal"), TextAlignmentOptions.Midline);
+        AddEdgeLabel(sensLabels, K("fast"), TextAlignmentOptions.MidlineRight);
+
+        // 5. Giả lập mở app lần đầu (nút phụ nét đứt).
+        BuildDashedButton(column, "Reset Button", 44, flow.SimulateFirstLaunch, K("reset"), out _);
+        return panel;
+    }
+
+    // ---------- Phần dùng chung bước 8 ----------
+
+    /// <summary>
+    /// Cột cuộn dọc trong SafeArea (ScrollRect + RectMask2D). Trả về "Content": VerticalLayoutGroup tự cao theo nội dung.
+    /// <paramref name="bottomInset"/> chừa chỗ cho thanh điều hướng.
+    /// </summary>
+    private static RectTransform CreateScrollColumn(Transform safe, float topInset, float bottomInset, RectOffset padding, float spacing)
+    {
+        var scrollGo = new GameObject("Scroll", typeof(RectTransform), typeof(ScrollRect));
+        scrollGo.transform.SetParent(safe, false);
+        var scrollRect = (RectTransform)scrollGo.transform;
+        Stretch(scrollRect);
+        scrollRect.offsetMin = new Vector2(0, bottomInset);
+        scrollRect.offsetMax = new Vector2(0, -topInset);
+
+        var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D));
+        viewportGo.transform.SetParent(scrollRect, false);
+        var viewport = (RectTransform)viewportGo.transform;
+        Stretch(viewport);
+        var viewportImage = viewportGo.GetComponent<Image>();
+        viewportImage.color = new Color(0, 0, 0, 0); // vùng nhận thao tác kéo
+        viewportImage.raycastTarget = true;
+
+        var content = (RectTransform)CreateRect("Content", viewport).transform;
+        content.anchorMin = new Vector2(0, 1);
+        content.anchorMax = new Vector2(1, 1);
+        content.pivot = new Vector2(0.5f, 1);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+        var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = padding;
+        layout.spacing = spacing;
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var scroll = scrollGo.GetComponent<ScrollRect>();
+        scroll.viewport = viewport;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Elastic;
+        scroll.scrollSensitivity = 30f;
+        return content;
+    }
+
+    /// <summary>Thẻ Card viền Line bo 20 trong cột; trả về lòng thẻ (VerticalLayoutGroup, padding 16, gap 10).</summary>
+    private static RectTransform AddSectionCard(Transform column, string name)
+    {
+        (Image border, Image fill) = Outlined(column, name, ThemeToken.Line, ThemeToken.Card, 20, 1.5f);
+        var outer = border.gameObject.AddComponent<HorizontalLayoutGroup>();
+        outer.padding = new RectOffset(2, 2, 2, 2);
+        outer.childControlWidth = outer.childControlHeight = true;
+        outer.childForceExpandWidth = outer.childForceExpandHeight = true;
+        var inner = fill.gameObject.AddComponent<VerticalLayoutGroup>();
+        inner.padding = new RectOffset(16, 16, 16, 16);
+        inner.spacing = 10;
+        inner.childAlignment = TextAnchor.UpperLeft;
+        inner.childControlWidth = inner.childControlHeight = true;
+        inner.childForceExpandWidth = true;
+        inner.childForceExpandHeight = false;
+        return fill.rectTransform;
+    }
+
+    /// <summary>Hàng cao cố định trong cột; con bên trong tự đặt vị trí (không bị layout kéo giãn).</summary>
+    private static RectTransform AddFixedRow(Transform column, string name, float height)
+    {
+        GameObject row = CreateRect(name, column);
+        var layout = row.AddComponent<LayoutElement>();
+        layout.minHeight = layout.preferredHeight = height;
+        return (RectTransform)row.transform;
+    }
+
+    /// <summary>Hàng "nhãn ……… giá trị" (vd "Nhạc nền 70%"). Trả về chữ giá trị (bên phải).</summary>
+    private static TextMeshProUGUI AddValueRow(Transform parent, string name, TextSpec label, string value)
+    {
+        RectTransform row = AddFixedRow(parent, name, 20);
+        TextMeshProUGUI left = AddText(row, "Label", label, 14, FontStyles.Normal);
+        Themed(left, ThemeToken.Ink);
+        left.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(left.rectTransform);
+        left.rectTransform.offsetMax = new Vector2(-60, 0);
+        EnableAutoSize(left, 11, 14);
+        TextMeshProUGUI right = AddText(row, "Value", Lit(value), 13, FontStyles.Normal);
+        Themed(right, ThemeToken.Sub);
+        right.alignment = TextAlignmentOptions.MidlineRight;
+        SetRect(right.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(60, 0));
+        return right;
+    }
+
+    /// <summary>Nhãn nhỏ trải hết hàng, căn trái / giữa / phải (Chậm · Vừa · Nhanh).</summary>
+    private static void AddEdgeLabel(RectTransform row, TextSpec text, TextAlignmentOptions alignment)
+    {
+        TextMeshProUGUI label = AddText(row, text.key ?? text.literal, text, 11, FontStyles.Normal);
+        Themed(label, ThemeToken.Sub);
+        label.alignment = alignment;
+        Stretch(label.rectTransform);
+    }
+
+    /// <summary>Nút lựa chọn (Sáng/Tối, ngôn ngữ): viền + nền + chữ; SettingsScreen tô màu nút đang chọn.</summary>
+    private static SettingsScreen.Choice AddChoiceButton(Transform parent, string name, TextSpec text, float height,
+        float radius, out Button button)
+    {
+        (Image border, Image fill) = Outlined(parent, name + " Choice", ThemeToken.Line, ThemeToken.Card, radius, 1.5f);
+        border.raycastTarget = true;
+        var layout = border.gameObject.AddComponent<LayoutElement>();
+        layout.minHeight = layout.preferredHeight = height;
+        layout.flexibleWidth = 1;
+        button = border.gameObject.AddComponent<Button>();
+        SetupButtonColors(button, border);
+
+        TextMeshProUGUI label = UseBoldFont(AddText(fill.transform, "Label", text, 15, FontStyles.Normal));
+        ThemeColor labelColor = Themed(label, ThemeToken.Ink);
+        Stretch(label.rectTransform);
+        label.rectTransform.offsetMin = new Vector2(8, 0);
+        label.rectTransform.offsetMax = new Vector2(-8, 0);
+        EnableAutoSize(label, 11, 15);
+
+        return new SettingsScreen.Choice
+        {
+            border = border.GetComponent<ThemeColor>(),
+            face = fill.GetComponent<ThemeColor>(),
+            label = labelColor,
+        };
+    }
+
+    /// <summary>Ô nhập tên (TMP_InputField): nền Pale bo 12, cao 48, chữ 16 đậm, icon bút chì bên phải.</summary>
+    private static TMP_InputField BuildNameInput(Transform parent)
+    {
+        var go = new GameObject("Name Input", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
+            typeof(TMP_InputField), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        var layout = go.GetComponent<LayoutElement>();
+        layout.minHeight = layout.preferredHeight = 48;
+        var background = go.GetComponent<Image>();
+        MakeRounded(background, 12);
+        background.raycastTarget = true;
+        Themed(background, ThemeToken.Pale);
+
+        var area = (RectTransform)CreateRect("Text Area", go.transform).transform;
+        Stretch(area);
+        area.offsetMin = new Vector2(14, 4);
+        area.offsetMax = new Vector2(-40, -4);
+        area.gameObject.AddComponent<RectMask2D>();
+
+        TextMeshProUGUI placeholder = AddText(area, "Placeholder", Lit(string.Empty), 16, FontStyles.Normal);
+        Themed(placeholder, ThemeToken.Sub);
+        placeholder.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(placeholder.rectTransform);
+        TextMeshProUGUI text = UseBoldFont(AddText(area, "Text", Lit(string.Empty), 16, FontStyles.Normal));
+        Themed(text, ThemeToken.Ink);
+        text.alignment = TextAlignmentOptions.MidlineLeft;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(text.rectTransform);
+
+        GameObject pencil = BuildPixelIcon(go.transform, "Pencil", PencilPixels, 2.5f);
+        var pencilRect = (RectTransform)pencil.transform;
+        pencilRect.anchorMin = pencilRect.anchorMax = new Vector2(1, 0.5f);
+        pencilRect.anchoredPosition = new Vector2(-22, 0);
+
+        var input = go.GetComponent<TMP_InputField>();
+        input.textViewport = area;
+        input.textComponent = text;
+        input.placeholder = placeholder;
+        input.fontAsset = text.font;
+        input.pointSize = 16;
+        input.characterLimit = 30;
+        input.lineType = TMP_InputField.LineType.SingleLine;
+        input.targetGraphic = background;
+        ColorBlock colors = input.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.96f, 0.96f, 0.96f);
+        colors.pressedColor = new Color(0.9f, 0.9f, 0.9f);
+        colors.selectedColor = Color.white;
+        input.colors = colors;
+        return input;
+    }
+
+    /// <summary>Thanh trượt theo theme: rãnh Pale, phần đã kéo Accent, núm Card viền Accent.</summary>
+    private static Slider BuildThemedSlider(Transform parent, float min, float max, bool wholeNumbers)
+    {
+        var go = new GameObject("Slider", typeof(RectTransform), typeof(Slider), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        var layout = go.GetComponent<LayoutElement>();
+        layout.minHeight = layout.preferredHeight = 28;
+
+        Image track = AddRoundedImage(go.transform, "Track", ThemeToken.Pale, 3);
+        track.raycastTarget = true;
+        SetRect(track.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0, 6));
+
+        GameObject fillArea = CreateRect("Fill Area", go.transform);
+        SetRect((RectTransform)fillArea.transform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Vector2(0, 6));
+        Image fill = AddRoundedImage(fillArea.transform, "Fill", ThemeToken.Accent, 3);
+        RectTransform fillRect = fill.rectTransform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = new Vector2(0, 1);
+        fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+
+        GameObject handleArea = CreateRect("Handle Area", go.transform);
+        Stretch((RectTransform)handleArea.transform);
+        ((RectTransform)handleArea.transform).offsetMin = new Vector2(11, 0);
+        ((RectTransform)handleArea.transform).offsetMax = new Vector2(-11, 0);
+        Image handle = AddImage(handleArea.transform, "Handle", _circle, ThemeToken.Accent, raycast: true);
+        handle.rectTransform.sizeDelta = new Vector2(22, 0);
+        Inset(AddImage(handle.transform, "Knob", _circle, ThemeToken.Card).rectTransform, 3);
+
+        var slider = go.GetComponent<Slider>();
+        slider.fillRect = fillRect;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = handle;
+        slider.transition = Selectable.Transition.None;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = min;
+        slider.maxValue = max;
+        slider.wholeNumbers = wholeNumbers;
+        slider.value = min;
+        return slider;
+    }
+
+    /// <summary>Hình ghép tạm: ô xanh #3F63B8 bo 16 + dấu cộng pixel kem / tâm vàng.</summary>
+    private static void BuildArtPicture(Transform parent, string name, Vector2 size, float cell)
+    {
+        Image art = AddFixedRounded(parent, name, ArtBlue, 16);
+        Centered(art.rectTransform, Vector2.zero, size);
+        BuildPixelIconColors(art.transform, "Cross", CrossPixels, cell, ArtCrossColors);
+    }
+
+    /// <summary>Biểu tượng pixel nhiều màu cố định (mỗi ký tự → một màu, '.' = trống).</summary>
+    private static GameObject BuildPixelIconColors(Transform parent, string name, string[] rows, float cell,
+        Dictionary<char, Color> colors)
+    {
+        GameObject go = CreateRect(name, parent);
+        int cols = rows[0].Length;
+        Centered((RectTransform)go.transform, Vector2.zero, new Vector2(cols * cell, rows.Length * cell));
+        for (int r = 0; r < rows.Length; r++)
+            for (int c = 0; c < rows[r].Length; c++)
+            {
+                if (!colors.TryGetValue(rows[r][c], out Color color))
+                    continue;
+                Image px = AddFixedImage(go.transform, $"px {r},{c}", null, color);
+                SetRect(px.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+                    new Vector2(c * cell, -r * cell), new Vector2(cell, cell));
+            }
+        return go;
     }
 
     // ---------- 8. Màn ghép hình — chỉ lớp giao diện (HUD) ----------
