@@ -9,6 +9,16 @@ public static class PlayerProgress
 {
     private const string PermissionAskedKey = "permAsked";
     private const string SignedInKey = "signedIn";
+    private const string TutorialSeenKey = "tutorialSeen";
+
+    /// <summary>Đã xem hướng dẫn lần đầu ở màn ghép hình.</summary>
+    public static bool TutorialSeen => PlayerPrefs.GetInt(TutorialSeenKey, 0) == 1;
+
+    public static void MarkTutorialSeen()
+    {
+        PlayerPrefs.SetInt(TutorialSeenKey, 1);
+        PlayerPrefs.Save();
+    }
 
     /// <summary>Đã qua màn Xin quyền (dù người chơi cho phép hay từ chối).</summary>
     public static bool PermissionAsked => PlayerPrefs.GetInt(PermissionAskedKey, 0) == 1;
@@ -28,11 +38,12 @@ public static class PlayerProgress
         PlayerPrefs.Save();
     }
 
-    /// <summary>Xoá tiến trình xin quyền + đăng nhập (dùng cho "giả lập mở app lần đầu").</summary>
+    /// <summary>Xoá tiến trình xin quyền + đăng nhập + hướng dẫn lần đầu (dùng cho "giả lập mở app lần đầu").</summary>
     public static void ResetAll()
     {
         PlayerPrefs.DeleteKey(PermissionAskedKey);
         PlayerPrefs.DeleteKey(SignedInKey);
+        PlayerPrefs.DeleteKey(TutorialSeenKey);
         PlayerPrefs.Save();
     }
 }

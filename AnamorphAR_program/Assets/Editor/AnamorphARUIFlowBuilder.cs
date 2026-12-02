@@ -50,7 +50,7 @@ public static class AnamorphARUIFlowBuilder
     private static TMP_FontAsset _boldFont;      // WenKai Bold cho tiêu đề lớn (prototype: font-weight 700)
     private static Sprite _rounded, _circle, _glow, _orbGlow, _iconLocation, _iconCamera, _spinner;
     private static Sprite _ring, _ringDashed, _iconCheck, _iconLock, _iconLocate, _iconMap, _iconGrid, _iconBack,
-        _mapRiver, _mapArc, _roundedDashed;
+        _mapRiver, _mapArc, _roundedDashed, _edgeGlow;
 
     private const string SpotsFolder = "Assets/Data";
     private const string SpotsPath = SpotsFolder + "/CampusSpots.asset";
@@ -254,17 +254,7 @@ public static class AnamorphARUIFlowBuilder
         Add(UIScreen.MapCity, BuildCityMapScreen(screensParent, flow));
         Add(UIScreen.MapCampus, BuildCampusMapScreen(screensParent, flow, spots, location));
 
-        GameObject play = BuildScreen(screensParent, UIScreen.Play,
-            K("tutTitle"), Px("0%"),
-            Primary(Lit("Simulate solved"), flow.CompletePuzzle), // nút debug, không dịch
-            Secondary(K("hint"), flow.ToggleHint),
-            Secondary(K("backMap"), flow.ShowMapCampus));
-        TextMeshProUGUI hint = AddText(play.transform.Find("SafeArea"), "Hint Text", K("hintWalk"), 18, FontStyles.Bold);
-        Themed(hint, ThemeToken.Warm);
-        SetRect(hint.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f),
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-2 * Margin, 60));
-        hint.gameObject.SetActive(false);
-        Add(UIScreen.Play, play);
+        Add(UIScreen.Play, BuildPlayScreen(screensParent, flow, spots));
 
         Add(UIScreen.Success, BuildScreen(screensParent, UIScreen.Success,
             K("complete"), K("saved"),
@@ -288,7 +278,7 @@ public static class AnamorphARUIFlowBuilder
 
         flow.firstScreen = UIScreen.Splash;
         flow.screens = entries;
-        flow.hintText = hint.gameObject;
+        flow.hintText = null; // gợi ý giờ do PlayScreen quản lý
 
         // Thanh dưới dùng chung, nằm trên mọi màn.
         BuildBottomNav(root.transform, flow);
@@ -364,6 +354,7 @@ public static class AnamorphARUIFlowBuilder
         _mapRiver = FirstLightSpriteGenerator.MapRiver;
         _mapArc = FirstLightSpriteGenerator.MapArc;
         _roundedDashed = FirstLightSpriteGenerator.RoundedDashed;
+        _edgeGlow = FirstLightSpriteGenerator.EdgeGlow;
     }
 
     /// <summary>Lấy dữ liệu 5 điểm có sẵn; chưa có thì tạo mới (không ghi đè dữ liệu nhóm đã sửa).</summary>
@@ -794,6 +785,440 @@ public static class AnamorphARUIFlowBuilder
         GameObject buttons = CreateButtonGroup(safe);
         AddButton(buttons.transform, Primary(K("startBtn"), flow.ShowMapCity, height: 60));
         return panel;
+    }
+
+    // ---------- 8. Màn ghép hình — chỉ lớp giao diện (HUD) ----------
+
+    // Lớp trên camera không đổi theo theme (camera thật có màu bất kỳ) → màu cố định.
+    private static readonly Color CameraSky = Hex("#1B2235");
+    private static readonly Color CameraGround = Hex("#283044");
+    private static readonly Color CameraBuildingA = Hex("#3B4661");
+    private static readonly Color CameraBuildingB = Hex("#46526F");
+    private static readonly Color CameraBuildingC = Hex("#343E57");
+    private static readonly Color CameraLabel = Hex("#8C96B0");
+    private static readonly Color HudText = Hex("#F3EEDF");
+    private static readonly Color HudSub = Hex("#C9D2E6");
+    private static readonly Color HudPill = Hex("#0E18308C");      // #0E1830, 55%
+    private static readonly Color MockBg = Hex("#FFFDF7EB");       // kem, 92%
+    private static readonly Color MockText = Hex("#5A6787");
+    private static readonly Color MockDash = Hex("#8FA8E6");
+    private static readonly Color MockTrack = Hex("#E3EAFA");
+    private static readonly Color MockFill = Hex("#3F63B8");
+    private static readonly Color TutorialDim = Hex("#0E1830BF");  // rgba(14,24,48,0.75) như prototype
+    private static readonly Color EdgeGlowColor = Hex("#F0A93B");  // quầng cam rgba(240,169,59, p²·0.75)
+    private static readonly Color EdgeLineColor = Hex("#8FA8E6");  // viền xanh rgba(143,168,230, 0.2 + p·0.75)
+    private static readonly Color TutorialText = Hex("#F3EEDF");
+    private static readonly Color TutorialSub = Hex("#D6DCEA");
+    private static readonly Color PhoneScreen = Hex("#1A2238");
+    private static readonly Color GotItBg = Hex("#F0A93B");
+    private static readonly Color GotItFg = Hex("#1F3561");
+
+    private static readonly string[] PausePixels =
+    {
+        "KK.KK",
+        "KK.KK",
+        "KK.KK",
+        "KK.KK",
+        "KK.KK",
+    };
+
+    private static readonly string[] BulbPixels =
+    {
+        "..KKKKK..",
+        ".K.....K.",
+        "K.......K",
+        "K.......K",
+        "K.......K",
+        ".K.....K.",
+        "..K...K..",
+        "..KKKKK..",
+        "..K...K..",
+        "..KKKKK..",
+        "...KKK...",
+    };
+
+    // Mũi tên gợi ý chéo lên phải.
+    private static readonly string[] HintArrowPixels =
+    {
+        "....WWWW",
+        "......WW",
+        ".....W.W",
+        "....W..W",
+        "...W....",
+        "..W.....",
+        ".W......",
+        "W.......",
+    };
+
+    private static readonly string[] ArrowRightPixels =
+    {
+        "..W..",
+        "...W.",
+        "WWWWW",
+        "...W.",
+        "..W..",
+    };
+
+    private static readonly string[] ArrowLeftPixels =
+    {
+        "..W..",
+        ".W...",
+        "WWWWW",
+        ".W...",
+        "..W..",
+    };
+
+    private static GameObject BuildPlayScreen(Transform parent, AnamorphARUIFlow flow, CampusSpots spots)
+    {
+        (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.Play + " Screen");
+        panel.GetComponent<Image>().color = Color.clear; // trong suốt: B đặt camera AR phía sau Canvas
+
+        var screen = panel.AddComponent<PlayScreen>();
+        screen.flow = flow;
+        screen.spots = spots;
+        var mock = panel.AddComponent<MockPuzzleProgress>();
+        screen.alignmentSource = mock;
+
+        // 1. Ảnh camera giả (B thay bằng camera AR thật).
+        var cam = (RectTransform)CreateRect("Camera Placeholder", panel.transform).transform;
+        Stretch(cam);
+        cam.SetAsFirstSibling();
+        Stretch(AddFixedImage(cam, "Sky", null, CameraSky).rectTransform);
+        PlaceFixed(AddFixedImage(cam, "Ground", null, CameraGround), new Vector2(0, 0), new Vector2(1, 0.28f));
+        PlaceFixed(AddFixedRounded(cam, "Building A", CameraBuildingA, 6), new Vector2(0.06f, 0.22f), new Vector2(0.36f, 0.62f));
+        PlaceFixed(AddFixedRounded(cam, "Building B", CameraBuildingB, 6), new Vector2(0.30f, 0.20f), new Vector2(0.68f, 0.74f));
+        PlaceFixed(AddFixedRounded(cam, "Building C", CameraBuildingC, 6), new Vector2(0.62f, 0.24f), new Vector2(0.94f, 0.56f));
+        TextMeshProUGUI camLabel = AddText(cam, "Label", K("camera"), 13, FontStyles.Normal);
+        FixedColor(camLabel, CameraLabel);
+        SetRect(camLabel.rectTransform, new Vector2(0, 0.45f), new Vector2(1, 0.45f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Vector2(-48, 24));
+        screen.cameraPlaceholder = cam.gameObject;
+        screen.cameraLabel = camLabel.gameObject;
+
+        // 2. Viền màn hình theo prototype (PlayScreen cập nhật mỗi khi % đổi):
+        //    quầng cam inset (20 + p·70)px, đậm p²·0.75 + viền xanh mảnh sát mép (2 + p·6)px, đậm 0.2 + p·0.75.
+        GameObject edge = CreateRect("Edge", panel.transform);
+        Stretch((RectTransform)edge.transform);
+        edge.transform.SetSiblingIndex(1); // ngay trên camera, dưới HUD
+
+        Image glow = AddFixedImage(edge.transform, "Orange Glow", _edgeGlow, new Color(EdgeGlowColor.r, EdgeGlowColor.g, EdgeGlowColor.b, 0f));
+        glow.type = Image.Type.Sliced;
+        glow.pixelsPerUnitMultiplier = FirstLightSpriteGenerator.EdgeGlowBorder / 20f;
+        Stretch(glow.rectTransform);
+        screen.edgeGlow = glow;
+        screen.edgeGlowSpritePx = FirstLightSpriteGenerator.EdgeGlowBorder;
+
+        Color lineColor = new Color(EdgeLineColor.r, EdgeLineColor.g, EdgeLineColor.b, 0.2f);
+        screen.edgeLines = new[]
+        {
+            EdgeLine(edge.transform, "Line Top", lineColor, new Vector2(0, 1), new Vector2(1, 1)),
+            EdgeLine(edge.transform, "Line Bottom", lineColor, new Vector2(0, 0), new Vector2(1, 0)),
+            EdgeLine(edge.transform, "Line Left", lineColor, new Vector2(0, 0), new Vector2(0, 1)),
+            EdgeLine(edge.transform, "Line Right", lineColor, new Vector2(1, 0), new Vector2(1, 1)),
+        };
+
+        // 3. Hàng trên: Tạm dừng · tên điểm · Gợi ý.
+        Button pause = AddFlatButton(safe, "Pause Button", ThemeToken.Card, 14, screen.OpenPause);
+        SetRect((RectTransform)pause.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+            new Vector2(20, -16), new Vector2(48, 48));
+        BuildPixelIcon(pause.transform, "Icon", PausePixels, 3.2f);
+
+        Button hint = AddFlatButton(safe, "Hint Button", ThemeToken.Card, 14, screen.ToggleHint);
+        var hintRect = (RectTransform)hint.transform;
+        SetRect(hintRect, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -16), new Vector2(100, 48));
+        GameObject bulb = BuildPixelIcon(hintRect, "Bulb", BulbPixels, 2f);
+        var bulbRect = (RectTransform)bulb.transform;
+        bulbRect.anchorMin = bulbRect.anchorMax = new Vector2(0, 0.5f);
+        bulbRect.anchoredPosition = new Vector2(14 + 9, 0); // icon rộng 18, cách mép 14
+        TextMeshProUGUI hintLabel = UseBoldFont(AddText(hintRect, "Label", K("hint"), 15, FontStyles.Normal));
+        ThemeColor hintLabelColor = Themed(hintLabel, ThemeToken.Ink);
+        hintLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        hintLabel.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(hintLabel.rectTransform);
+        hintLabel.rectTransform.offsetMin = new Vector2(14 + 18 + 6, 0);
+        hintLabel.rectTransform.offsetMax = new Vector2(-14, 0);
+        var hintFit = hint.gameObject.AddComponent<PillFit>();
+        hintFit.text = hintLabel;
+        hintFit.padding = new Vector2(26, 0); // 38 bên trái (icon) + 14 bên phải = 2 × 26
+        hintFit.fitHeight = false;
+        hintFit.Fit();
+        screen.hintButtonFace = hint.GetComponent<ThemeColor>();
+        screen.hintButtonContent.AddRange(bulb.GetComponentsInChildren<ThemeColor>());
+        screen.hintButtonContent.Add(hintLabelColor);
+
+        TextMeshProUGUI campus = AddText(safe, "Campus", K("ntutShort"), 12, FontStyles.Normal);
+        FixedColor(campus, HudSub);
+        SetRect(campus.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(-30, -18), new Vector2(-220, 16));
+        TextMeshProUGUI spotName = UseBoldFont(AddText(safe, "Spot Name", K("scene1"), 19, FontStyles.Normal));
+        FixedColor(spotName, HudText);
+        SetRect(spotName.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(-30, -34), new Vector2(-220, 28));
+        EnableAutoSize(spotName, 13, 19);
+        screen.spotName = spotName.GetComponent<LocalizedText>();
+
+        // Số % (Pixelify 30 đậm, chữ kem trên nền tối mờ bo 14).
+        PillFit percent = AddLabelPill(safe, "Percent", Px("0%"), ThemeToken.Pale, ThemeToken.Ink, 30, bold: false,
+            padding: new Vector2(16, 2), radius: 14,
+            anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -80));
+        FixedColor(percent.GetComponent<Image>(), HudPill);
+        FixedColor(percent.text, HudText);
+        percent.text.fontStyle = FontStyles.Bold;
+        percent.Fit();
+        screen.percentText = percent.text;
+
+        // "Giữ yên…" + vòng xoay (chỉ hiện khi giữ ở 100%).
+        Image hold = AddRoundedImage(safe, "Hold", ThemeToken.Warm, 14);
+        SetRect(hold.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -140), Vector2.zero);
+        Image spin = AddImage(hold.transform, "Spinner", _spinner, ThemeToken.OnWarm);
+        SetRect(spin.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(12 + 9, 0), new Vector2(18, 18));
+        spin.gameObject.AddComponent<SpinRotate>();
+        TextMeshProUGUI holdText = UseBoldFont(AddText(hold.transform, "Text", K("hold"), 14, FontStyles.Normal));
+        Themed(holdText, ThemeToken.OnWarm);
+        holdText.textWrappingMode = TextWrappingModes.NoWrap;
+        holdText.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(holdText.rectTransform);
+        holdText.rectTransform.offsetMin = new Vector2(12 + 18 + 8, 0);
+        holdText.rectTransform.offsetMax = new Vector2(-12, 0);
+        var holdFit = hold.gameObject.AddComponent<PillFit>();
+        holdFit.text = holdText;
+        holdFit.padding = new Vector2(25, 5); // 38 trái (vòng xoay) + 12 phải = 2 × 25
+        holdFit.Fit();
+        hold.gameObject.SetActive(false);
+        screen.holdLabel = hold.gameObject;
+
+        // 4. Gợi ý: mũi tên cam chéo lên phải + câu gợi ý.
+        GameObject hintLayer = CreateRect("Hint", safe);
+        Stretch((RectTransform)hintLayer.transform);
+        GameObject arrow = BuildPixelIcon(hintLayer.transform, "Arrow", HintArrowPixels, 8);
+        ((RectTransform)arrow.transform).anchoredPosition = new Vector2(40, 70);
+        AddLabelPill(hintLayer.transform, "Label", K("turnHint"), ThemeToken.Warm, ThemeToken.OnWarm, 14, bold: true,
+            padding: new Vector2(12, 4), radius: 10,
+            anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 1), position: new Vector2(0, 20));
+        hintLayer.SetActive(false);
+        screen.hintLayer = hintLayer;
+
+        // 5. Thanh giả lập (chỉ cho prototype) ở đáy.
+        Image mockPanel = AddFixedRounded(safe, "Prototype Slider", MockBg, 14);
+        SetRect(mockPanel.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 24), new Vector2(-40, 78));
+        Image dashedBorder = AddFixedImage(mockPanel.transform, "Dashed Border", _roundedDashed, MockDash);
+        dashedBorder.type = Image.Type.Tiled;
+        dashedBorder.pixelsPerUnitMultiplier = 1f;
+        Stretch(dashedBorder.rectTransform);
+        TextMeshProUGUI protoLabel = AddText(mockPanel.transform, "Label", K("proto"), 12, FontStyles.Normal);
+        FixedColor(protoLabel, MockText);
+        SetRect(protoLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -10), new Vector2(-28, 18));
+        EnableAutoSize(protoLabel, 9, 12);
+        Slider slider = BuildMockSlider(mockPanel.transform);
+        SetRect((RectTransform)slider.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 14), new Vector2(-36, 28));
+        mock.slider = slider;
+
+        // 6. Menu Tạm dừng.
+        GameObject pauseMenu = CreateRect("Pause Menu", panel.transform);
+        Stretch((RectTransform)pauseMenu.transform);
+        Stretch(AddImage(pauseMenu.transform, "Scrim", null, ThemeToken.Scrim, raycast: true).rectTransform);
+        Image card = AddRoundedImage(pauseMenu.transform, "Card", ThemeToken.Card, 20);
+        card.raycastTarget = true;
+        Centered(card.rectTransform, Vector2.zero, new Vector2(300, 0));
+        var cardLayout = card.gameObject.AddComponent<VerticalLayoutGroup>();
+        cardLayout.padding = new RectOffset(24, 24, 24, 24);
+        cardLayout.spacing = 12;
+        cardLayout.childAlignment = TextAnchor.UpperCenter;
+        cardLayout.childControlWidth = cardLayout.childControlHeight = true;
+        cardLayout.childForceExpandWidth = true;
+        cardLayout.childForceExpandHeight = false;
+        card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        TextMeshProUGUI pauseTitle = UseBoldFont(AddColumnText(card.transform, K("pause"), 22, ThemeToken.Ink));
+        pauseTitle.alignment = TextAlignmentOptions.Top;
+        AddMenuButton(card.transform, "Resume Button", 56, PrimaryStyle, screen.Resume, K("resume"), 18, ThemeToken.BtnFg);
+        AddMenuButton(card.transform, "Restart Button", 52, SheetOutlineStyle, screen.Restart, K("restart"), 16, ThemeToken.Ink);
+        AddMenuButton(card.transform, "Back To Map Button", 52, SheetOutlineStyle, screen.BackToMap, K("backMap"), 16, ThemeToken.Ink);
+        pauseMenu.SetActive(false);
+        screen.pauseMenu = pauseMenu;
+
+        // 7. Hướng dẫn lần đầu (trên cùng, màu cố định).
+        GameObject tutorial = CreateRect("Tutorial", panel.transform);
+        Stretch((RectTransform)tutorial.transform);
+        Stretch(AddFixedImage(tutorial.transform, "Dim", null, TutorialDim, raycast: true).rectTransform);
+
+        Image phone = AddFixedRounded(tutorial.transform, "Phone", TutorialText, 14);
+        Centered(phone.rectTransform, new Vector2(0, 130), new Vector2(72, 124));
+        Inset(AddFixedRounded(phone.transform, "Screen", PhoneScreen, 11).rectTransform, 4);
+        ((RectTransform)BuildPixelIconFixed(tutorial.transform, "Arrow Left", ArrowLeftPixels, 5, TutorialText).transform)
+            .anchoredPosition = new Vector2(-80, 130);
+        ((RectTransform)BuildPixelIconFixed(tutorial.transform, "Arrow Right", ArrowRightPixels, 5, TutorialText).transform)
+            .anchoredPosition = new Vector2(80, 130);
+
+        TextMeshProUGUI tutTitle = UseBoldFont(AddText(tutorial.transform, "Title", K("tutTitle"), 22, FontStyles.Normal));
+        FixedColor(tutTitle, TutorialText);
+        SetRect(tutTitle.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 1),
+            new Vector2(0, 40), new Vector2(-64, 64));
+        EnableAutoSize(tutTitle, 16, 22);
+        TextMeshProUGUI tutDesc = AddText(tutorial.transform, "Description", K("tutDesc"), 15, FontStyles.Normal);
+        FixedColor(tutDesc, TutorialSub);
+        tutDesc.lineSpacing = 6;
+        SetRect(tutDesc.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 1),
+            new Vector2(0, -30), new Vector2(-64, 110));
+        EnableAutoSize(tutDesc, 11, 15);
+
+        // Nút "Đã hiểu" màu cố định như prototype: nền #F0A93B, chữ #1F3561, cao 52, padding ngang 36, bo 16.
+        Image gotIt = AddFixedRounded(tutorial.transform, "Got It Button", GotItBg, 16);
+        gotIt.raycastTarget = true;
+        SetRect(gotIt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1),
+            new Vector2(0, -160), new Vector2(160, 52));
+        var gotItButton = gotIt.gameObject.AddComponent<Button>();
+        SetupButtonColors(gotItButton, gotIt);
+        UnityEventTools.AddPersistentListener(gotItButton.onClick, screen.DismissTutorial);
+        TextMeshProUGUI gotItLabel = UseBoldFont(AddText(gotIt.transform, "Label", K("gotIt"), 16, FontStyles.Normal));
+        FixedColor(gotItLabel, GotItFg);
+        gotItLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(gotItLabel.rectTransform);
+        var gotItFit = gotIt.gameObject.AddComponent<PillFit>();
+        gotItFit.text = gotItLabel;
+        gotItFit.padding = new Vector2(36, 0);
+        gotItFit.fitHeight = false;
+        gotItFit.Fit();
+
+        tutorial.SetActive(false);
+        screen.tutorial = tutorial;
+        return panel;
+    }
+
+    /// <summary>Một cạnh viền xanh mảnh, neo theo mép màn hình (độ dày do PlayScreen đặt lúc chạy).</summary>
+    private static Image EdgeLine(Transform parent, string name, Color color, Vector2 anchorMin, Vector2 anchorMax)
+    {
+        Image line = AddFixedImage(parent, name, null, color);
+        RectTransform rect = line.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return line;
+    }
+
+    /// <summary>Thanh kéo giả lập: rãnh nhạt, phần đã kéo xanh, núm tròn trắng viền xanh (màu cố định).</summary>
+    private static Slider BuildMockSlider(Transform parent)
+    {
+        var go = new GameObject("Slider", typeof(RectTransform), typeof(Slider));
+        go.transform.SetParent(parent, false);
+
+        Image track = AddFixedRounded(go.transform, "Track", MockTrack, 4);
+        track.raycastTarget = true;
+        SetRect(track.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0, 8));
+
+        GameObject fillArea = CreateRect("Fill Area", go.transform);
+        SetRect((RectTransform)fillArea.transform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Vector2(0, 8));
+        Image fill = AddFixedRounded(fillArea.transform, "Fill", MockFill, 4);
+        RectTransform fillRect = fill.rectTransform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = new Vector2(0, 1);
+        fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+
+        GameObject handleArea = CreateRect("Handle Area", go.transform);
+        Stretch((RectTransform)handleArea.transform);
+        ((RectTransform)handleArea.transform).offsetMin = new Vector2(12, 0);
+        ((RectTransform)handleArea.transform).offsetMax = new Vector2(-12, 0);
+        Image handle = AddFixedImage(handleArea.transform, "Handle", _circle, MockFill, raycast: true);
+        handle.rectTransform.sizeDelta = new Vector2(24, 0);
+        Inset(AddFixedImage(handle.transform, "Knob", _circle, Color.white).rectTransform, 3);
+
+        var slider = go.GetComponent<Slider>();
+        slider.fillRect = fillRect;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = handle;
+        slider.transition = Selectable.Transition.None;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.value = 0f;
+        return slider;
+    }
+
+    /// <summary>Nút trong menu tạm dừng (chữ đậm, cỡ cho trước).</summary>
+    private static void AddMenuButton(Transform parent, string name, float height, RaisedStyle style, UnityAction action,
+        TextSpec text, float size, ThemeToken textColor)
+    {
+        CreateRaisedButton(parent, name, height, style, action, out RectTransform content);
+        TextMeshProUGUI label = UseBoldFont(AddText(content, "Label", text, size, FontStyles.Normal));
+        Themed(label, textColor);
+        Inset(label.rectTransform, 10);
+        EnableAutoSize(label, 12, size);
+    }
+
+    /// <summary>Nút phẳng bo góc (Tạm dừng, Gợi ý): nền theo theme, không bóng.</summary>
+    private static Button AddFlatButton(Transform parent, string name, ThemeToken face, float radius, UnityAction action)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        var image = go.GetComponent<Image>();
+        MakeRounded(image, radius);
+        image.raycastTarget = true;
+        Themed(image, face);
+        var button = go.GetComponent<Button>();
+        SetupButtonColors(button, image);
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+        return button;
+    }
+
+    /// <summary>Image màu cố định (không theo theme) — dùng cho lớp trên camera.</summary>
+    private static Image AddFixedImage(Transform parent, string name, Sprite sprite, Color color, bool raycast = false)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var image = go.GetComponent<Image>();
+        image.sprite = sprite;
+        image.color = color;
+        image.raycastTarget = raycast;
+        return image;
+    }
+
+    private static Image AddFixedRounded(Transform parent, string name, Color color, float radius)
+    {
+        Image image = AddFixedImage(parent, name, null, color);
+        MakeRounded(image, radius);
+        return image;
+    }
+
+    /// <summary>Đặt Image theo toạ độ 0–1 (y từ dưới lên).</summary>
+    private static void PlaceFixed(Image image, Vector2 min, Vector2 max)
+    {
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    /// <summary>Bỏ ThemeColor (nếu có) và tô màu cố định.</summary>
+    private static void FixedColor(Graphic graphic, Color color)
+    {
+        var themeColor = graphic.GetComponent<ThemeColor>();
+        if (themeColor != null)
+            Object.DestroyImmediate(themeColor);
+        graphic.color = color;
+    }
+
+    /// <summary>Biểu tượng pixel một màu cố định (không theo theme).</summary>
+    private static GameObject BuildPixelIconFixed(Transform parent, string name, string[] rows, float cell, Color color)
+    {
+        GameObject go = CreateRect(name, parent);
+        int cols = rows[0].Length;
+        Centered((RectTransform)go.transform, Vector2.zero, new Vector2(cols * cell, rows.Length * cell));
+        for (int r = 0; r < rows.Length; r++)
+            for (int c = 0; c < rows[r].Length; c++)
+            {
+                if (rows[r][c] == '.')
+                    continue;
+                Image px = AddFixedImage(go.transform, $"px {r},{c}", null, color);
+                SetRect(px.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+                    new Vector2(c * cell, -r * cell), new Vector2(cell, cell));
+            }
+        return go;
     }
 
     // ---------- 6. Bản đồ thành phố (ảnh prototype 7) ----------

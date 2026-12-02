@@ -37,6 +37,10 @@ public static class FirstLightSpriteGenerator
     public static Sprite MapRiver => Load("map_river");
     public static Sprite MapArc => Load("map_arc");
     public static Sprite RoundedDashed => Load("rounded_dashed");
+    public static Sprite EdgeGlow => Load("edge_glow");
+
+    /// <summary>Độ rộng vùng sáng (px trong ảnh) của edge_glow.png — cũng là viền 9-slice.</summary>
+    public const int EdgeGlowBorder = 48;
 
     /// <summary>Bán kính góc (px) của rounded_dashed.png — dùng Image.Type.Tiled, multiplier 1.</summary>
     public const float DashedRadius = 12f;
@@ -117,6 +121,15 @@ public static class FirstLightSpriteGenerator
         // Viền nét đứt bo góc 12 px (nút "Giả lập đã đến"). 9-slice: góc liền, cạnh là nét đứt
         // chu kỳ 8 px (5 nét + 3 hở) và dùng Image.Type.Tiled để cạnh lặp lại thay vì bị kéo dãn.
         Make("rounded_dashed", 64, DashedRoundedRect, 16, force);
+
+        // --- Bước 7 ---
+        // Viền phát sáng màn chơi: sáng ở mép, mờ dần vào trong, giữa trong suốt (9-slice, kéo phủ cả màn hình).
+        Make("edge_glow", 128, (x, y) =>
+        {
+            float toEdge = Mathf.Min(Mathf.Min(x, 128f - x), Mathf.Min(y, 128f - y));
+            float t = Mathf.Clamp01(1f - toEdge / EdgeGlowBorder);
+            return t * t;
+        }, EdgeGlowBorder, force);
     }
 
     private static float DashedRoundedRect(float x, float y)
