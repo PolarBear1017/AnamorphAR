@@ -1275,7 +1275,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1659594463}
   m_CullTransparentMesh: 1
---- !u!1001 &9148032434497554416
+--- !u!1001 &4121614106959882455
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1367,6 +1367,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2388141738483859317, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4292865779
+      objectReference: {fileID: 0}
+    - target: {fileID: 2388141738483859317, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 4190220869124487266, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4282100208
+      objectReference: {fileID: 0}
+    - target: {fileID: 4190220869124487266, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 6598804801466384361, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4282100208
+      objectReference: {fileID: 0}
+    - target: {fileID: 6598804801466384361, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 7186964531291466926, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_Name
       value: FirstLight_UI
@@ -1387,4 +1411,4 @@ SceneRoots:
   - {fileID: 466562322}
   - {fileID: 903905017}
   - {fileID: 398496551}
-  - {fileID: 9148032434497554416}
+  - {fileID: 4121614106959882455}

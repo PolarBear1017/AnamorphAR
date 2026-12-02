@@ -64,7 +64,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 
 ### 3.1 Splash — tên game + hiệu ứng Hồng Lâu (~3 giây)
 - Nền luôn tối `#0E1830` (cả chế độ sáng).
-- ~134 viên gạch pixel 15×15 px tạo hình **Hồng Lâu (紅樓)** pixel art gạch đỏ (lưới ở mục 5.4).
+- ~96 viên gạch pixel 15×15 px tạo hình **Hồng Lâu (紅樓)** pixel art gạch đỏ (lưới ở mục 5.4).
 - Dòng thời gian (giây):
   1. **0–0,9**: các viên bay vào **từ bên phải, xoay vòng tròn ngược chiều kim đồng hồ (phải → trái)** rồi ghép thành Hồng Lâu.
   2. **0,9–1,15**: đứng yên.
@@ -185,21 +185,22 @@ Gợi ý Unity: `ThemePalette` (ScriptableObject) × 2 + component `ThemeColor` 
 - Nút chính cao 56–60, đổ bóng phẳng 4 px phía dưới (màu btnShadow).
 - Lề màn hình 20–24.
 
-### 5.4 Hồng Lâu pixel (16 × 10 ô, mỗi ô 15 px)
+### 5.4 Hồng Lâu pixel (10 × 11 ô, mỗi ô 15 px — dáng gầy, 2 gian hai bên + gian cửa ở giữa)
 ```
-.......RR.......
-......RRRR......
-rRRRRRRRRRRRRRRr
-bBBbBBbBBbBBbBBb
-bWYbYWbWWbWYbYWb
-bBBbBBbBBbBBbBBb
-bYWbWYbDDbYWbWYb
-bWWbWWbDDbWWbWWb
-bBBbBBbDDbBBbBBb
-SSSSSSSSSSSSSSSS
+....RR....
+...RRRR...
+rRRRRRRRRr
+bBBbBBbBBb
+bWYbWWbYWb
+bWWbBBbWWb
+bBBbBBbBBb
+bYWbDDbWYb
+bWWbDDbWWb
+bBBbDDbBBb
+SSSSSSSSSS
 ```
 `R #4A4F5C` mái · `r #6B7080` mái sáng · `B #B5452F` gạch · `b #87301F` cột gạch sẫm · `W #F3EEDF` cửa sổ · `Y #F0B34A` cửa sổ sáng đèn · `D #3A2A22` cửa · `S #C9B8A6` nền đá.
-(Vẽ theo mô tả: 2 tầng, gạch đỏ, cột trụ nhô ra — nên chỉnh theo ảnh chụp thật.)
+Khoảng 96 viên gạch; đặt giữa màn hình (x bắt đầu 120, y bắt đầu 215 trong khung 390 × 844).
 
 ---
 

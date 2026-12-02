@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Màn Chọn ngôn ngữ (UI_Handoff_A.md mục 3.2): 6 nút, nút đang chọn có ✓ và màu nổi bật.
-/// Chạm → đổi ngôn ngữ ngay. Continue → lần đầu thì sang màn Xin quyền, còn lại quay về màn trước.
+/// Chạm → đổi ngôn ngữ ngay. Continue → lần đầu thì sang bước mở app tiếp theo (màn Quyền), còn lại quay về màn trước.
 /// </summary>
 public sealed class LanguagePicker : MonoBehaviour
 {
@@ -46,7 +46,7 @@ public sealed class LanguagePicker : MonoBehaviour
         if (!LocalizationManager.FirstLaunchDone)
         {
             LocalizationManager.MarkFirstLaunchDone();
-            flow.ShowPermission();
+            flow.ShowNextOnboardingStep(); // → màn Quyền (trừ khi điện thoại đã cấp sẵn cả 2 quyền)
         }
         else
         {

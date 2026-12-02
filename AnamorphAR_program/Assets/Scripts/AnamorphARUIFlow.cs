@@ -27,6 +27,16 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     [Tooltip("Dòng gợi ý trên màn Play (tạm, bước 7 sẽ thay).")]
     public GameObject hintText;
 
+    [Tooltip("Sau khi đổi màn, bỏ qua chạm trong khoảng thời gian này (giây) để một lần chạm " +
+             "không bấm luôn nút nằm cùng chỗ ở màn mới.")]
+    public float inputLockSeconds = 0.25f;
+
+    [Tooltip("In ra Console mỗi lần đổi màn (vd \"Language → Permission\") để kiểm tra luồng.")]
+    public bool logScreenChanges = true;
+
+    private CanvasGroup _lockedPanel;
+    private float _unlockTime;
+
     /// <summary>Màn đang hiện.</summary>
     public UIScreen Current { get; private set; }
 
@@ -39,6 +49,12 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     private void Start()
     {
         SetScreen(firstScreen, remember: false);
+    }
+
+    private void Update()
+    {
+        if (_lockedPanel != null && Time.unscaledTime >= _unlockTime)
+            UnlockInput();
     }
 
     /// <summary>Chuyển sang màn <paramref name="screen"/>.</summary>
@@ -67,16 +83,36 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     public void ShowCollection() => Show(UIScreen.Collection);
     public void ShowSettings() => Show(UIScreen.Settings);
 
-    /// <summary>Chạm Splash: lần đầu → Chọn ngôn ngữ; các lần sau → Bắt đầu (UI_Handoff_A.md mục 2).</summary>
-    public void ContinueFromSplash()
+    /// <summary>Chạm Splash: đi tới bước đầu tiên chưa xong (xem ShowNextOnboardingStep).</summary>
+    public void ContinueFromSplash() => ShowNextOnboardingStep();
+
+    /// <summary>
+    /// Các bước mở app (UI_Handoff_A.md mục 2): Chọn ngôn ngữ → Xin quyền → Đăng nhập → Bắt đầu.
+    /// Hiện bước đầu tiên chưa xong. Màn Quyền chỉ bị bỏ qua khi PermissionScreen.PermissionsSatisfied().
+    /// </summary>
+    public void ShowNextOnboardingStep()
     {
-        Show(LocalizationManager.FirstLaunchDone ? UIScreen.Start : UIScreen.Language);
+        UIScreen next =
+            !LocalizationManager.FirstLaunchDone ? UIScreen.Language :
+            !PermissionScreen.PermissionsSatisfied() ? UIScreen.Permission :
+            !PlayerProgress.SignedIn ? UIScreen.Login :
+            UIScreen.Start;
+        Show(next);
     }
 
-    /// <summary>Chỉ cho bản thử: quên ngôn ngữ đã chọn và quay về Splash như mới cài app.</summary>
+    /// <summary>Cài đặt → Đăng xuất: quên đăng nhập, về màn Đăng nhập.</summary>
+    public void SignOut()
+    {
+        PlayerProgress.SetSignedIn(false);
+        _history.Clear();
+        SetScreen(UIScreen.Login, remember: false);
+    }
+
+    /// <summary>Chỉ cho bản thử: quên ngôn ngữ, quyền, đăng nhập và quay về Splash như mới cài app.</summary>
     public void SimulateFirstLaunch()
     {
         LocalizationManager.ResetFirstLaunch();
+        PlayerProgress.ResetAll();
         _history.Clear();
         SetScreen(UIScreen.Splash, remember: false);
     }
@@ -98,21 +134,28 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
 
     private void SetScreen(UIScreen target, bool remember)
     {
+        if (logScreenChanges)
+            Debug.Log(_hasCurrent ? $"[UIFlow] {Current} → {target}" : $"[UIFlow] Bắt đầu ở {target}", this);
+
         if (remember && _hasCurrent && Current != target)
             _history.Push(Current);
 
-        bool found = false;
+        UnlockInput();
+        GameObject targetPanel = null;
         foreach (ScreenEntry entry in screens)
         {
             if (entry == null || entry.panel == null)
                 continue;
             bool isTarget = entry.id == target;
             entry.panel.SetActive(isTarget);
-            found |= isTarget;
+            if (isTarget)
+                targetPanel = entry.panel;
         }
 
-        if (!found)
+        if (targetPanel == null)
             Debug.LogWarning($"[AnamorphARUIFlow] Chưa gán panel cho màn {target}.", this);
+        else if (_hasCurrent && inputLockSeconds > 0f)
+            LockInput(targetPanel);
 
         if (hintText != null)
             hintText.SetActive(false);
@@ -120,5 +163,23 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
         Current = target;
         _hasCurrent = true;
         OnScreenChanged?.Invoke(target);
+    }
+
+    /// <summary>Màn mới tạm thời không nhận chạm (không đổi màu nút, chỉ bỏ qua chạm).</summary>
+    private void LockInput(GameObject panel)
+    {
+        var group = panel.GetComponent<CanvasGroup>();
+        if (group == null)
+            group = panel.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        _lockedPanel = group;
+        _unlockTime = Time.unscaledTime + inputLockSeconds;
+    }
+
+    private void UnlockInput()
+    {
+        if (_lockedPanel != null)
+            _lockedPanel.blocksRaycasts = true;
+        _lockedPanel = null;
     }
 }

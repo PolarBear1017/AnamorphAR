@@ -89,3 +89,5 @@ scene5,"[景點 5]","[Spot 5]","[Phong cảnh 5]","[スポット 5]","[장소 5]
 hintWalk,"往左走幾步","Walk a few steps left","Đi sang trái vài bước","左へ数歩動く","왼쪽으로 몇 걸음 이동","往左走几步"
 hintBack,"往後退一點","Step back a little","Lùi lại một chút","少し下がる","조금 뒤로 물러나기","往后退一点"
 hintTilt,"把手機稍微往上傾斜","Tilt your phone up slightly","Nghiêng điện thoại lên một chút","スマホを少し上に傾ける","휴대폰을 위로 살짝 기울이기","把手机稍微往上倾斜"
+loginError,"登入失敗，請再試一次。","Sign-in failed. Please try again.","Đăng nhập không thành công. Hãy thử lại.","ログインに失敗しました。もう一度お試しください。","로그인에 실패했어요. 다시 시도해 주세요.","登录失败，请再试一次。"
+retry,"再試一次","Try again","Thử lại","再試行","다시 시도","再试一次"

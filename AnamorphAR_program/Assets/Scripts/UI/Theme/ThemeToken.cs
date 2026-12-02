@@ -21,5 +21,11 @@ public enum ThemeToken
     MapBlock,
     MapRoad,
     MapWater,
-    MapLawn
+    MapLawn,
+
+    // Bước 5
+    Orb,        // hình tròn quầng sáng ở màn Bắt đầu (prototype: Orb)
+    OrbGlow,    // ánh toả quanh quầng sáng, có độ trong suốt (prototype: OrbGlow)
+    Shadow,     // bóng của thẻ minh hoạ
+    Danger      // chữ báo lỗi
 }

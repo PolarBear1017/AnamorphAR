@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// Một bảng màu (sáng hoặc tối). Sửa màu trực tiếp trong Inspector.
@@ -32,6 +33,22 @@ public sealed class ThemePalette : ScriptableObject
     public Color mapWater = Color.blue;
     public Color mapLawn = Color.green;
 
+    [Header("Quầng sáng / minh hoạ / lỗi")]
+    [FormerlySerializedAs("glowFill")] public Color orb = Color.white;
+    [FormerlySerializedAs("glow")] public Color orbGlow = Color.yellow;
+    public Color shadow = Color.black;
+    public Color danger = Color.red;
+
+    /// <summary>Phiên bản bảng màu: tăng khi thêm vai trò mới, để tự điền màu cho asset cũ.</summary>
+    public const int CurrentVersion = 3;
+
+    // Màu OrbGlow tối của bản 2 (trắng xám) — bản 3 đổi theo prototype.
+    private const string OldDarkOrbGlow = "#DCE6FF4D";
+    private const string DarkOrbGlow = "#8FA8E673";   // rgba(143,168,230,0.45)
+    private const string LightOrbGlow = "#F0B34A8C";  // cam, 55%
+
+    [SerializeField, HideInInspector] private int version;
+
     public Color Get(ThemeToken token)
     {
         switch (token)
@@ -53,6 +70,10 @@ public sealed class ThemePalette : ScriptableObject
             case ThemeToken.MapRoad: return mapRoad;
             case ThemeToken.MapWater: return mapWater;
             case ThemeToken.MapLawn: return mapLawn;
+            case ThemeToken.Orb: return orb;
+            case ThemeToken.OrbGlow: return orbGlow;
+            case ThemeToken.Shadow: return shadow;
+            case ThemeToken.Danger: return danger;
             default: return Color.magenta; // màu hồng chói = quên khai báo token
         }
     }
@@ -77,6 +98,37 @@ public sealed class ThemePalette : ScriptableObject
         mapRoad = Hex(dark ? "#2C4170" : "#FFFDF7");
         mapWater = Hex(dark ? "#0C1530" : "#D5E1F7");
         mapLawn = Hex(dark ? "#24365C" : "#E3EAFA");
+        SetVersion2Defaults(dark);
+        version = CurrentVersion;
+    }
+
+    /// <summary>
+    /// Asset tạo từ bước 3 chưa có các màu mới → điền màu mặc định cho riêng các ô mới,
+    /// không đụng màu đã chỉnh. Trả về true nếu có thay đổi (cần lưu asset).
+    /// </summary>
+    public bool UpgradeIfNeeded(bool dark)
+    {
+        if (version >= CurrentVersion)
+            return false;
+        if (version < 2)
+            SetVersion2Defaults(dark);
+        // Bản 3: OrbGlow tối đổi sang xanh lam nhạt — chỉ thay nếu vẫn là màu mặc định cũ (chưa ai chỉnh).
+        if (version < 3 && dark && SameColor(orbGlow, Hex(OldDarkOrbGlow)))
+            orbGlow = Hex(DarkOrbGlow);
+        version = CurrentVersion;
+        return true;
+    }
+
+    private static bool SameColor(Color a, Color b) =>
+        Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f &&
+        Mathf.Abs(a.b - b.b) < 0.01f && Mathf.Abs(a.a - b.a) < 0.01f;
+
+    private void SetVersion2Defaults(bool dark)
+    {
+        orb = Hex(dark ? "#1F3561" : "#FFF5DC");
+        orbGlow = Hex(dark ? DarkOrbGlow : LightOrbGlow);
+        shadow = Hex(dark ? "#0A1226" : "#1F3561");
+        danger = Hex(dark ? "#F08A6E" : "#C2462E");
     }
 
     [ContextMenu("Reset to Light defaults")]
