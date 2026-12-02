@@ -18,6 +18,9 @@ using UnityEngine.UI;
 /// Cấu trúc mỗi màn:
 ///   [Tên] Screen   ← nền full màn hình (phủ cả vùng tai thỏ)
 ///     └─ SafeArea  ← chữ + nút nằm trong đây, tránh tai thỏ
+///
+/// Màu: mỗi nền / chữ / nút có ThemeColor (vai trò màu), bảng màu nằm ở
+/// Assets/Themes/Theme_Light.asset và Theme_Dark.asset.
 /// </summary>
 public static class AnamorphARUIFlowBuilder
 {
@@ -25,19 +28,19 @@ public static class AnamorphARUIFlowBuilder
     private const string RootName = "FirstLight_UI";
     private const string PrefabFolder = "Assets/Prefabs/UI";
     private const string PrefabPath = PrefabFolder + "/FirstLight_UI.prefab";
+    private const string ThemeFolder = "Assets/Themes";
+    private const string LightPalettePath = ThemeFolder + "/Theme_Light.asset";
+    private const string DarkPalettePath = ThemeFolder + "/Theme_Dark.asset";
 
-    // Bảng màu chế độ sáng (UI_Handoff_A.md mục 5.1). Bước 3 sẽ chuyển sang ThemePalette.
-    private static readonly Color Bg = Hex("#F7F3E8");
+    // Splash luôn tối, kể cả chế độ sáng (UI_Handoff_A.md mục 3.1) → màu cố định, không theo theme.
     private static readonly Color SplashBg = Hex("#0E1830");
-    private static readonly Color Ink = Hex("#1F3561");
-    private static readonly Color Sub = Hex("#5A6787");
-    private static readonly Color Pale = Hex("#E3EAFA");
-    private static readonly Color Cream = Hex("#F3EEDF");
-    private static readonly Color BtnBg = Hex("#1F3561");
-    private static readonly Color BtnFg = Hex("#FFFDF7");
-    private static readonly Color Warm = Hex("#F0A93B");
+    private static readonly Color SplashText = Hex("#F3EEDF");
+    private static readonly Color SplashWarm = Hex("#F0A93B");
 
     private const float Margin = 24f;
+
+    // Bảng màu sáng: dùng làm màu hiển thị trong Editor (lúc chưa bấm Play).
+    private static ThemePalette _editorPalette;
 
     private struct ButtonDef
     {
@@ -74,8 +77,17 @@ public static class AnamorphARUIFlowBuilder
             Undo.DestroyObjectImmediate(existing);
         }
 
+        ThemePalette light = LoadOrCreatePalette(LightPalettePath, dark: false);
+        ThemePalette dark = LoadOrCreatePalette(DarkPalettePath, dark: true);
+        _editorPalette = light;
+
         GameObject root = CreateCanvasRoot();
         Undo.RegisterCreatedObjectUndo(root, "Build First Light UI");
+
+        var theme = root.AddComponent<ThemeManager>();
+        theme.lightPalette = light;
+        theme.darkPalette = dark;
+
         var flow = root.AddComponent<AnamorphARUIFlow>();
         Transform screensParent = CreateRect("Screens", root.transform).transform;
         Stretch((RectTransform)screensParent);
@@ -84,63 +96,64 @@ public static class AnamorphARUIFlowBuilder
         void Add(UIScreen id, GameObject panel) =>
             entries.Add(new AnamorphARUIFlow.ScreenEntry { id = id, panel = panel });
 
-        // 1. Splash — chạm bất cứ đâu để sang màn tiếp.
-        GameObject splash = BuildScreen(screensParent, UIScreen.Splash, SplashBg, Cream, Warm,
-            "First Light", "PERSPECTIVE PUZZLE\n\n(Red House animation: step 9)");
-        MakeTapAnywhere(splash, flow.ShowLanguage, "TAP TO START");
+        // 1. Splash — luôn tối, chạm bất cứ đâu để sang màn tiếp.
+        GameObject splash = BuildSplash(screensParent, flow.ShowLanguage);
         Add(UIScreen.Splash, splash);
 
-        Add(UIScreen.Language, BuildScreen(screensParent, UIScreen.Language, Bg, Ink, Sub,
+        Add(UIScreen.Language, BuildScreen(screensParent, UIScreen.Language,
             "Choose your language", "6 languages (step 4)",
             Primary("Continue", flow.ShowPermission)));
 
-        Add(UIScreen.Permission, BuildScreen(screensParent, UIScreen.Permission, Bg, Ink, Sub,
+        Add(UIScreen.Permission, BuildScreen(screensParent, UIScreen.Permission,
             "Two permissions before we start", "Location (30 m) + Camera (AR)",
             Primary("Allow and continue", flow.ShowLogin)));
 
-        Add(UIScreen.Login, BuildScreen(screensParent, UIScreen.Login, Bg, Ink, Sub,
+        Add(UIScreen.Login, BuildScreen(screensParent, UIScreen.Login,
             "Sign in to First Light", "Mock: tapping the button signs you in",
             Primary("Sign in with Google (mock)", flow.ShowStart)));
 
-        Add(UIScreen.Start, BuildScreen(screensParent, UIScreen.Start, Bg, Ink, Sub,
+        Add(UIScreen.Start, BuildScreen(screensParent, UIScreen.Start,
             "First Light", "Shift your view, and the pieces will speak.",
             Primary("Start", flow.ShowMapCity)));
 
-        Add(UIScreen.MapCity, BuildScreen(screensParent, UIScreen.MapCity, Bg, Ink, Sub,
+        Add(UIScreen.MapCity, BuildScreen(screensParent, UIScreen.MapCity,
             "Taipei", "Located: you are near Taipei Tech",
             Primary("Enter campus", flow.ShowMapCampus)));
 
-        Add(UIScreen.MapCampus, BuildScreen(screensParent, UIScreen.MapCampus, Bg, Ink, Sub,
+        Add(UIScreen.MapCampus, BuildScreen(screensParent, UIScreen.MapCampus,
             "Taipei Tech campus", "5 spots (real map: step 6)",
             Primary("Start puzzle", flow.ShowPlay),
             Secondary("Collection", flow.ShowCollection),
             Secondary("Settings", flow.ShowSettings),
             Secondary("Back to city", flow.ShowMapCity)));
 
-        GameObject play = BuildScreen(screensParent, UIScreen.Play, Bg, Ink, Sub,
+        GameObject play = BuildScreen(screensParent, UIScreen.Play,
             "Find the right angle", "0%  (MockAlignmentSource: step 7)",
             Primary("Simulate solved", flow.ShowSuccess),
             Secondary("Hint", flow.ToggleHint),
             Secondary("Pause: Back to map", flow.ShowMapCampus));
         TextMeshProUGUI hint = AddText(play.transform.Find("SafeArea"), "Hint Text",
-            "Hint: Walk a few steps left", 18, Warm, FontStyles.Bold);
+            "Hint: Walk a few steps left", 18, FontStyles.Bold);
+        Themed(hint, ThemeToken.Warm);
         SetRect(hint.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f),
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-2 * Margin, 60));
         hint.gameObject.SetActive(false);
         Add(UIScreen.Play, play);
 
-        Add(UIScreen.Success, BuildScreen(screensParent, UIScreen.Success, Bg, Ink, Sub,
+        Add(UIScreen.Success, BuildScreen(screensParent, UIScreen.Success,
             "Pieced together!", "Saved to collection",
             Primary("Back to campus map", flow.ShowMapCampus),
             Secondary("View collection", flow.ShowCollection)));
 
-        Add(UIScreen.Collection, BuildScreen(screensParent, UIScreen.Collection, Bg, Ink, Sub,
+        Add(UIScreen.Collection, BuildScreen(screensParent, UIScreen.Collection,
             "Collection", "0 / 5",
             Primary("Map", flow.ShowMapCampus)));
 
-        Add(UIScreen.Settings, BuildScreen(screensParent, UIScreen.Settings, Bg, Ink, Sub,
+        Add(UIScreen.Settings, BuildScreen(screensParent, UIScreen.Settings,
             "Settings", "Signed in with Google",
             Primary("Map", flow.ShowMapCampus),
+            Secondary("Light", theme.SetLight),
+            Secondary("Dark", theme.SetDark),
             Secondary("Sign out", flow.ShowLogin)));
 
         flow.firstScreen = UIScreen.Splash;
@@ -159,6 +172,32 @@ public static class AnamorphARUIFlowBuilder
         EditorGUIUtility.PingObject(root);
         EditorUtility.DisplayDialog("First Light UI",
             $"Đã dựng xong 11 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.", "OK");
+    }
+
+    // ---------- Theme ----------
+
+    /// <summary>Lấy bảng màu có sẵn; chưa có thì tạo mới theo mục 5.1. Không ghi đè bảng đã chỉnh.</summary>
+    private static ThemePalette LoadOrCreatePalette(string path, bool dark)
+    {
+        var palette = AssetDatabase.LoadAssetAtPath<ThemePalette>(path);
+        if (palette != null)
+            return palette;
+
+        if (!AssetDatabase.IsValidFolder(ThemeFolder))
+            AssetDatabase.CreateFolder("Assets", "Themes");
+
+        palette = ScriptableObject.CreateInstance<ThemePalette>();
+        palette.SetDefaults(dark);
+        AssetDatabase.CreateAsset(palette, path);
+        AssetDatabase.SaveAssets();
+        return palette;
+    }
+
+    /// <summary>Gắn ThemeColor và tô sẵn màu sáng để nhìn trong Editor.</summary>
+    private static void Themed(Graphic graphic, ThemeToken token)
+    {
+        graphic.color = _editorPalette.Get(token);
+        graphic.gameObject.AddComponent<ThemeColor>().token = token;
     }
 
     // ---------- Dựng từng phần ----------
@@ -180,36 +219,67 @@ public static class AnamorphARUIFlowBuilder
         return root;
     }
 
-    /// <summary>
-    /// Một màn = nền full màn hình (Image) + con "SafeArea" chứa tiêu đề, mô tả và các nút.
-    /// </summary>
-    private static GameObject BuildScreen(Transform parent, UIScreen id, Color bg, Color titleColor,
-        Color subColor, string title, string subtitle, params ButtonDef[] buttons)
+    /// <summary>Tạo panel: nền full màn hình + con SafeArea. Trả về (panel, safeArea).</summary>
+    private static (GameObject panel, Transform safe) CreatePanel(Transform parent, string name)
     {
         // Lớp nền: kéo giãn toàn màn hình, KHÔNG nằm trong SafeArea.
-        var panel = new GameObject(id + " Screen", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        var panel = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         panel.transform.SetParent(parent, false);
         Stretch(panel.GetComponent<RectTransform>());
-        var bgImage = panel.GetComponent<Image>();
-        bgImage.color = bg;
-        bgImage.raycastTarget = true; // chặn chạm xuyên xuống dưới
+        panel.GetComponent<Image>().raycastTarget = true; // chặn chạm xuyên xuống dưới
 
         // Lớp nội dung: co theo tai thỏ.
         GameObject safe = CreateRect("SafeArea", panel.transform);
         Stretch((RectTransform)safe.transform);
         safe.AddComponent<SafeArea>();
+        return (panel, safe.transform);
+    }
 
-        TextMeshProUGUI titleText = AddText(safe.transform, "Title", title, 30, titleColor, FontStyles.Bold);
-        SetRect(titleText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -72), new Vector2(-2 * Margin, 80));
+    /// <summary>Màn Splash: màu cố định (luôn tối), cả màn là một nút lớn.</summary>
+    private static GameObject BuildSplash(Transform parent, UnityAction onTap)
+    {
+        (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.Splash + " Screen");
+        var bg = panel.GetComponent<Image>();
+        bg.color = SplashBg;
 
-        TextMeshProUGUI subText = AddText(safe.transform, "Subtitle", subtitle, 16, subColor, FontStyles.Normal);
-        SetRect(subText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -160), new Vector2(-2 * Margin, 120));
+        TextMeshProUGUI title = AddText(safe, "Title", "First Light", 30, FontStyles.Bold);
+        title.color = SplashText;
+        PlaceTitle(title);
+
+        TextMeshProUGUI sub = AddText(safe, "Subtitle", "PERSPECTIVE PUZZLE\n\n(Red House animation: step 9)", 16, FontStyles.Normal);
+        sub.color = SplashWarm;
+        PlaceSubtitle(sub);
+
+        var button = panel.AddComponent<Button>();
+        button.targetGraphic = bg;
+        button.transition = Selectable.Transition.None;
+        UnityEventTools.AddPersistentListener(button.onClick, onTap);
+
+        TextMeshProUGUI tap = AddText(safe, "Tap Hint", "TAP TO START", 16, FontStyles.Bold);
+        tap.color = SplashWarm;
+        SetRect(tap.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 80), new Vector2(-2 * Margin, 40));
+        return panel;
+    }
+
+    /// <summary>Màn thường: nền Bg, tiêu đề Ink, mô tả Sub, các nút ở dưới — tất cả theo theme.</summary>
+    private static GameObject BuildScreen(Transform parent, UIScreen id, string title, string subtitle,
+        params ButtonDef[] buttons)
+    {
+        (GameObject panel, Transform safe) = CreatePanel(parent, id + " Screen");
+        Themed(panel.GetComponent<Image>(), ThemeToken.Bg);
+
+        TextMeshProUGUI titleText = AddText(safe, "Title", title, 30, FontStyles.Bold);
+        Themed(titleText, ThemeToken.Ink);
+        PlaceTitle(titleText);
+
+        TextMeshProUGUI subText = AddText(safe, "Subtitle", subtitle, 16, FontStyles.Normal);
+        Themed(subText, ThemeToken.Sub);
+        PlaceSubtitle(subText);
 
         if (buttons.Length > 0)
         {
-            GameObject group = CreateRect("Buttons", safe.transform);
+            GameObject group = CreateRect("Buttons", safe);
             SetRect((RectTransform)group.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
                 new Vector2(0, 32), new Vector2(-2 * Margin, 0));
 
@@ -231,18 +301,13 @@ public static class AnamorphARUIFlowBuilder
         return panel;
     }
 
-    /// <summary>Cho cả màn thành một nút lớn (dùng cho Splash).</summary>
-    private static void MakeTapAnywhere(GameObject panel, UnityAction action, string label)
-    {
-        var button = panel.AddComponent<Button>();
-        button.targetGraphic = panel.GetComponent<Image>();
-        button.transition = Selectable.Transition.None;
-        UnityEventTools.AddPersistentListener(button.onClick, action);
+    private static void PlaceTitle(TextMeshProUGUI text) =>
+        SetRect(text.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -72), new Vector2(-2 * Margin, 80));
 
-        TextMeshProUGUI tap = AddText(panel.transform.Find("SafeArea"), "Tap Hint", label, 16, Warm, FontStyles.Bold);
-        SetRect(tap.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
-            new Vector2(0, 80), new Vector2(-2 * Margin, 40));
-    }
+    private static void PlaceSubtitle(TextMeshProUGUI text) =>
+        SetRect(text.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -160), new Vector2(-2 * Margin, 120));
 
     private static void AddButton(Transform parent, ButtonDef def)
     {
@@ -254,8 +319,9 @@ public static class AnamorphARUIFlowBuilder
         layout.preferredHeight = def.primary ? 56 : 48; // vùng chạm ≥ 44 px
 
         var image = go.GetComponent<Image>();
-        image.color = def.primary ? BtnBg : Pale;
+        Themed(image, def.primary ? ThemeToken.BtnBg : ThemeToken.Pale);
 
+        // Màu nút = màu Image × màu trạng thái; để trắng ở trạng thái thường thì đúng màu theme.
         var button = go.GetComponent<Button>();
         button.targetGraphic = image;
         ColorBlock colors = button.colors;
@@ -268,13 +334,12 @@ public static class AnamorphARUIFlowBuilder
         // Lưu listener vào scene/prefab (AddListener thường sẽ mất khi lưu).
         UnityEventTools.AddPersistentListener(button.onClick, def.action);
 
-        TextMeshProUGUI label = AddText(go.transform, "Label", def.label, def.primary ? 20 : 17,
-            def.primary ? BtnFg : Ink, FontStyles.Bold);
+        TextMeshProUGUI label = AddText(go.transform, "Label", def.label, def.primary ? 20 : 17, FontStyles.Bold);
+        Themed(label, def.primary ? ThemeToken.BtnFg : ThemeToken.Ink);
         Stretch(label.rectTransform);
     }
 
-    private static TextMeshProUGUI AddText(Transform parent, string name, string value, float size,
-        Color color, FontStyles style)
+    private static TextMeshProUGUI AddText(Transform parent, string name, string value, float size, FontStyles style)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
@@ -286,7 +351,6 @@ public static class AnamorphARUIFlowBuilder
         text.text = value;
         text.fontSize = size;
         text.fontStyle = style;
-        text.color = color;
         text.alignment = TextAlignmentOptions.Center;
         text.raycastTarget = false;
         return text;

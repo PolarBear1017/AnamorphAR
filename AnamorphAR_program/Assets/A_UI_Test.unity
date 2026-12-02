@@ -1275,7 +1275,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1659594463}
   m_CullTransparentMesh: 1
---- !u!1001 &6929311291907966561
+--- !u!1001 &1760707520620928841
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1367,10 +1367,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4139185986025844734, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
-      propertyPath: firstScreen
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 7186964531291466926, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_Name
       value: FirstLight_UI
@@ -1391,4 +1387,4 @@ SceneRoots:
   - {fileID: 466562322}
   - {fileID: 903905017}
   - {fileID: 398496551}
-  - {fileID: 6929311291907966561}
+  - {fileID: 1760707520620928841}
