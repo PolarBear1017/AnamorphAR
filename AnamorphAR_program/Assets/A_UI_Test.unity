@@ -1275,7 +1275,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1659594463}
   m_CullTransparentMesh: 1
---- !u!1001 &209781732609248308
+--- !u!1001 &253859808284426853
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1367,27 +1367,27 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 2388141738483859317, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+    - target: {fileID: 1433851752062774893, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4292865779
       objectReference: {fileID: 0}
-    - target: {fileID: 2388141738483859317, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+    - target: {fileID: 1433851752062774893, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 3511198901794758106, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4293306511
+      objectReference: {fileID: 0}
+    - target: {fileID: 3511198901794758106, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 4190220869124487266, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4282100208
+      value: 4283085808
       objectReference: {fileID: 0}
     - target: {fileID: 4190220869124487266, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
-      propertyPath: m_TextStyleHashCode
-      value: -1183493901
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598804801466384361, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
-      propertyPath: m_fontColor32.rgba
-      value: 4282100208
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598804801466384361, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
@@ -1411,4 +1411,4 @@ SceneRoots:
   - {fileID: 466562322}
   - {fileID: 903905017}
   - {fileID: 398496551}
-  - {fileID: 209781732609248308}
+  - {fileID: 253859808284426853}

@@ -38,6 +38,18 @@ public static class FirstLightSpriteGenerator
     public static Sprite MapArc => Load("map_arc");
     public static Sprite RoundedDashed => Load("rounded_dashed");
     public static Sprite EdgeGlow => Load("edge_glow");
+    public static Sprite SplashBloom => Load("splash_bloom");
+
+    // Quầng sáng Splash (spec): elip 300×280 rgba(240,179,74,0.3) + box-shadow 0 0 120px 50px cùng màu.
+    public const float BloomWidth = 300f, BloomHeight = 280f, BloomSpread = 50f, BloomBlur = 120f;
+    /// <summary>
+    /// Khoảng chừa mỗi phía quanh elip: spread 50 + 3σ (σ = blur/2 = 60) = 230 px — ở đó bóng đã ≈ 0,
+    /// nên mép ảnh không cắt thành đường thẳng.
+    /// </summary>
+    public const float BloomMargin = BloomSpread + 3f * (BloomBlur / 2f);
+
+    /// <summary>Kích thước hiển thị của splash_bloom.png (760 × 740), tâm trùng tâm elip (195, 300).</summary>
+    public static Vector2 BloomDisplaySize => new Vector2(BloomWidth + 2f * BloomMargin, BloomHeight + 2f * BloomMargin);
 
     /// <summary>Độ rộng vùng sáng (px trong ảnh) của edge_glow.png — cũng là viền 9-slice.</summary>
     public const int EdgeGlowBorder = 48;
@@ -130,6 +142,29 @@ public static class FirstLightSpriteGenerator
             float t = Mathf.Clamp01(1f - toEdge / EdgeGlowBorder);
             return t * t;
         }, EdgeGlowBorder, force);
+
+        // --- Bước 9 ---
+        // Quầng sáng Splash = CSS: nền elip rgba(…,0.3) + box-shadow 0 0 120px 50px cùng màu.
+        // box-shadow CHỈ vẽ bên ngoài phần tử (không chồng dưới elip), nên:
+        //   • trong elip: độ đậm 0.3 (từ nền);
+        //   • ngoài elip: bóng đặc 0.3 thêm 50 px (spread) rồi mờ Gauss (blur 120 px ≈ σ 60 px).
+        // Tối đa 0.3 ở mọi chỗ → mép elip không lộ, chuyển mượt ra ngoài. Ảnh tô màu #F0B34A khi dùng.
+        Make("splash_bloom", 256, (x, y) =>
+        {
+            Vector2 display = BloomDisplaySize;
+            float px = (x / 256f - 0.5f) * display.x;
+            float py = (y / 256f - 0.5f) * display.y;
+            float rx = BloomWidth / 2f, ry = BloomHeight / 2f;
+            float q = Mathf.Sqrt((px / rx) * (px / rx) + (py / ry) * (py / ry));
+            float d = (q - 1f) * (rx + ry) / 2f;           // khoảng cách (xấp xỉ) tới mép elip, âm = bên trong
+            if (d <= 0f)
+                return 0.3f;                               // nền elip
+            float k = 1f / (BloomBlur / 2f * 1.41421356f); // 1 / (σ√2)
+            float shadow = 0.5f * (1f - Erf((d - BloomSpread) * k));
+            float shadowAtEdge = 0.5f * (1f - Erf(-BloomSpread * k)); // ≈ 0.80
+            // Chuẩn hoá để sát mép đúng bằng 0.3 → không lộ mép elip, phần còn lại giữ đúng đường cong Gauss.
+            return 0.3f * Mathf.Clamp01(shadow / shadowAtEdge);
+        }, 0, force, version: "3"); // bản 3: ảnh rộng 760×740 để bóng tan hết trước mép (bản 2: 640×620 bị cắt)
     }
 
     private static float DashedRoundedRect(float x, float y)
@@ -307,14 +342,26 @@ public static class FirstLightSpriteGenerator
 
     // ---------- Ghi file + cài đặt import ----------
 
-    private static void Make(string name, int size, Func<float, float, float> alpha, int border, bool force) =>
-        Make(name, size, size, alpha, border, force);
+    private static void Make(string name, int size, Func<float, float, float> alpha, int border, bool force,
+        string version = null) =>
+        Make(name, size, size, alpha, border, force, version);
 
-    private static void Make(string name, int width, int height, Func<float, float, float> alpha, int border, bool force)
+    /// <summary>
+    /// Vẽ ảnh nếu chưa có. <paramref name="version"/>: khi đổi công thức vẽ, tăng số này → ảnh cũ
+    /// (ghi phiên bản khác trong importer.userData) sẽ tự được vẽ lại ở lần dựng sau.
+    /// </summary>
+    private static void Make(string name, int width, int height, Func<float, float, float> alpha, int border, bool force,
+        string version = null)
     {
         string path = $"{Folder}/{name}.png";
         if (!force && File.Exists(path))
-            return;
+        {
+            if (version == null)
+                return;
+            AssetImporter existing = AssetImporter.GetAtPath(path);
+            if (existing != null && existing.userData == version)
+                return;
+        }
 
         var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
         var pixels = new Color32[width * height];
@@ -344,6 +391,7 @@ public static class FirstLightSpriteGenerator
         importer.ReadTextureSettings(settings);
         settings.spriteMeshType = SpriteMeshType.FullRect;
         importer.SetTextureSettings(settings);
+        importer.userData = version ?? string.Empty;
         importer.SaveAndReimport();
     }
 

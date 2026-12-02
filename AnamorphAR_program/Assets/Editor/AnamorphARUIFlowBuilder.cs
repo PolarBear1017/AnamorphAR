@@ -37,7 +37,6 @@ public static class AnamorphARUIFlowBuilder
     // Splash luôn tối, kể cả chế độ sáng (UI_Handoff_A.md mục 3.1) → màu cố định, không theo theme.
     private static readonly Color SplashBg = Hex("#0E1830");
     private static readonly Color SplashText = Hex("#F3EEDF");
-    private static readonly Color SplashWarm = Hex("#F0A93B");
 
     private const float Margin = 24f;
     private const float ShadowOffset = 4f;
@@ -446,31 +445,98 @@ public static class AnamorphARUIFlowBuilder
 
     // ---------- 1. Splash ----------
 
-    /// <summary>Màn Splash: màu cố định (luôn tối), cả màn là một nút lớn.</summary>
+    // Màu Splash theo Document/Splash_RedHouse_Spec.md (cố định, không theo theme).
+    private static readonly Color SplashSubtitle = Hex("#8FA8E6");
+    private static readonly Color SplashTap = Hex("#F0B34A");
+    private static readonly Color SplashBloomColor = Hex("#F0B34A"); // độ trong suốt 0.3 đã tính sẵn trong ảnh
+
+    /// <summary>
+    /// Màn Splash: hoạt cảnh Hồng Lâu (SplashAnimation) trong khung 390×844 neo giữa màn hình,
+    /// toạ độ đúng như prototype (gốc trên-trái, y hướng xuống). Cả màn là một nút lớn → đi tiếp.
+    /// </summary>
     private static GameObject BuildSplash(Transform parent, UnityAction onTap)
     {
-        (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.Splash + " Screen");
+        (GameObject panel, Transform _) = CreatePanel(parent, UIScreen.Splash + " Screen");
         var bg = panel.GetComponent<Image>();
         bg.color = SplashBg;
-
-        TextMeshProUGUI title = AddText(safe, "Title", Lit("First Light"), 30, FontStyles.Bold);
-        title.color = SplashText;
-        PlaceTitle(title);
-
-        TextMeshProUGUI sub = AddText(safe, "Subtitle", Px("PERSPECTIVE PUZZLE"), 16, FontStyles.Normal);
-        sub.color = SplashWarm;
-        PlaceSubtitle(sub);
 
         var button = panel.AddComponent<Button>();
         button.targetGraphic = bg;
         button.transition = Selectable.Transition.None;
-        UnityEventTools.AddPersistentListener(button.onClick, onTap);
+        UnityEventTools.AddPersistentListener(button.onClick, onTap); // chạm lúc nào cũng được
 
-        TextMeshProUGUI tap = AddText(safe, "Tap Hint", Lit("TAP TO START · 輕觸開始"), 16, FontStyles.Bold);
-        tap.color = SplashWarm;
-        SetRect(tap.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
-            new Vector2(0, 80), new Vector2(-2 * Margin, 40));
+        var anim = panel.AddComponent<SplashAnimation>();
+
+        // Khung 390×844 neo giữa, pivot trên-trái → toạ độ (x, −y) như CSS left/top.
+        var frame = (RectTransform)CreateRect("Frame 390x844", panel.transform).transform;
+        frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0.5f);
+        frame.pivot = new Vector2(0f, 1f);
+        frame.sizeDelta = new Vector2(390, 844);
+        frame.anchoredPosition = new Vector2(-195, 422);
+
+        // 1. Quầng sáng (dưới các viên): elip 300×280 tại left 45, top 160 → tâm (195, 300) trong prototype;
+        //    SplashAnimation dời xuống offsetY (58) → (195, 358).
+        var bloomGo = new GameObject("Bloom", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+        bloomGo.transform.SetParent(frame, false);
+        var bloomImage = bloomGo.GetComponent<Image>();
+        bloomImage.sprite = FirstLightSpriteGenerator.SplashBloom;
+        bloomImage.color = SplashBloomColor;
+        bloomImage.raycastTarget = false;
+        var bloom = (RectTransform)bloomGo.transform;
+        bloom.anchorMin = bloom.anchorMax = new Vector2(0f, 1f);
+        bloom.pivot = new Vector2(0.5f, 0.5f);
+        bloom.anchoredPosition = new Vector2(SplashAnimation.BloomCenter.x, -SplashAnimation.BloomCenter.y); // SplashAnimation cộng offsetY
+        bloom.sizeDelta = FirstLightSpriteGenerator.BloomDisplaySize;
+        var bloomGroup = bloomGo.GetComponent<CanvasGroup>();
+        bloomGroup.blocksRaycasts = false;
+        bloomGroup.interactable = false;
+
+        // 2. 96 viên gạch.
+        var tiles = (RectTransform)CreateRect("Tiles", frame).transform;
+        Stretch(tiles);
+
+        // 3. Chữ (độ mờ qua CanvasGroup để không đụng màu). Top 430 / 500 là số prototype;
+        //    nhóm "Title" được SplashAnimation dời xuống offsetY → 488 / 558. Nhóm "Tap" không dời.
+        CanvasGroup titleGroup = AddFadeGroup(frame, "Title");
+        TextMeshProUGUI title = UseBoldFont(AddText(titleGroup.transform, "First Light", Lit("First Light"), 52, FontStyles.Normal));
+        title.color = SplashText;
+        title.characterSpacing = LetterSpacing(1, 52);
+        title.alignment = TextAlignmentOptions.Top;
+        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -430), new Vector2(0, 72));
+        TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", Px("PERSPECTIVE PUZZLE"), 13, FontStyles.Normal);
+        sub.color = SplashSubtitle;
+        sub.characterSpacing = LetterSpacing(4, 13);
+        sub.alignment = TextAlignmentOptions.Top;
+        SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -500), new Vector2(0, 22));
+
+        CanvasGroup tapGroup = AddFadeGroup(frame, "Tap");
+        TextMeshProUGUI tap = AddText(tapGroup.transform, "Tap Hint", Px("TAP TO START · 輕觸開始"), 14, FontStyles.Normal);
+        tap.color = SplashTap;
+        tap.characterSpacing = LetterSpacing(2, 14);
+        tap.alignment = TextAlignmentOptions.Bottom;
+        tap.textWrappingMode = TextWrappingModes.NoWrap;
+        SetRect(tap.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(0, 24));
+
+        anim.offsetY = 58f; // cả cụm nằm giữa màn hình (dời 58 px so với prototype); "TAP TO START" không dời
+        anim.tileRoot = tiles;
+        anim.bloom = bloom;
+        anim.bloomGroup = bloomGroup;
+        anim.titleGroup = titleGroup;
+        anim.tapGroup = tapGroup;
+        anim.EnsureTiles(); // tạo 96 viên + đặt ở hình hoàn chỉnh để xem trong Editor
         return panel;
+    }
+
+    /// <summary>Nhóm phủ kín khung, có CanvasGroup để làm mờ / hiện dần (không chặn chạm).</summary>
+    private static CanvasGroup AddFadeGroup(Transform parent, string name)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasGroup));
+        go.transform.SetParent(parent, false);
+        Stretch((RectTransform)go.transform);
+        var group = go.GetComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        group.interactable = false;
+        return group;
     }
 
     // ---------- 2. Chọn ngôn ngữ ----------
