@@ -1,50 +1,79 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Small UI flow controller for the A_UI_Test scene. The success screen is
-/// intentionally exposed as ShowSuccess() so the gameplay/checking system can
-/// call it once the player has solved the anamorphic view.
+/// Bộ quản lý màn hình của First Light: mỗi giá trị UIScreen ứng với một panel,
+/// tại một thời điểm chỉ bật đúng một panel.
+///
+/// Hệ thống khác (vd phần D khi ghép xong) gọi ShowSuccess().
+/// Nút trong Inspector dùng các hàm không tham số ShowXxx() vì UnityEvent không nhận enum.
 /// </summary>
 public sealed class AnamorphARUIFlow : MonoBehaviour
 {
-    public GameObject startPanel;
-    public GameObject instructionsPanel;
-    public GameObject gameplayPanel;
-    public GameObject successPanel;
+    [Serializable]
+    public sealed class ScreenEntry
+    {
+        public UIScreen id;
+        public GameObject panel;
+    }
+
+    [Tooltip("Màn hiện ra khi bấm Play. Đổi tạm để test nhanh một màn.")]
+    public UIScreen firstScreen = UIScreen.Splash;
+
+    [Tooltip("Mỗi dòng: tên màn + panel tương ứng.")]
+    public List<ScreenEntry> screens = new List<ScreenEntry>();
+
+    [Tooltip("Dòng gợi ý trên màn Play (tạm, bước 7 sẽ thay).")]
     public GameObject hintText;
+
+    /// <summary>Màn đang hiện.</summary>
+    public UIScreen Current { get; private set; }
+
+    /// <summary>Gọi mỗi khi đổi màn (vd thanh dưới dùng để tự ẩn/hiện).</summary>
+    public event Action<UIScreen> OnScreenChanged;
+
+    private readonly Stack<UIScreen> _history = new Stack<UIScreen>();
+    private bool _hasCurrent;
 
     private void Start()
     {
-        ShowStart();
+        SetScreen(firstScreen, remember: false);
     }
 
-    public void ShowStart()
+    /// <summary>Chuyển sang màn <paramref name="screen"/>.</summary>
+    public void Show(UIScreen screen)
     {
-        SetScreen(startPanel);
+        SetScreen(screen, remember: true);
     }
 
-    public void ShowInstructions()
+    /// <summary>Quay lại màn trước đó (nếu có).</summary>
+    public void Back()
     {
-        SetScreen(instructionsPanel);
+        if (_history.Count > 0)
+            SetScreen(_history.Pop(), remember: false);
     }
 
-    public void ShowGameplay()
-    {
-        if (hintText != null)
-            hintText.SetActive(false);
-        SetScreen(gameplayPanel);
-    }
+    // --- Hàm cho nút (gắn trong Inspector / builder) ---
+    public void ShowSplash() => Show(UIScreen.Splash);
+    public void ShowLanguage() => Show(UIScreen.Language);
+    public void ShowPermission() => Show(UIScreen.Permission);
+    public void ShowLogin() => Show(UIScreen.Login);
+    public void ShowStart() => Show(UIScreen.Start);
+    public void ShowMapCity() => Show(UIScreen.MapCity);
+    public void ShowMapCampus() => Show(UIScreen.MapCampus);
+    public void ShowPlay() => Show(UIScreen.Play);
+    public void ShowSuccess() => Show(UIScreen.Success);
+    public void ShowCollection() => Show(UIScreen.Collection);
+    public void ShowSettings() => Show(UIScreen.Settings);
 
-    public void ShowSuccess()
-    {
-        SetScreen(successPanel);
-    }
+    // --- Giữ tên cũ để code/scene cũ không hỏng ---
+    public void ShowGameplay() => Show(UIScreen.Play);
 
     public void Restart()
     {
-        if (hintText != null)
-            hintText.SetActive(false);
-        ShowStart();
+        _history.Clear();
+        Show(UIScreen.MapCampus);
     }
 
     public void ToggleHint()
@@ -53,11 +82,29 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
             hintText.SetActive(!hintText.activeSelf);
     }
 
-    private void SetScreen(GameObject activeScreen)
+    private void SetScreen(UIScreen target, bool remember)
     {
-        if (startPanel != null) startPanel.SetActive(startPanel == activeScreen);
-        if (instructionsPanel != null) instructionsPanel.SetActive(instructionsPanel == activeScreen);
-        if (gameplayPanel != null) gameplayPanel.SetActive(gameplayPanel == activeScreen);
-        if (successPanel != null) successPanel.SetActive(successPanel == activeScreen);
+        if (remember && _hasCurrent && Current != target)
+            _history.Push(Current);
+
+        bool found = false;
+        foreach (ScreenEntry entry in screens)
+        {
+            if (entry == null || entry.panel == null)
+                continue;
+            bool isTarget = entry.id == target;
+            entry.panel.SetActive(isTarget);
+            found |= isTarget;
+        }
+
+        if (!found)
+            Debug.LogWarning($"[AnamorphARUIFlow] Chưa gán panel cho màn {target}.", this);
+
+        if (hintText != null)
+            hintText.SetActive(false);
+
+        Current = target;
+        _hasCurrent = true;
+        OnScreenChanged?.Invoke(target);
     }
 }

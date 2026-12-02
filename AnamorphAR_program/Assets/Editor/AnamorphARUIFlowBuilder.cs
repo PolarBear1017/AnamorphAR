@@ -1,149 +1,356 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+/// <summary>
+/// Menu "AnamorphAR → Build First Light UI": tự dựng 11 màn tạm của First Light
+/// trong scene A_UI_Test rồi lưu thành Prefab Assets/Prefabs/UI/FirstLight_UI.prefab.
+///
+/// Cấu trúc mỗi màn:
+///   [Tên] Screen   ← nền full màn hình (phủ cả vùng tai thỏ)
+///     └─ SafeArea  ← chữ + nút nằm trong đây, tránh tai thỏ
+/// </summary>
 public static class AnamorphARUIFlowBuilder
 {
-    private static readonly Color32 Navy = new Color32(16, 26, 51, 255);
-    private static readonly Color32 White = new Color32(245, 248, 255, 255);
-    private static readonly Color32 Muted = new Color32(190, 204, 225, 255);
-    private static readonly Color32 Teal = new Color32(58, 190, 180, 255);
-    private static readonly Color32 ButtonText = new Color32(10, 25, 43, 255);
+    private const string SceneName = "A_UI_Test";
+    private const string RootName = "FirstLight_UI";
+    private const string PrefabFolder = "Assets/Prefabs/UI";
+    private const string PrefabPath = PrefabFolder + "/FirstLight_UI.prefab";
 
-    [MenuItem("AnamorphAR/Build UI Flow Demo")]
-    private static void BuildUIFlow()
+    // Bảng màu chế độ sáng (UI_Handoff_A.md mục 5.1). Bước 3 sẽ chuyển sang ThemePalette.
+    private static readonly Color Bg = Hex("#F7F3E8");
+    private static readonly Color SplashBg = Hex("#0E1830");
+    private static readonly Color Ink = Hex("#1F3561");
+    private static readonly Color Sub = Hex("#5A6787");
+    private static readonly Color Pale = Hex("#E3EAFA");
+    private static readonly Color Cream = Hex("#F3EEDF");
+    private static readonly Color BtnBg = Hex("#1F3561");
+    private static readonly Color BtnFg = Hex("#FFFDF7");
+    private static readonly Color Warm = Hex("#F0A93B");
+
+    private const float Margin = 24f;
+
+    private struct ButtonDef
     {
-        Canvas canvas = Object.FindFirstObjectByType<Canvas>();
-        if (canvas == null)
+        public string label;
+        public UnityAction action;
+        public bool primary;
+    }
+
+    private static ButtonDef Primary(string label, UnityAction action) =>
+        new ButtonDef { label = label, action = action, primary = true };
+
+    private static ButtonDef Secondary(string label, UnityAction action) =>
+        new ButtonDef { label = label, action = action, primary = false };
+
+    [MenuItem("AnamorphAR/Build First Light UI")]
+    private static void Build()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        if (scene.name != SceneName)
         {
-            EditorUtility.DisplayDialog("AnamorphAR UI", "Add a Canvas to this scene first.", "OK");
+            EditorUtility.DisplayDialog("First Light UI",
+                $"Hãy mở scene {SceneName} trước rồi chạy lại menu này.\n(Không dựng trong scene khác để tránh đụng phần của nhóm.)",
+                "OK");
             return;
         }
 
-        if (canvas.transform.Find("AnamorphAR_UI_Flow") != null)
+        GameObject existing = FindRoot(scene);
+        if (existing != null)
         {
-            EditorUtility.DisplayDialog("AnamorphAR UI", "The UI flow demo is already in this scene.", "OK");
-            return;
+            if (!EditorUtility.DisplayDialog("First Light UI",
+                    $"Scene đã có {RootName}. Xoá và dựng lại? (Prefab cũng sẽ bị ghi đè.)",
+                    "Dựng lại", "Huỷ"))
+                return;
+            Undo.DestroyObjectImmediate(existing);
         }
 
-        var root = new GameObject("AnamorphAR_UI_Flow", typeof(RectTransform));
-        Undo.RegisterCreatedObjectUndo(root, "Build AnamorphAR UI Flow");
-        root.transform.SetParent(canvas.transform, false);
-        Stretch(root.GetComponent<RectTransform>());
-
+        GameObject root = CreateCanvasRoot();
+        Undo.RegisterCreatedObjectUndo(root, "Build First Light UI");
         var flow = root.AddComponent<AnamorphARUIFlow>();
-        var start = CreateScreen(root.transform, "Start Screen");
-        var instructions = CreateScreen(root.transform, "Instructions Screen");
-        var gameplay = CreateScreen(root.transform, "Gameplay HUD");
-        var success = CreateScreen(root.transform, "Success Screen");
+        Transform screensParent = CreateRect("Screens", root.transform).transform;
+        Stretch((RectTransform)screensParent);
 
-        AddText(start.transform, "Title", "AnamorphAR", 76, White, new Vector2(0, 165), new Vector2(1100, 120), TextAlignmentOptions.Center);
-        AddText(start.transform, "Subtitle", "Move around the model and adjust your distance to reveal the complete image.", 28, Muted, new Vector2(0, 55), new Vector2(1250, 90), TextAlignmentOptions.Center);
-        Button startButton = AddButton(start.transform, "Start Button", "START", new Vector2(0, -95), new Vector2(340, 86));
+        var entries = new List<AnamorphARUIFlow.ScreenEntry>();
+        void Add(UIScreen id, GameObject panel) =>
+            entries.Add(new AnamorphARUIFlow.ScreenEntry { id = id, panel = panel });
 
-        AddText(instructions.transform, "Heading", "HOW TO PLAY", 58, White, new Vector2(0, 235), new Vector2(1000, 90), TextAlignmentOptions.Center);
-        AddText(instructions.transform, "Instructions", "1. Find the location clue.\n2. Point your camera at the scene to reveal the puzzle.\n3. Move around, then try moving closer or farther away.\n4. Find the angle that brings the image together.\n\nSome fragments may only appear from certain viewpoints.", 30, Muted, new Vector2(0, 15), new Vector2(1320, 390), TextAlignmentOptions.Center);
-        Button continueButton = AddButton(instructions.transform, "Continue Button", "CONTINUE", new Vector2(0, -250), new Vector2(340, 82));
-        Button backButton = AddButton(instructions.transform, "Back Button", "BACK", new Vector2(0, -355), new Vector2(240, 64), false);
+        // 1. Splash — chạm bất cứ đâu để sang màn tiếp.
+        GameObject splash = BuildScreen(screensParent, UIScreen.Splash, SplashBg, Cream, Warm,
+            "First Light", "PERSPECTIVE PUZZLE\n\n(Red House animation: step 9)");
+        MakeTapAnywhere(splash, flow.ShowLanguage, "TAP TO START");
+        Add(UIScreen.Splash, splash);
 
-        AddText(gameplay.transform, "HUD Heading", "FIND THE RIGHT VIEW", 50, White, new Vector2(0, 265), new Vector2(1200, 80), TextAlignmentOptions.Center);
-        AddText(gameplay.transform, "HUD Help", "Move around the model.\nTry changing your distance and viewpoint.", 30, Muted, new Vector2(0, 175), new Vector2(1100, 130), TextAlignmentOptions.Center);
-        Button hintButton = AddButton(gameplay.transform, "Hint Button", "SHOW HINT", new Vector2(0, -300), new Vector2(300, 76), false);
-        AddText(gameplay.transform, "Hint Text", "Hint: Try taking one small step forward or backward.", 28, Teal, new Vector2(0, -215), new Vector2(1200, 80), TextAlignmentOptions.Center).gameObject.SetActive(false);
+        Add(UIScreen.Language, BuildScreen(screensParent, UIScreen.Language, Bg, Ink, Sub,
+            "Choose your language", "6 languages (step 4)",
+            Primary("Continue", flow.ShowPermission)));
 
-        AddText(success.transform, "Success Heading", "IMAGE FOUND!", 68, White, new Vector2(0, 95), new Vector2(1100, 110), TextAlignmentOptions.Center);
-        AddText(success.transform, "Success Message", "Great work! You found the correct viewpoint.", 32, Muted, new Vector2(0, -5), new Vector2(1200, 80), TextAlignmentOptions.Center);
-        Button playAgainButton = AddButton(success.transform, "Play Again Button", "PLAY AGAIN", new Vector2(0, -125), new Vector2(340, 82));
-        Button homeButton = AddButton(success.transform, "Home Button", "HOME", new Vector2(0, -230), new Vector2(240, 64), false);
+        Add(UIScreen.Permission, BuildScreen(screensParent, UIScreen.Permission, Bg, Ink, Sub,
+            "Two permissions before we start", "Location (30 m) + Camera (AR)",
+            Primary("Allow and continue", flow.ShowLogin)));
 
-        flow.startPanel = start;
-        flow.instructionsPanel = instructions;
-        flow.gameplayPanel = gameplay;
-        flow.successPanel = success;
-        flow.hintText = gameplay.transform.Find("Hint Text").gameObject;
+        Add(UIScreen.Login, BuildScreen(screensParent, UIScreen.Login, Bg, Ink, Sub,
+            "Sign in to First Light", "Mock: tapping the button signs you in",
+            Primary("Sign in with Google (mock)", flow.ShowStart)));
 
-        startButton.onClick.AddListener(flow.ShowInstructions);
-        continueButton.onClick.AddListener(flow.ShowGameplay);
-        backButton.onClick.AddListener(flow.ShowStart);
-        hintButton.onClick.AddListener(flow.ToggleHint);
-        playAgainButton.onClick.AddListener(flow.Restart);
-        homeButton.onClick.AddListener(flow.Restart);
+        Add(UIScreen.Start, BuildScreen(screensParent, UIScreen.Start, Bg, Ink, Sub,
+            "First Light", "Shift your view, and the pieces will speak.",
+            Primary("Start", flow.ShowMapCity)));
 
-        instructions.SetActive(false);
-        gameplay.SetActive(false);
-        success.SetActive(false);
-        start.SetActive(true);
+        Add(UIScreen.MapCity, BuildScreen(screensParent, UIScreen.MapCity, Bg, Ink, Sub,
+            "Taipei", "Located: you are near Taipei Tech",
+            Primary("Enter campus", flow.ShowMapCampus)));
 
-        EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
+        Add(UIScreen.MapCampus, BuildScreen(screensParent, UIScreen.MapCampus, Bg, Ink, Sub,
+            "Taipei Tech campus", "5 spots (real map: step 6)",
+            Primary("Start puzzle", flow.ShowPlay),
+            Secondary("Collection", flow.ShowCollection),
+            Secondary("Settings", flow.ShowSettings),
+            Secondary("Back to city", flow.ShowMapCity)));
+
+        GameObject play = BuildScreen(screensParent, UIScreen.Play, Bg, Ink, Sub,
+            "Find the right angle", "0%  (MockAlignmentSource: step 7)",
+            Primary("Simulate solved", flow.ShowSuccess),
+            Secondary("Hint", flow.ToggleHint),
+            Secondary("Pause: Back to map", flow.ShowMapCampus));
+        TextMeshProUGUI hint = AddText(play.transform.Find("SafeArea"), "Hint Text",
+            "Hint: Walk a few steps left", 18, Warm, FontStyles.Bold);
+        SetRect(hint.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f),
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-2 * Margin, 60));
+        hint.gameObject.SetActive(false);
+        Add(UIScreen.Play, play);
+
+        Add(UIScreen.Success, BuildScreen(screensParent, UIScreen.Success, Bg, Ink, Sub,
+            "Pieced together!", "Saved to collection",
+            Primary("Back to campus map", flow.ShowMapCampus),
+            Secondary("View collection", flow.ShowCollection)));
+
+        Add(UIScreen.Collection, BuildScreen(screensParent, UIScreen.Collection, Bg, Ink, Sub,
+            "Collection", "0 / 5",
+            Primary("Map", flow.ShowMapCampus)));
+
+        Add(UIScreen.Settings, BuildScreen(screensParent, UIScreen.Settings, Bg, Ink, Sub,
+            "Settings", "Signed in with Google",
+            Primary("Map", flow.ShowMapCampus),
+            Secondary("Sign out", flow.ShowLogin)));
+
+        flow.firstScreen = UIScreen.Splash;
+        flow.screens = entries;
+        flow.hintText = hint.gameObject;
+
+        // Trong Editor chỉ để Splash hiện, các màn khác tắt.
+        foreach (AnamorphARUIFlow.ScreenEntry e in entries)
+            e.panel.SetActive(e.id == UIScreen.Splash);
+
+        EnsureEventSystem();
+        SaveAsPrefab(root);
+
+        EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = root;
         EditorGUIUtility.PingObject(root);
-        EditorUtility.DisplayDialog("AnamorphAR UI", "The English UI flow demo is ready. Save the scene with Ctrl+S.", "OK");
+        EditorUtility.DisplayDialog("First Light UI",
+            $"Đã dựng xong 11 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.", "OK");
     }
 
-    private static GameObject CreateScreen(Transform parent, string name)
+    // ---------- Dựng từng phần ----------
+
+    private static GameObject CreateCanvasRoot()
     {
-        var screen = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        screen.transform.SetParent(parent, false);
-        Stretch(screen.GetComponent<RectTransform>());
-        var image = screen.GetComponent<Image>();
-        image.color = Navy;
-        image.raycastTarget = true;
-        return screen;
+        var root = new GameObject(RootName, typeof(RectTransform), typeof(Canvas),
+            typeof(CanvasScaler), typeof(GraphicRaycaster));
+
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 10; // nằm trên Canvas cũ nếu còn
+
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(390, 844);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        return root;
     }
 
-    private static TextMeshProUGUI AddText(Transform parent, string name, string value, float size, Color color, Vector2 position, Vector2 dimensions, TextAlignmentOptions alignment)
+    /// <summary>
+    /// Một màn = nền full màn hình (Image) + con "SafeArea" chứa tiêu đề, mô tả và các nút.
+    /// </summary>
+    private static GameObject BuildScreen(Transform parent, UIScreen id, Color bg, Color titleColor,
+        Color subColor, string title, string subtitle, params ButtonDef[] buttons)
+    {
+        // Lớp nền: kéo giãn toàn màn hình, KHÔNG nằm trong SafeArea.
+        var panel = new GameObject(id + " Screen", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        panel.transform.SetParent(parent, false);
+        Stretch(panel.GetComponent<RectTransform>());
+        var bgImage = panel.GetComponent<Image>();
+        bgImage.color = bg;
+        bgImage.raycastTarget = true; // chặn chạm xuyên xuống dưới
+
+        // Lớp nội dung: co theo tai thỏ.
+        GameObject safe = CreateRect("SafeArea", panel.transform);
+        Stretch((RectTransform)safe.transform);
+        safe.AddComponent<SafeArea>();
+
+        TextMeshProUGUI titleText = AddText(safe.transform, "Title", title, 30, titleColor, FontStyles.Bold);
+        SetRect(titleText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -72), new Vector2(-2 * Margin, 80));
+
+        TextMeshProUGUI subText = AddText(safe.transform, "Subtitle", subtitle, 16, subColor, FontStyles.Normal);
+        SetRect(subText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -160), new Vector2(-2 * Margin, 120));
+
+        if (buttons.Length > 0)
+        {
+            GameObject group = CreateRect("Buttons", safe.transform);
+            SetRect((RectTransform)group.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+                new Vector2(0, 32), new Vector2(-2 * Margin, 0));
+
+            var layout = group.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 12;
+            layout.childAlignment = TextAnchor.LowerCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            var fitter = group.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            foreach (ButtonDef def in buttons)
+                AddButton(group.transform, def);
+        }
+
+        return panel;
+    }
+
+    /// <summary>Cho cả màn thành một nút lớn (dùng cho Splash).</summary>
+    private static void MakeTapAnywhere(GameObject panel, UnityAction action, string label)
+    {
+        var button = panel.AddComponent<Button>();
+        button.targetGraphic = panel.GetComponent<Image>();
+        button.transition = Selectable.Transition.None;
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+
+        TextMeshProUGUI tap = AddText(panel.transform.Find("SafeArea"), "Tap Hint", label, 16, Warm, FontStyles.Bold);
+        SetRect(tap.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 80), new Vector2(-2 * Margin, 40));
+    }
+
+    private static void AddButton(Transform parent, ButtonDef def)
+    {
+        var go = new GameObject(def.label + " Button", typeof(RectTransform), typeof(CanvasRenderer),
+            typeof(Image), typeof(Button), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+
+        var layout = go.GetComponent<LayoutElement>();
+        layout.preferredHeight = def.primary ? 56 : 48; // vùng chạm ≥ 44 px
+
+        var image = go.GetComponent<Image>();
+        image.color = def.primary ? BtnBg : Pale;
+
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = image;
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f);
+        colors.pressedColor = new Color(0.78f, 0.78f, 0.78f);
+        colors.selectedColor = Color.white;
+        button.colors = colors;
+
+        // Lưu listener vào scene/prefab (AddListener thường sẽ mất khi lưu).
+        UnityEventTools.AddPersistentListener(button.onClick, def.action);
+
+        TextMeshProUGUI label = AddText(go.transform, "Label", def.label, def.primary ? 20 : 17,
+            def.primary ? BtnFg : Ink, FontStyles.Bold);
+        Stretch(label.rectTransform);
+    }
+
+    private static TextMeshProUGUI AddText(Transform parent, string name, string value, float size,
+        Color color, FontStyles style)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
-        var rect = go.GetComponent<RectTransform>();
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = dimensions;
         var text = go.GetComponent<TextMeshProUGUI>();
+        TMP_FontAsset font = TMP_Settings.defaultFontAsset != null
+            ? TMP_Settings.defaultFontAsset
+            : Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        if (font != null) text.font = font;
         text.text = value;
         text.fontSize = size;
+        text.fontStyle = style;
         text.color = color;
-        text.alignment = alignment;
+        text.alignment = TextAlignmentOptions.Center;
         text.raycastTarget = false;
-        TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-        if (font != null) text.font = font;
         return text;
     }
 
-    private static Button AddButton(Transform parent, string name, string label, Vector2 position, Vector2 dimensions, bool primary = true)
+    // ---------- Tiện ích ----------
+
+    private static GameObject FindRoot(Scene scene)
     {
-        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        foreach (GameObject go in scene.GetRootGameObjects())
+            if (go.name == RootName)
+                return go;
+        return null;
+    }
+
+    private static void EnsureEventSystem()
+    {
+        // Chỉ cần biết "có hay không" nên dùng FindAnyObjectByType (nhanh, không bị đánh dấu lỗi thời).
+        if (Object.FindAnyObjectByType<EventSystem>() != null)
+            return;
+        var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        Undo.RegisterCreatedObjectUndo(es, "Create EventSystem");
+    }
+
+    private static void SaveAsPrefab(GameObject root)
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+        if (!AssetDatabase.IsValidFolder(PrefabFolder))
+            AssetDatabase.CreateFolder("Assets/Prefabs", "UI");
+        PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.UserAction);
+    }
+
+    private static GameObject CreateRect(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
-        var rect = go.GetComponent<RectTransform>();
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = dimensions;
-        var image = go.GetComponent<Image>();
-        image.color = primary ? Teal : new Color32(34, 53, 82, 255);
-        var button = go.GetComponent<Button>();
-        button.targetGraphic = image;
-        var colors = button.colors;
-        colors.normalColor = image.color;
-        colors.highlightedColor = new Color32(92, 220, 202, 255);
-        colors.pressedColor = new Color32(35, 150, 145, 255);
-        colors.selectedColor = colors.normalColor;
-        button.colors = colors;
-        AddText(go.transform, "Label", label, 28, primary ? ButtonText : White, Vector2.zero, dimensions, TextAlignmentOptions.Center);
-        return button;
+        return go;
     }
 
     private static void Stretch(RectTransform rect)
     {
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
         rect.localScale = Vector3.one;
+    }
+
+    private static void SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
+        Vector2 position, Vector2 size)
+    {
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+    }
+
+    private static Color Hex(string hex)
+    {
+        ColorUtility.TryParseHtmlString(hex, out Color c);
+        return c;
     }
 }
 #endif
