@@ -46,7 +46,7 @@ public static class AnamorphARUIFlowBuilder
     private static LocalizationTable _table;     // để điền sẵn chữ tiếng Anh
     private static TMP_FontAsset _bodyFont;
     private static TMP_FontAsset _pixelFont;
-    private static TMP_FontAsset _boldFont;      // WenKai Bold cho tiêu đề lớn (prototype: font-weight 700)
+    private static TMP_FontAsset _boldFont;      // Noto Sans TC Bold cho tiêu đề lớn (prototype: font-weight 700)
     private static Sprite _rounded, _circle, _glow, _orbGlow, _iconLocation, _iconCamera, _spinner;
     private static Sprite _ring, _ringDashed, _iconCheck, _iconLock, _iconLocate, _iconMap, _iconGrid, _iconBack,
         _mapRiver, _mapArc, _roundedDashed, _edgeGlow;
@@ -307,7 +307,7 @@ public static class AnamorphARUIFlowBuilder
         _bodyFont = FirstLightFontTools.BodyFont;
         if (_bodyFont == null)
         {
-            Debug.LogWarning("[Builder] Chưa có Font Asset LXGW WenKai TC — tạm dùng font mặc định.");
+            Debug.LogWarning("[Builder] Chưa có Font Asset Noto Sans TC — tạm dùng font mặc định.");
             _bodyFont = fallback;
         }
 
@@ -321,7 +321,7 @@ public static class AnamorphARUIFlowBuilder
         _boldFont = FirstLightFontTools.BodyBoldFont;
         if (_boldFont == null)
         {
-            Debug.LogWarning("[Builder] Chưa có Font Asset LXGW WenKai TC Bold — tiêu đề tạm dùng font chữ thường.");
+            Debug.LogWarning("[Builder] Chưa có Font Asset Noto Sans TC Bold — tiêu đề tạm dùng font chữ thường.");
             _boldFont = _bodyFont;
         }
 
@@ -795,7 +795,7 @@ public static class AnamorphARUIFlowBuilder
         if (pillSize.y <= 0f)
             pillSize = new Vector2(210, 24); // dự phòng nếu chưa có font
 
-        // "First Light": WenKai Bold 56, cách nhãn 14 px. Chiều cao khung = chiều cao dòng chữ đo thật,
+        // "First Light": Noto Sans TC Bold 56, cách nhãn 14 px. Chiều cao khung = chiều cao dòng chữ đo thật,
         // để khoảng cách tới tagline tính từ đáy dòng chữ (giống CSS), không phải từ một khung đoán.
         const float titleToTagline = 8f;
         float titleTop = pillTop + pillSize.y + pillToTitle;
@@ -2660,7 +2660,7 @@ public static class AnamorphARUIFlowBuilder
 
         TextMeshProUGUI label = AddText(content, "Label", def.text, def.primary ? 20 : 17, FontStyles.Bold);
         if (def.primary)
-            UseBoldFont(label); // nút chính: WenKai Bold thật (prototype font-weight 700)
+            UseBoldFont(label); // nút chính: Noto Sans TC Bold thật (prototype font-weight 700)
         Themed(label, def.primary ? ThemeToken.BtnFg : ThemeToken.Ink);
         Stretch(label.rectTransform);
         label.rectTransform.offsetMin = new Vector2(12, 0);
@@ -2758,7 +2758,7 @@ public static class AnamorphARUIFlowBuilder
         return text;
     }
 
-    /// <summary>Tiêu đề lớn: dùng thẳng file font WenKai Bold (đậm thật, không phải tô đậm giả).</summary>
+    /// <summary>Tiêu đề lớn: dùng thẳng file font Noto Sans TC Bold (đậm thật, không phải tô đậm giả).</summary>
     private static TextMeshProUGUI UseBoldFont(TextMeshProUGUI text)
     {
         if (_boldFont != null)
