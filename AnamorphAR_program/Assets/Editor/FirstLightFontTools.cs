@@ -16,7 +16,8 @@ using UnityEngine;
 /// </summary>
 public static class FirstLightFontTools
 {
-    public const string WenKaiFolder = "Assets/Fonts/LXGWWenKaiTC";
+    public const string NotoTCFolder = "Assets/Fonts/NotoSansTC";
+    private const string WenKaiFolder = "Assets/Fonts/LXGWWenKaiTC";
     public const string PixelifyFolder = "Assets/Fonts/PixelifySans";
     public const string NotoKRFolder = "Assets/Fonts/NotoSansKR";
 
@@ -29,8 +30,8 @@ public static class FirstLightFontTools
 
     // ---------- Tìm font ----------
 
-    public static TMP_FontAsset BodyFont => FindFont(WenKaiFolder, "Regular");
-    public static TMP_FontAsset BodyBoldFont => FindFont(WenKaiFolder, "Bold");
+    public static TMP_FontAsset BodyFont => FindFont(NotoTCFolder, "Regular");
+    public static TMP_FontAsset BodyBoldFont => FindFont(NotoTCFolder, "Bold");
     public static TMP_FontAsset PixelFont => FindFont(PixelifyFolder, "Regular");
     public static TMP_FontAsset KoreanFont => FindFont(NotoKRFolder, "Regular");
 
@@ -79,15 +80,15 @@ public static class FirstLightFontTools
         TMP_FontAsset body = BodyFont, bold = BodyBoldFont, pixel = PixelFont, korean = KoreanFont;
 
         var missing = new List<string>();
-        if (body == null) missing.Add($"{WenKaiFolder}/LXGWWenKaiTC-Regular SDF");
-        if (bold == null) missing.Add($"{WenKaiFolder}/LXGWWenKaiTC-Bold SDF");
+        if (body == null) missing.Add($"{NotoTCFolder}/NotoSansTC-Regular SDF");
+        if (bold == null) missing.Add($"{NotoTCFolder}/NotoSansTC-Bold SDF");
         if (pixel == null) missing.Add($"{PixelifyFolder}/PixelifySans-Regular SDF");
         if (korean == null) missing.Add($"{NotoKRFolder}/NotoSansKR-Regular SDF");
         if (missing.Count > 0)
         {
             EditorUtility.DisplayDialog("Setup Fonts",
                 "Chưa tìm thấy Font Asset:\n\n" + string.Join("\n", missing) +
-                "\n\nChuột phải file .ttf → Create → TextMeshPro → Font Asset → SDF.", "OK");
+                "\n\nChuột phải file font → Create → TextMeshPro → Font Asset → SDF.", "OK");
             return;
         }
 
@@ -98,11 +99,13 @@ public static class FirstLightFontTools
                 Debug.LogWarning($"[Fonts] {font.name} không phải Dynamic — chữ ngoài bộ ký tự sẽ không hiện.", font);
         }
 
-        body.fallbackFontAssetTable = new List<TMP_FontAsset> { korean };
-        bold.fallbackFontAssetTable = new List<TMP_FontAsset> { korean };
+        body.fallbackFontAssetTable = new[] { korean, FindFont(WenKaiFolder, "Regular") }
+            .Where(font => font != null).ToList();
+        bold.fallbackFontAssetTable = new[] { korean, FindFont(WenKaiFolder, "Bold") }
+            .Where(font => font != null).ToList();
         pixel.fallbackFontAssetTable = new List<TMP_FontAsset> { body };
 
-        // Chữ đậm (Bold) dùng file WenKai Bold thật thay vì tô đậm giả.
+        // Chữ đậm (Bold) dùng file Noto Sans TC Bold thật thay vì tô đậm giả.
         body.fontWeightTable[7].regularTypeface = bold;
 
         foreach (TMP_FontAsset font in new[] { body, bold, pixel, korean })
@@ -110,7 +113,7 @@ public static class FirstLightFontTools
         AssetDatabase.SaveAssets();
 
         EditorUtility.DisplayDialog("Setup Fonts",
-            "Đã cài xong:\n• WenKai → dự phòng Noto Sans KR\n• Pixelify → dự phòng WenKai\n• Chữ đậm dùng WenKai Bold\n\nTiếp theo: AnamorphAR → Check Font Coverage.",
+            "Đã cài xong:\n• Noto Sans TC → dự phòng Noto Sans KR và LXGW WenKai TC\n• Pixelify → dự phòng Noto Sans TC\n• Chữ đậm dùng Noto Sans TC Bold\n\nTiếp theo: AnamorphAR → Check Font Coverage.",
             "OK");
     }
 
@@ -122,7 +125,7 @@ public static class FirstLightFontTools
         TMP_FontAsset body = BodyFont, pixel = PixelFont;
         if (body == null)
         {
-            EditorUtility.DisplayDialog("Font Coverage", "Chưa có Font Asset WenKai. Chạy Setup Fonts trước.", "OK");
+            EditorUtility.DisplayDialog("Font Coverage", "Chưa có Font Asset Noto Sans TC. Chạy Setup Fonts trước.", "OK");
             return;
         }
 
