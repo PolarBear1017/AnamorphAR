@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc05e9794f5cd5f498cdfa2e724a858a, type: 3}
+  m_Name: Theme_Light
+  m_EditorClassIdentifier: Assembly-CSharp::ThemePalette
+  bg: {r: 0.96862745, g: 0.9529412, b: 0.9098039, a: 1}
+  card: {r: 1, g: 0.99215686, b: 0.96862745, a: 1}
+  ink: {r: 0.12156863, g: 0.20784314, b: 0.38039216, a: 1}
+  sub: {r: 0.3529412, g: 0.40392157, b: 0.5294118, a: 1}
+  pale: {r: 0.8901961, g: 0.91764706, b: 0.98039216, a: 1}
+  line: {r: 0.8901961, g: 0.91764706, b: 0.98039216, a: 1}
+  deco: {r: 0.56078434, g: 0.65882355, b: 0.9019608, a: 1}
+  accent: {r: 0.24705882, g: 0.3882353, b: 0.72156864, a: 1}
+  btnBg: {r: 0.12156863, g: 0.20784314, b: 0.38039216, a: 1}
+  btnFg: {r: 1, g: 0.99215686, b: 0.96862745, a: 1}
+  btnShadow: {r: 0.05882353, g: 0.12156863, b: 0.23921569, a: 1}
+  warm: {r: 0.9411765, g: 0.6627451, b: 0.23137255, a: 1}
+  mapLand: {r: 0.9372549, g: 0.9137255, b: 0.84705883, a: 1}
+  mapBlock: {r: 0.9019608, g: 0.8745098, b: 0.79607844, a: 1}
+  mapRoad: {r: 1, g: 0.99215686, b: 0.96862745, a: 1}
+  mapWater: {r: 0.8352941, g: 0.88235295, b: 0.96862745, a: 1}
+  mapLawn: {r: 0.8901961, g: 0.91764706, b: 0.98039216, a: 1}
+  orb: {r: 1, g: 0.9607843, b: 0.8627451, a: 1}
+  orbGlow: {r: 0.9411765, g: 0.7019608, b: 0.2901961, a: 0.54901963}
+  shadow: {r: 0.12156863, g: 0.20784314, b: 0.38039216, a: 1}
+  danger: {r: 0.7607843, g: 0.27450982, b: 0.18039216, a: 1}
+  scrim: {r: 0.12156863, g: 0.20784314, b: 0.38039216, a: 0.34901962}
+  onWarm: {r: 0.12156863, g: 0.20784314, b: 0.38039216, a: 1}
+  version: 4

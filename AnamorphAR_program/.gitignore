@@ -110,3 +110,8 @@ InitTestScene*.unity*
 
 # Local editor settings
 /.vscode/
+
+# First Light (phần A): token Mapbox riêng của từng người — KHÔNG đưa lên Git.
+# File mẫu mapbox_token.example.txt vẫn được commit.
+/[Aa]ssets/[Rr]esources/[Ss]ecrets/mapbox_token.txt
+/[Aa]ssets/[Rr]esources/[Ss]ecrets/mapbox_token.txt.meta
