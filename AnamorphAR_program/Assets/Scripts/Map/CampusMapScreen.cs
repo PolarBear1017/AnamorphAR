@@ -11,7 +11,7 @@ public sealed class CampusMapScreen : MonoBehaviour
     public AnamorphARUIFlow flow;
     public CampusSpots spots;
 
-    [Tooltip("Nguồn vị trí (bây giờ MockLocationSource; bước 10 thay bằng GPS thật).")]
+    [Tooltip("Nguồn vị trí (LocationRouter trên root: GPS thật trên điện thoại, giả lập trong Editor).")]
     public MonoBehaviour locationSource;
 
     [Header("Bản đồ")]
@@ -33,6 +33,7 @@ public sealed class CampusMapScreen : MonoBehaviour
     private int _openIndex = -1;
 
     private ILocationSource Location => locationSource as ILocationSource;
+    private IGeoLocationSource Geo => locationSource as IGeoLocationSource;
 
     private void OnEnable()
     {
@@ -63,7 +64,7 @@ public sealed class CampusMapScreen : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             states[i] = SpotProgress.GetState(spots, i, Location);
-            pins[i].PlaceAt(spots[i].mapPosition);
+            pins[i].PlaceAt(spots.PinPosition(spots[i])); // theo lat/lon qua khung 4 góc (hoặc mapPosition)
             pins[i].SetState(states[i], spots[i]);
         }
 
@@ -76,10 +77,16 @@ public sealed class CampusMapScreen : MonoBehaviour
         if (progressFill != null)
             progressFill.anchorMax = new Vector2(spots.Count > 0 ? (float)solved / spots.Count : 0f, 1f);
 
-        if (playerDot != null && Location != null)
+        if (playerDot != null)
         {
-            playerDot.anchorMin = playerDot.anchorMax = Location.PlayerMapPosition;
-            playerDot.anchoredPosition = Vector2.zero;
+            bool hasFix = Location != null && Location.HasFix;
+            playerDot.gameObject.SetActive(hasFix); // chưa có vị trí → ẩn chấm
+            if (hasFix)
+            {
+                Vector2 p = Location.PlayerMapPosition;
+                playerDot.anchorMin = playerDot.anchorMax = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
+                playerDot.anchoredPosition = Vector2.zero;
+            }
         }
 
         DrawPath(states);
@@ -93,8 +100,10 @@ public sealed class CampusMapScreen : MonoBehaviour
         _openIndex = index;
         SpotData spot = spots[index];
         SpotState state = SpotProgress.GetState(spots, index, Location);
-        float distance = Location != null ? Location.DistanceTo(spot) : 0f;
-        sheet.Show(spot, state, distance, locationSource is MockLocationSource);
+        // Chưa có vị trí → -1: sheet ẩn khoảng cách.
+        float distance = Location != null && Location.HasFix ? Location.DistanceTo(spot) : -1f;
+        bool canSimulate = Geo != null && Geo.CanSimulateArrive; // chỉ Editor + Development Build
+        sheet.Show(spot, state, distance, canSimulate);
     }
 
     /// <summary>Gắn vào nút chính trong bottom sheet.</summary>
@@ -114,8 +123,8 @@ public sealed class CampusMapScreen : MonoBehaviour
                 if (flow != null) flow.StartPuzzle(spot.id);
                 break;
             case SpotState.Clue:
-                if (locationSource is MockLocationSource mock)
-                    mock.SimulateArrive(spot.id); // → OnLocationChanged → sheet cập nhật thành "Bạn ở đây"
+                if (Geo != null && Geo.CanSimulateArrive)
+                    Geo.SimulateArrive(spot); // → OnLocationChanged → sheet cập nhật thành "Bạn ở đây"
                 else
                     CloseSheet();
                 break;
@@ -137,8 +146,6 @@ public sealed class CampusMapScreen : MonoBehaviour
     private void ResetProgress()
     {
         SpotProgress.ResetAll();
-        if (locationSource is MockLocationSource mock)
-            mock.ResetLocation();
     }
 
     private void OnLocationChanged()
@@ -163,9 +170,17 @@ public sealed class CampusMapScreen : MonoBehaviour
         if (target < 0)
             return;
 
-        Vector2 from = target > 0 ? spots[target - 1].mapPosition
-            : Location != null ? Location.PlayerMapPosition : spots[target].mapPosition;
-        Vector2 to = spots[target].mapPosition;
+        Vector2 to = spots.PinPosition(spots[target]);
+        Vector2 from;
+        if (target > 0)
+            from = spots.PinPosition(spots[target - 1]);
+        else if (Location != null && Location.HasFix)
+        {
+            Vector2 p = Location.PlayerMapPosition;
+            from = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
+        }
+        else
+            return; // chưa giải điểm nào và chưa có vị trí → chưa vẽ đường
 
         Rect area = mapArea.rect;
         Vector2 a = new Vector2(from.x * area.width, from.y * area.height);

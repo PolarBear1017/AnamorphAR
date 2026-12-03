@@ -17,49 +17,75 @@ MonoBehaviour:
     nameKey: scene1
     clueKey: clueText
     mapPosition: {x: 0.17, y: 0.72}
-    latitude: 0
-    longitude: 0
+    latitude: 25.04402
+    longitude: 121.53377
     radius: 30
-    mockDistance: 140
     photo: {fileID: 0}
     debugState: 0
   - id: 2
     nameKey: scene2
     clueKey: clueText
     mapPosition: {x: 0.51, y: 0.5}
-    latitude: 0
-    longitude: 0
+    latitude: 25.04325
+    longitude: 121.5353
     radius: 30
-    mockDistance: 210
     photo: {fileID: 0}
     debugState: 0
   - id: 3
     nameKey: scene3
     clueKey: clueText
     mapPosition: {x: 0.83, y: 0.76}
-    latitude: 0
-    longitude: 0
+    latitude: 25.04416
+    longitude: 121.53674
     radius: 30
-    mockDistance: 260
     photo: {fileID: 0}
     debugState: 0
   - id: 4
     nameKey: scene4
     clueKey: clueText
     mapPosition: {x: 0.24, y: 0.28}
-    latitude: 0
-    longitude: 0
+    latitude: 25.04248
+    longitude: 121.53408
     radius: 30
-    mockDistance: 320
     photo: {fileID: 0}
     debugState: 0
   - id: 5
     nameKey: scene5
     clueKey: clueText
     mapPosition: {x: 0.8, y: 0.24}
-    latitude: 0
-    longitude: 0
+    latitude: 25.04234
+    longitude: 121.5366
     radius: 30
-    mockDistance: 380
     photo: {fileID: 0}
     debugState: 0
+  campusMapCorners:
+    topLeft:
+      latitude: 25.045
+      longitude: 121.533
+    topRight:
+      latitude: 25.045
+      longitude: 121.5375
+    bottomLeft:
+      latitude: 25.0415
+      longitude: 121.533
+    bottomRight:
+      latitude: 25.0415
+      longitude: 121.5375
+  placePinsFromCoordinates: 1
+  ntut:
+    latitude: 25.0423
+    longitude: 121.5352
+  cityMapCorners:
+    topLeft:
+      latitude: 25.0611
+      longitude: 121.5232
+    topRight:
+      latitude: 25.0611
+      longitude: 121.5472
+    bottomLeft:
+      latitude: 25.0211
+      longitude: 121.5232
+    bottomRight:
+      latitude: 25.0211
+      longitude: 121.5472
+  arrivalExitMargin: 10

@@ -95,7 +95,8 @@ public sealed class SpotSheet : MonoBehaviour
         if (photoPlaceholder != null)
             photoPlaceholder.SetActive(!hasPhoto);
 
-        string distance = Mathf.RoundToInt(distanceMeters) + " m";
+        // distanceMeters < 0: chưa có vị trí → không hiện khoảng cách.
+        string distance = distanceMeters >= 0f ? Mathf.RoundToInt(distanceMeters) + " m" : null;
         string spotName = LocalizationManager.Get(spot.nameKey);
 
         switch (state)
@@ -122,7 +123,7 @@ public sealed class SpotSheet : MonoBehaviour
 
             case SpotState.Clue:
                 SetTag("clueTag", ThemeToken.Warm, ThemeToken.OnWarm);
-                SetDistance(LocalizationTable.ApplyArgs(LocalizationManager.Get("distTpl"), new[] { distance }));
+                SetDistance(distance == null ? null : LocalizationTable.ApplyArgs(LocalizationManager.Get("distTpl"), new[] { distance }));
                 title.SetArgs();
                 title.SetKey("mystery");
                 description.SetArgs();

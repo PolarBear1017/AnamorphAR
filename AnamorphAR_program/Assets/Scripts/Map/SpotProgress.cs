@@ -14,6 +14,9 @@ public static class SpotProgress
     /// <summary>Phát ra khi danh sách điểm đã giải thay đổi.</summary>
     public static event Action OnChanged;
 
+    // Điểm người chơi đang "ở trong" (để có độ trễ vào/ra, tránh nhấp nháy ở ranh giới bán kính).
+    private static readonly HashSet<int> Inside = new HashSet<int>();
+
     public static bool IsSolved(int id) => Load().Contains(id);
 
     public static int SolvedCount => Load().Count;
@@ -36,8 +39,10 @@ public static class SpotProgress
 
     /// <summary>
     /// Trạng thái điểm thứ <paramref name="index"/>:
-    /// đã giải → Solved; điểm trước đã giải (hoặc là điểm đầu) + trong bán kính → Here;
+    /// đã giải → Solved; điểm trước đã giải (hoặc là điểm đầu) + đã đến nơi → Here;
     /// điểm trước đã giải, chưa đến → Clue; còn lại → Locked. debugState ≠ Auto thì dùng luôn.
+    /// "Đến nơi" có trễ: vào khi ≤ radius (30 m), chỉ ra khi > radius + arrivalExitMargin (40 m).
+    /// location = null (vd Bộ sưu tập chỉ cần biết đã giải / khoá) → không đụng tới trạng thái vào/ra.
     /// </summary>
     public static SpotState GetState(CampusSpots spots, int index, ILocationSource location)
     {
@@ -57,8 +62,24 @@ public static class SpotProgress
         if (!previousSolved)
             return SpotState.Locked;
 
-        bool arrived = location != null && location.HasFix && location.DistanceTo(spot) <= spot.radius;
-        return arrived ? SpotState.Here : SpotState.Clue;
+        return IsInside(spots, spot, location) ? SpotState.Here : SpotState.Clue;
+    }
+
+    private static bool IsInside(CampusSpots spots, SpotData spot, ILocationSource location)
+    {
+        if (location == null)
+            return Inside.Contains(spot.id);
+
+        bool inside = false;
+        if (location.HasFix)
+        {
+            float limit = Inside.Contains(spot.id) ? spot.radius + spots.arrivalExitMargin : spot.radius;
+            inside = location.DistanceTo(spot) <= limit;
+        }
+
+        if (inside) Inside.Add(spot.id);
+        else Inside.Remove(spot.id);
+        return inside;
     }
 
     private static HashSet<int> Load()

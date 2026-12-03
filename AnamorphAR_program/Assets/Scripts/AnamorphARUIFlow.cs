@@ -133,11 +133,19 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
         SetScreen(UIScreen.Login, remember: false);
     }
 
-    /// <summary>Chỉ cho bản thử: quên ngôn ngữ, quyền, đăng nhập và quay về Splash như mới cài app.</summary>
+    /// <summary>
+    /// Chỉ cho bản thử: như mới cài app — quên ngôn ngữ, quyền, đăng nhập, cờ hướng dẫn lần đầu,
+    /// điểm phong cảnh đã giải và tên tranh đã đặt, rồi quay về Splash.
+    /// Giữ lại theme và cài đặt âm thanh / độ nhạy.
+    /// </summary>
     public void SimulateFirstLaunch()
     {
         LocalizationManager.ResetFirstLaunch();
-        PlayerProgress.ResetAll();
+        PlayerProgress.ResetAll();   // quyền, đăng nhập, tutorialSeen
+        SpotProgress.ResetAll();     // điểm đã giải
+        ArtNames.ResetAll();         // tên tranh đã đặt
+        CurrentSpotId = 1;
+        _lastMap = UIScreen.MapCity;
         _history.Clear();
         SetScreen(UIScreen.Splash, remember: false);
     }

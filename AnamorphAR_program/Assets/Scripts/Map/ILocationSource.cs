@@ -2,8 +2,8 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Nguồn vị trí của người chơi. Bây giờ dùng MockLocationSource (giả lập);
-/// bước 10 sẽ thay bằng GPS thật (Input.location) + map SDK mà không phải sửa các màn bản đồ.
+/// Nguồn vị trí của người chơi. Cài đặt: GpsLocationSource (GPS thật), EditorLocationSource (giả lập),
+/// LocationRouter (chọn nguồn). Phần mở rộng cho GPS: IGeoLocationSource (trạng thái, mở cài đặt…).
 /// </summary>
 public interface ILocationSource
 {

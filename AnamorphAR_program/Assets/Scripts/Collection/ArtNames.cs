@@ -28,6 +28,15 @@ public static class ArtNames
     public static string DefaultName(SpotData spot) =>
         LocalizationManager.Format("nameTpl", LocalizationManager.Get(spot.nameKey));
 
+    /// <summary>Xoá mọi tên người chơi đã đặt (dùng cho "Giả lập mở app lần đầu").</summary>
+    public static void ResetAll(int maxSpotId = 99)
+    {
+        for (int id = 1; id <= maxSpotId; id++)
+            PlayerPrefs.DeleteKey(Prefix + id);
+        PlayerPrefs.Save();
+        OnChanged?.Invoke();
+    }
+
     /// <summary>Lưu tên. Rỗng hoặc trùng tên mặc định → xoá (để tên mặc định đổi theo ngôn ngữ).</summary>
     public static void Set(SpotData spot, string name)
     {

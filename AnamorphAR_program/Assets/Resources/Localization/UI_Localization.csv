@@ -91,3 +91,7 @@ hintBack,"往後退一點","Step back a little","Lùi lại một chút","少し
 hintTilt,"把手機稍微往上傾斜","Tilt your phone up slightly","Nghiêng điện thoại lên một chút","スマホを少し上に傾ける","휴대폰을 위로 살짝 기울이기","把手机稍微往上倾斜"
 loginError,"登入失敗，請再試一次。","Sign-in failed. Please try again.","Đăng nhập không thành công. Hãy thử lại.","ログインに失敗しました。もう一度お試しください。","로그인에 실패했어요. 다시 시도해 주세요.","登录失败，请再试一次。"
 retry,"再試一次","Try again","Thử lại","再試行","다시 시도","再试一次"
+locSearching,"正在定位…","Finding your location…","Đang tìm vị trí…","現在地を取得中…","위치를 찾는 중…","正在定位…"
+locOff,"尚未開啟定位","Location is off","Chưa bật định vị","位置情報がオフです","위치 서비스가 꺼져 있어요","尚未开启定位"
+locDenied,"尚未允許位置權限","Location permission not allowed","Chưa cho phép quyền vị trí","位置情報が許可されていません","위치 권한이 허용되지 않았어요","尚未允许位置权限"
+openSettings,"開啟設定","Open settings","Mở cài đặt","設定を開く","설정 열기","打开设置"

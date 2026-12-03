@@ -232,10 +232,17 @@ public static class AnamorphARUIFlowBuilder
 
         var flow = root.AddComponent<AnamorphARUIFlow>();
 
-        // Dữ liệu 5 điểm + vị trí giả lập (bước 10 thay bằng GPS thật).
+        // Dữ liệu 5 điểm + nguồn vị trí (bước 10.1): một LocationRouter chọn
+        // GPS thật (điện thoại) hoặc giả lập (Editor). Các màn chỉ nối vào router.
         CampusSpots spots = LoadOrCreateSpots();
-        var location = root.AddComponent<MockLocationSource>();
-        location.spots = spots;
+        var location = root.AddComponent<LocationRouter>();
+        var gpsSource = root.AddComponent<GpsLocationSource>();
+        gpsSource.spots = spots;
+        var editorSource = root.AddComponent<EditorLocationSource>();
+        editorSource.spots = spots;
+        location.mode = LocationRouter.Mode.Auto;
+        location.gps = gpsSource;
+        location.editorSource = editorSource;
 
         Transform screensParent = CreateRect("Screens", root.transform).transform;
         Stretch((RectTransform)screensParent);
@@ -250,7 +257,7 @@ public static class AnamorphARUIFlowBuilder
         Add(UIScreen.Login, BuildLoginScreen(screensParent, flow));
         Add(UIScreen.Start, BuildStartScreen(screensParent, flow));
 
-        Add(UIScreen.MapCity, BuildCityMapScreen(screensParent, flow));
+        Add(UIScreen.MapCity, BuildCityMapScreen(screensParent, flow, spots, location));
         Add(UIScreen.MapCampus, BuildCampusMapScreen(screensParent, flow, spots, location));
 
         Add(UIScreen.Play, BuildPlayScreen(screensParent, flow, spots));
@@ -345,7 +352,15 @@ public static class AnamorphARUIFlowBuilder
     {
         var spots = AssetDatabase.LoadAssetAtPath<CampusSpots>(SpotsPath);
         if (spots != null)
+        {
+            // Bước 10.1: điền toạ độ TẠM vào các ô còn trống; không ghi đè số nhóm đã nhập.
+            if (spots.FillMissingCoordinates())
+            {
+                EditorUtility.SetDirty(spots);
+                AssetDatabase.SaveAssets();
+            }
             return spots;
+        }
 
         if (!AssetDatabase.IsValidFolder(SpotsFolder))
             AssetDatabase.CreateFolder("Assets", "Data");
@@ -1872,11 +1887,14 @@ public static class AnamorphARUIFlowBuilder
 
     // ---------- 6. Bản đồ thành phố (ảnh prototype 7) ----------
 
-    private static GameObject BuildCityMapScreen(Transform parent, AnamorphARUIFlow flow)
+    private static GameObject BuildCityMapScreen(Transform parent, AnamorphARUIFlow flow, CampusSpots spots,
+        LocationRouter location)
     {
         (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.MapCity + " Screen");
         Themed(panel.GetComponent<Image>(), ThemeToken.MapLand);
         var screen = panel.AddComponent<CityMapScreen>();
+        screen.spots = spots;
+        screen.locationSource = location;
 
         // Bản đồ phẳng phủ kín màn hình (nằm dưới SafeArea). Toạ độ 0–1, y tính từ dưới lên.
         var map = (RectTransform)CreateRect("Map", panel.transform).transform;
@@ -1919,8 +1937,10 @@ public static class AnamorphARUIFlowBuilder
             padding: new Vector2(12, 4), radius: 8,
             anchor: new Vector2(0.5f, 1f), pivot: new Vector2(0.5f, 0f), position: new Vector2(0, 4));
 
+        // Chấm người chơi: vị trí theo GPS (CityMapScreen), ẩn khi chưa có vị trí.
         RectTransform player = BuildPlayerDot(map);
         player.anchorMin = player.anchorMax = new Vector2(0.58f, 0.46f);
+        screen.playerDot = player;
 
         // Thanh "Đã định vị" phía trên.
         (Image barBorder, Image barFill) = Outlined(safe, "Located Bar", ThemeToken.Ink, ThemeToken.MapLand, 16, 1.5f);
@@ -1942,6 +1962,31 @@ public static class AnamorphARUIFlowBuilder
         SetRect(city.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f),
             new Vector2(-14, 0), new Vector2(58, -8));
         EnableAutoSize(city, 10, 13);
+
+        // Nút "Mở cài đặt" (chỉ hiện khi định vị tắt / chưa cho phép), thay chỗ chữ "Đài Bắc";
+        // rộng theo chữ, dòng trạng thái co lại nhường chỗ.
+        Button settingsButton = CreateRaisedButton(barFill.transform, "Open Settings Button", 30, SmallOutlineStyle,
+            screen.OpenSettings, out RectTransform settingsContent);
+        SetRect((RectTransform)settingsButton.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f),
+            new Vector2(-10, 1), new Vector2(100, 30));
+        TextMeshProUGUI settingsLabel = UseBoldFont(AddText(settingsContent, "Label", K("openSettings"), 12, FontStyles.Normal));
+        Themed(settingsLabel, ThemeToken.Ink);
+        settingsLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(settingsLabel.rectTransform);
+        var settingsFit = settingsButton.gameObject.AddComponent<PillFit>();
+        settingsFit.text = settingsLabel;
+        settingsFit.padding = new Vector2(10, 0);
+        settingsFit.fitHeight = false;
+        settingsFit.shrinkNeighbor = located.rectTransform;
+        settingsFit.neighborGap = 8;
+        settingsFit.Fit();
+        located.rectTransform.offsetMax = new Vector2(-70, -4); // Fit() vừa đẩy vào; nút ẩn lúc đầu → trả lại
+        settingsButton.gameObject.SetActive(false);
+
+        screen.statusText = located.GetComponent<LocalizedText>();
+        screen.cityLabel = city.gameObject;
+        screen.openSettingsButton = settingsButton.gameObject;
+        screen.statusRightInset = 70;
 
         // Thẻ trường phía dưới (ngay trên thanh dưới).
         (Image cardBorder, Image cardFill) = Outlined(safe, "Campus Card", ThemeToken.Ink, ThemeToken.Bg, 18, 1.5f);
@@ -1990,7 +2035,7 @@ public static class AnamorphARUIFlowBuilder
     // ---------- 7. Bản đồ khuôn viên (ảnh prototype 8–9) ----------
 
     private static GameObject BuildCampusMapScreen(Transform parent, AnamorphARUIFlow flow, CampusSpots spots,
-        MockLocationSource location)
+        LocationRouter location)
     {
         (GameObject panel, Transform safe) = CreatePanel(parent, UIScreen.MapCampus + " Screen");
         Themed(panel.GetComponent<Image>(), ThemeToken.MapLand);

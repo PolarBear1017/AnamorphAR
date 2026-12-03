@@ -110,6 +110,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 
 - 5 phong cảnh (thứ tự mở khoá): **1. Quả bóng (球)**, **2. Hồng Lâu (紅樓)**, **3. Cây cột ở góc (轉角的柱子)**, **4–5: tạm**. Toạ độ GPS thật: chờ nhóm khảo sát.
 - Bản đồ thật: dùng SDK bản đồ (Mapbox / Google Maps / Online Maps…) **tô lại theo bảng màu game**. Trước mắt có thể dùng ảnh bản đồ vẽ sẵn.
+- **Đã làm (bước 10.1 — GPS):** `Assets/Data/CampusSpots.asset` chứa lat/lon 5 điểm, toạ độ 4 góc của bản đồ khuôn viên vẽ tay, toạ độ NTUT + 4 góc bản đồ thành phố — **tất cả là TOẠ ĐỘ TẠM, chờ nhóm khảo sát** (sửa trực tiếp trong asset; ghim và chấm người chơi tự đặt theo lat/lon). "Bạn ở đây" khi ≤ 30 m, ra khi > 40 m (có trễ để không nhấp nháy). Nguồn vị trí chọn ở `LocationRouter` trên root (Auto: Editor → giả lập `EditorLocationSource`, điện thoại → `GpsLocationSource`). Nút "Giả lập đã đến" chỉ có trong Editor + Development Build.
 
 ### 3.7 Ghép hình (AR)
 - Nền: **camera thật (AR)**; các mảnh vỡ của C nằm trong cảnh 3D của B.
@@ -119,6 +120,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 - **Lần đầu**: lớp hướng dẫn minh hoạ cầm máy, câu “Di chuyển điện thoại để tìm đúng góc” — nói rõ có thể **đi vòng quanh, tiến lại gần / lùi ra xa và nghiêng máy**.
 - **Gợi ý** (không giới hạn): hình mờ của đáp án + mũi tên/câu chỉ hướng. Hướng lấy từ D, ví dụ: “Đi sang trái vài bước”, “Lùi lại một chút”, “Nghiêng điện thoại lên một chút” (có sẵn trong CSV: `hintWalk`, `hintBack`, `hintTilt`).
 - **Tạm dừng**: Tiếp tục · Chơi lại từ đầu · Về bản đồ.
+- **AR: nhóm đã chốt AR Foundation (ARCore).** Màn Play của A là **Canvas Screen Space – Overlay** phủ trên **AR Camera** của AR Foundation; nền panel Play trong suốt. Khi có AR thật, B chỉ cần **tắt object "Camera Placeholder"** (`PlayScreen.cameraPlaceholder`) và nối `PlayScreen.onRestart` / `onExit` vào `ResetLevel()` / `ExitLevel()`. **Quyền Camera do màn Quyền (bước 5) xin trước**; ARCore dùng lại quyền đó, không xin lần hai. (Gói AR Foundation / ARCore do B thêm — phần A không thêm.)
 
 ### 3.8 Thành công
 - **Pháo hoa pixel** (3 chùm, ô vuông 7 px, màu vàng/xanh/kem) nổ lặp lại + `Handheld.Vibrate()` + âm thanh.
@@ -233,8 +235,15 @@ public interface ILevelController {
 - Phần A làm **`MockAlignmentSource`** (thanh trượt hoặc phím) để tự test toàn bộ giao diện khi D chưa xong.
 - GPS: `LocationManager` (Unity `Input.location`) trả khoảng cách tới từng phong cảnh; dữ liệu phong cảnh để trong ScriptableObject `SceneSpot { id, nameKey, lat, lon, radius = 30 }`.
 
+**Đã làm trong phần A (cập nhật):**
+- D → A: `IAlignmentSource` thực tế = `Alignment` (0–1), `IsHolding`, `HoldProgress`, `event OnSolved`, `ResetProgress()`, `Paused` (`Assets/Scripts/Play/IAlignmentSource.cs`); bản giả lập `MockPuzzleProgress` (thanh kéo). OnSolved → `AnamorphARUIFlow.CompletePuzzle()`.
+- A → B: chưa có `ILevelController`; tạm nối qua UnityEvent `PlayScreen.onRestart` / `onExit`.
+- AR: **AR Foundation (ARCore)** — xem ghi chú ở mục 3.7 (Overlay Canvas trên AR Camera, tắt "Camera Placeholder", quyền Camera đã xin ở màn Quyền).
+- GPS: `ILocationSource` + `IGeoLocationSource` (`Assets/Scripts/Map/`), dữ liệu điểm trong `CampusSpots` (toạ độ tạm). `GpsLocationSource` có 2 cách đọc: `Input.location` (mặc định, bọc try/catch) và `AndroidLocationManager` (dự phòng nếu `Input.location` bị chặn do *Active Input Handling = Input System*; không cần sửa ProjectSettings).
+
 **Cần hỏi nhóm:**
-- AR dùng **AR Foundation + ARCore** hay hướng native Android (file “rủi ro” nhắc CameraX, JNI, C++)? Phần A chỉ cần biết để đặt UI đè lên camera.
+- ~~AR dùng AR Foundation + ARCore hay native Android?~~ → **Đã chốt: AR Foundation (ARCore).**
+- Có bật *Active Input Handling = Both* không (ProjectSettings)? Nếu không, GPS dùng backend AndroidLocationManager.
 - Ai lo đăng nhập Google, GPS và bản đồ thật? (Bảng phân công chưa có.)
 - Toạ độ thật của 5 phong cảnh và nội dung câu manh mối.
 
