@@ -15,6 +15,14 @@ public sealed class CityMapScreen : MonoBehaviour
     public CampusSpots spots;
     public RectTransform playerDot;
 
+    [Header("Bản đồ thật (Mapbox)")]
+    [Tooltip("Lớp tile Mapbox; không sẵn sàng → bản đồ vẽ tay như cũ.")]
+    public MapboxTileLayer tileLayer;
+    public RectTransform ntutPin;
+    [Tooltip("Vị trí Taipei Tech trên màn (0–1) — trùng chỗ ghim trên bản đồ vẽ tay.")]
+    public Vector2 ntutScreenPosition = new Vector2(0.5f, 0.53f);
+    public float zoom = 15f;
+
     [Header("Thanh \"Đã định vị\"")]
     public LocalizedText statusText;
     [Tooltip("Chữ \"Đài Bắc\" bên phải — ẩn khi hiện nút Mở cài đặt.")]
@@ -25,11 +33,20 @@ public sealed class CityMapScreen : MonoBehaviour
 
     private IGeoLocationSource Geo => locationSource as IGeoLocationSource;
 
+    private bool UseTiles => tileLayer != null && tileLayer.IsReady;
+
     private void OnEnable()
     {
         SpotProgress.OnChanged += Refresh;
         if (Geo != null)
             Geo.OnLocationChanged += RefreshLocation;
+        if (tileLayer != null)
+        {
+            // Tâm bản đồ thật = toạ độ NTUT trong CampusSpots, đặt đúng chỗ ghim (0.5, 0.53), zoom 15.
+            if (spots != null && spots.ntut.IsSet)
+                tileLayer.SetAnchor(spots.ntut.latitude, spots.ntut.longitude, ntutScreenPosition, zoom);
+            tileLayer.OnMapChanged += RefreshLocation;
+        }
         Refresh();
         RefreshLocation();
     }
@@ -39,6 +56,8 @@ public sealed class CityMapScreen : MonoBehaviour
         SpotProgress.OnChanged -= Refresh;
         if (Geo != null)
             Geo.OnLocationChanged -= RefreshLocation;
+        if (tileLayer != null)
+            tileLayer.OnMapChanged -= RefreshLocation;
     }
 
     /// <summary>Gắn vào nút "Mở cài đặt".</summary>
@@ -76,14 +95,27 @@ public sealed class CityMapScreen : MonoBehaviour
             cityLabel.SetActive(!showButton);
         RestoreStatusWidth(showButton);
 
+        // Ghim Taipei Tech: theo toạ độ thật khi có tile Mapbox, không thì giữ chỗ cũ.
+        if (ntutPin != null)
+        {
+            Vector2 pin = UseTiles && spots != null && spots.ntut.IsSet
+                ? tileLayer.Normalize(spots.ntut.latitude, spots.ntut.longitude)
+                : ntutScreenPosition;
+            ntutPin.anchorMin = ntutPin.anchorMax = pin;
+            ntutPin.anchoredPosition = Vector2.zero;
+        }
+
         if (playerDot != null)
         {
             bool hasFix = geo != null && geo.HasFix && spots != null && geo.TryGetLatLon(out _, out _);
             playerDot.gameObject.SetActive(hasFix); // chưa có vị trí → ẩn chấm
             if (hasFix && geo.TryGetLatLon(out double lat, out double lon))
             {
-                Vector2 p = spots.CityMapPosition(lat, lon);
-                playerDot.anchorMin = playerDot.anchorMax = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
+                // Bản đồ thật: đúng toạ độ (ngoài khung thì bị che, kéo bản đồ để thấy). Vẽ tay: kẹp trong khung.
+                Vector2 p = UseTiles ? tileLayer.Normalize(lat, lon) : spots.CityMapPosition(lat, lon);
+                if (!UseTiles)
+                    p = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
+                playerDot.anchorMin = playerDot.anchorMax = p;
                 playerDot.anchoredPosition = Vector2.zero;
             }
         }

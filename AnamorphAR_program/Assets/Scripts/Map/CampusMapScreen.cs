@@ -23,6 +23,14 @@ public sealed class CampusMapScreen : MonoBehaviour
     public float pathDotSpacing = 11f;
     public RectTransform playerDot;
 
+    [Header("Bản đồ thật (Mapbox)")]
+    [Tooltip("Lớp tile Mapbox. Khi sẵn sàng: ghim / chấm / đường chấm theo toạ độ thật (Web Mercator); " +
+             "khi không có (không token / mất mạng): dùng bản đồ vẽ tay như cũ.")]
+    public MapboxTileLayer tileLayer;
+    [Tooltip("Zoom nhỏ nhất / lớn nhất khi vừa khung khuôn viên.")]
+    public float minZoom = 17f;
+    public float maxZoom = 18f;
+
     [Header("Tiến độ")]
     public LocalizedText progressText;
     public RectTransform progressFill;
@@ -35,11 +43,20 @@ public sealed class CampusMapScreen : MonoBehaviour
     private ILocationSource Location => locationSource as ILocationSource;
     private IGeoLocationSource Geo => locationSource as IGeoLocationSource;
 
+    private bool UseTiles => tileLayer != null && tileLayer.IsReady;
+
     private void OnEnable()
     {
         SpotProgress.OnChanged += Refresh;
         if (Location != null)
             Location.OnLocationChanged += OnLocationChanged;
+        if (tileLayer != null)
+        {
+            // Khung bản đồ thật = khung 4 góc của khuôn viên trong CampusSpots (zoom tự tính, kẹp 17–18).
+            if (spots != null && spots.campusMapCorners.IsSet)
+                tileLayer.SetFitBounds(spots.campusMapCorners, minZoom, maxZoom);
+            tileLayer.OnMapChanged += Refresh;
+        }
         if (sheet != null)
             sheet.HideImmediate();
         _openIndex = -1;
@@ -51,6 +68,28 @@ public sealed class CampusMapScreen : MonoBehaviour
         SpotProgress.OnChanged -= Refresh;
         if (Location != null)
             Location.OnLocationChanged -= OnLocationChanged;
+        if (tileLayer != null)
+            tileLayer.OnMapChanged -= Refresh;
+    }
+
+    /// <summary>Vị trí ghim của một điểm: toạ độ thật trên tile Mapbox, hoặc cách cũ (bản đồ vẽ tay).</summary>
+    private Vector2 SpotPosition(SpotData spot) =>
+        UseTiles ? tileLayer.Normalize(spot.latitude, spot.longitude) : spots.PinPosition(spot);
+
+    /// <summary>Vị trí người chơi trên bản đồ (false nếu chưa có vị trí).</summary>
+    private bool TryPlayerPosition(out Vector2 position)
+    {
+        position = default;
+        if (Location == null || !Location.HasFix)
+            return false;
+        if (UseTiles && Geo != null && Geo.TryGetLatLon(out double lat, out double lon))
+        {
+            position = tileLayer.Normalize(lat, lon); // có thể ngoài khung → bị mask che, kéo bản đồ để thấy
+            return true;
+        }
+        Vector2 p = Location.PlayerMapPosition;
+        position = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
+        return true;
     }
 
     /// <summary>Vẽ lại ghim, đường đi, vị trí người chơi, tiến độ.</summary>
@@ -64,7 +103,7 @@ public sealed class CampusMapScreen : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             states[i] = SpotProgress.GetState(spots, i, Location);
-            pins[i].PlaceAt(spots.PinPosition(spots[i])); // theo lat/lon qua khung 4 góc (hoặc mapPosition)
+            pins[i].PlaceAt(SpotPosition(spots[i]));
             pins[i].SetState(states[i], spots[i]);
         }
 
@@ -79,12 +118,11 @@ public sealed class CampusMapScreen : MonoBehaviour
 
         if (playerDot != null)
         {
-            bool hasFix = Location != null && Location.HasFix;
+            bool hasFix = TryPlayerPosition(out Vector2 p);
             playerDot.gameObject.SetActive(hasFix); // chưa có vị trí → ẩn chấm
             if (hasFix)
             {
-                Vector2 p = Location.PlayerMapPosition;
-                playerDot.anchorMin = playerDot.anchorMax = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
+                playerDot.anchorMin = playerDot.anchorMax = p;
                 playerDot.anchoredPosition = Vector2.zero;
             }
         }
@@ -170,16 +208,11 @@ public sealed class CampusMapScreen : MonoBehaviour
         if (target < 0)
             return;
 
-        Vector2 to = spots.PinPosition(spots[target]);
+        Vector2 to = SpotPosition(spots[target]);
         Vector2 from;
         if (target > 0)
-            from = spots.PinPosition(spots[target - 1]);
-        else if (Location != null && Location.HasFix)
-        {
-            Vector2 p = Location.PlayerMapPosition;
-            from = new Vector2(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y));
-        }
-        else
+            from = SpotPosition(spots[target - 1]);
+        else if (!TryPlayerPosition(out from))
             return; // chưa giải điểm nào và chưa có vị trí → chưa vẽ đường
 
         Rect area = mapArea.rect;

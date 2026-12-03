@@ -1896,10 +1896,24 @@ public static class AnamorphARUIFlowBuilder
         screen.spots = spots;
         screen.locationSource = location;
 
-        // Bản đồ phẳng phủ kín màn hình (nằm dưới SafeArea). Toạ độ 0–1, y tính từ dưới lên.
-        var map = (RectTransform)CreateRect("Map", panel.transform).transform;
+        // Bản đồ phủ kín màn hình (nằm dưới SafeArea). Toạ độ 0–1, y tính từ dưới lên.
+        // Map (nhận kéo) → Pan (dời khi kéo) → [Mapbox Tiles, Hand Drawn, ghim, chấm người chơi].
+        var mapRoot = (RectTransform)CreateRect("Map", panel.transform).transform;
+        Stretch(mapRoot);
+        mapRoot.SetAsFirstSibling();
+        var mapHit = mapRoot.gameObject.AddComponent<Image>();
+        mapHit.color = new Color(0, 0, 0, 0); // vùng nhận thao tác kéo
+        var pan = (RectTransform)CreateRect("Pan", mapRoot).transform;
+        Stretch(pan);
+        MapboxTileLayer tileLayer = AddTileLayer(pan);
+        var map = (RectTransform)CreateRect("Hand Drawn", pan).transform; // bản đồ vẽ tay (dự phòng)
         Stretch(map);
-        map.SetAsFirstSibling();
+        tileLayer.fallbackArt = map.gameObject;
+        var panner = mapRoot.gameObject.AddComponent<MapPanner>();
+        panner.pan = pan;
+        panner.layer = tileLayer;
+        screen.tileLayer = tileLayer;
+        screen.zoom = 15f;
 
         MapShape(map, "Lawn A", ThemeToken.MapLawn, new Vector2(0.04f, 0.90f), new Vector2(0.30f, 0.97f), 10);
         MapShape(map, "Lawn B", ThemeToken.MapLawn, new Vector2(0.31f, 0.22f), new Vector2(0.46f, 0.33f), 10);
@@ -1920,8 +1934,10 @@ public static class AnamorphARUIFlowBuilder
         MapShape(map, "Road H3", ThemeToken.MapRoad, new Vector2(-0.05f, 0.298f), new Vector2(1.05f, 0.318f), 4, 2f);
 
         // Ghim Taipei Tech (chạm → khuôn viên).
-        var pin = (RectTransform)CreateRect("Taipei Tech Pin", map).transform;
+        var pin = (RectTransform)CreateRect("Taipei Tech Pin", pan).transform;
         pin.anchorMin = pin.anchorMax = new Vector2(0.5f, 0.53f);
+        screen.ntutPin = pin;
+        screen.ntutScreenPosition = new Vector2(0.5f, 0.53f);
         pin.sizeDelta = new Vector2(CityPinWidth, CityPinHeight);
         Image pinHit = AddHitArea(pin, new Vector2(0, 10), new Vector2(130, 110));
         var pinButton = pin.gameObject.AddComponent<Button>();
@@ -1938,7 +1954,7 @@ public static class AnamorphARUIFlowBuilder
             anchor: new Vector2(0.5f, 1f), pivot: new Vector2(0.5f, 0f), position: new Vector2(0, 4));
 
         // Chấm người chơi: vị trí theo GPS (CityMapScreen), ẩn khi chưa có vị trí.
-        RectTransform player = BuildPlayerDot(map);
+        RectTransform player = BuildPlayerDot(pan);
         player.anchorMin = player.anchorMax = new Vector2(0.58f, 0.46f);
         screen.playerDot = player;
 
@@ -2028,8 +2044,53 @@ public static class AnamorphARUIFlowBuilder
         enterFit.neighborGap = 12;
         enterFit.Fit();
 
+        // Bản quyền Mapbox: ngay trên thẻ trường (phần dưới bị thanh dưới + thẻ che), chỉ hiện khi dùng tile.
+        tileLayer.attribution = AddMapAttribution(safe, new Vector2(1, 0), new Vector2(-24, NavHeight + 14 + 84 + 6));
+
         screen.progressText = progress.GetComponent<LocalizedText>();
         return panel;
+    }
+
+    // ---------- Bản đồ thật (Mapbox) — phần dùng chung ----------
+
+    /// <summary>Lớp tile Mapbox phủ kín khung (trong "Pan"). Màn hình đặt tâm / zoom khi bật.</summary>
+    private static MapboxTileLayer AddTileLayer(RectTransform pan)
+    {
+        var tiles = (RectTransform)CreateRect("Mapbox Tiles", pan).transform;
+        Stretch(tiles);
+        var layer = tiles.gameObject.AddComponent<MapboxTileLayer>();
+        layer.styleLight = "mapbox/light-v11";
+        layer.styleDark = "mapbox/dark-v11";
+        return layer;
+    }
+
+    /// <summary>
+    /// Chữ bản quyền "© Mapbox © OpenStreetMap" (bắt buộc theo điều khoản Mapbox), nền tối mờ, chữ trắng nhỏ;
+    /// kèm ô "Mapbox Logo" để trống (tắt) — nhóm đặt logo chữ "mapbox" chính thức vào nếu điều khoản yêu cầu.
+    /// </summary>
+    private static GameObject AddMapAttribution(Transform parent, Vector2 anchor, Vector2 position)
+    {
+        GameObject group = CreateRect("Map Attribution", parent);
+        var rect = (RectTransform)group.transform;
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = anchor;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = new Vector2(10, 10);
+
+        PillFit label = AddLabelPill(group.transform, "Text", Lit("© Mapbox © OpenStreetMap"), ThemeToken.Pale, ThemeToken.Ink,
+            10, bold: false, padding: new Vector2(6, 2), radius: 6,
+            anchor: anchor, pivot: anchor, position: Vector2.zero);
+        FixedColor(label.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.45f));
+        FixedColor(label.text, Color.white);
+        label.Fit();
+
+        // Chỗ để logo chữ "mapbox" (wordmark) — trống, tắt sẵn.
+        Image logo = AddFixedImage(group.transform, "Mapbox Logo (đặt logo chính thức)", null, Color.white);
+        SetRect(logo.rectTransform, anchor, anchor, new Vector2(anchor.x, 0), new Vector2(0, 22), new Vector2(80, 18));
+        logo.gameObject.SetActive(false);
+
+        group.SetActive(false); // MapboxTileLayer bật khi có tile
+        return group;
     }
 
     // ---------- 7. Bản đồ khuôn viên (ảnh prototype 8–9) ----------
@@ -2103,25 +2164,44 @@ public static class AnamorphARUIFlowBuilder
         areaRect.anchorMax = Vector2.one;
         areaRect.offsetMin = new Vector2(20, NavHeight + 12);
         areaRect.offsetMax = new Vector2(-20, -(16 + 48 + 16));
-        screen.mapArea = areaRect;
+        area.raycastTarget = true; // nhận thao tác kéo bản đồ
+        area.gameObject.AddComponent<Mask>().showMaskGraphic = true; // cắt tile / ghim theo khung bo góc
 
-        MapShape(areaRect, "Block NW", ThemeToken.MapBlock, new Vector2(0.07f, 0.79f), new Vector2(0.33f, 0.90f), 10);
-        MapShape(areaRect, "Block NE", ThemeToken.MapBlock, new Vector2(0.67f, 0.79f), new Vector2(0.93f, 0.90f), 10);
-        MapShape(areaRect, "Block SW", ThemeToken.MapBlock, new Vector2(0.07f, 0.06f), new Vector2(0.36f, 0.20f), 10);
-        MapShape(areaRect, "Block SE", ThemeToken.MapBlock, new Vector2(0.62f, 0.07f), new Vector2(0.93f, 0.18f), 10);
-        MapShape(areaRect, "Road V", ThemeToken.MapRoad, new Vector2(0.485f, 0.02f), new Vector2(0.515f, 0.98f), 5);
-        MapShape(areaRect, "Road H", ThemeToken.MapRoad, new Vector2(-0.02f, 0.385f), new Vector2(1.02f, 0.405f), 4);
-        MapShape(areaRect, "Path Arc", ThemeToken.MapRoad, new Vector2(0.08f, 0.64f), new Vector2(0.92f, 0.80f), 0, 0, _mapArc);
+        // Campus Map (mask) → Pan (dời khi kéo) → [Mapbox Tiles, Hand Drawn, Walking Path, Player, 5 ghim].
+        var pan = (RectTransform)CreateRect("Pan", areaRect).transform;
+        Stretch(pan);
+        screen.mapArea = pan;
+        MapboxTileLayer tileLayer = AddTileLayer(pan);
+        var handDrawn = (RectTransform)CreateRect("Hand Drawn", pan).transform; // bản đồ vẽ tay (dự phòng)
+        Stretch(handDrawn);
+        tileLayer.fallbackArt = handDrawn.gameObject;
+        var panner = area.gameObject.AddComponent<MapPanner>();
+        panner.pan = pan;
+        panner.layer = tileLayer;
+        screen.tileLayer = tileLayer;
+        screen.minZoom = 17f;
+        screen.maxZoom = 18f;
 
-        var path = (RectTransform)CreateRect("Walking Path", areaRect).transform;
+        MapShape(handDrawn, "Block NW", ThemeToken.MapBlock, new Vector2(0.07f, 0.79f), new Vector2(0.33f, 0.90f), 10);
+        MapShape(handDrawn, "Block NE", ThemeToken.MapBlock, new Vector2(0.67f, 0.79f), new Vector2(0.93f, 0.90f), 10);
+        MapShape(handDrawn, "Block SW", ThemeToken.MapBlock, new Vector2(0.07f, 0.06f), new Vector2(0.36f, 0.20f), 10);
+        MapShape(handDrawn, "Block SE", ThemeToken.MapBlock, new Vector2(0.62f, 0.07f), new Vector2(0.93f, 0.18f), 10);
+        MapShape(handDrawn, "Road V", ThemeToken.MapRoad, new Vector2(0.485f, 0.02f), new Vector2(0.515f, 0.98f), 5);
+        MapShape(handDrawn, "Road H", ThemeToken.MapRoad, new Vector2(-0.02f, 0.385f), new Vector2(1.02f, 0.405f), 4);
+        MapShape(handDrawn, "Path Arc", ThemeToken.MapRoad, new Vector2(0.08f, 0.64f), new Vector2(0.92f, 0.80f), 0, 0, _mapArc);
+
+        var path = (RectTransform)CreateRect("Walking Path", pan).transform;
         Stretch(path);
         screen.pathRoot = path;
-        screen.playerDot = BuildPlayerDot(areaRect);
+        screen.playerDot = BuildPlayerDot(pan);
+
+        // Bản quyền Mapbox: góc dưới-phải khung khuôn viên (không dời khi kéo), chỉ hiện khi dùng tile.
+        tileLayer.attribution = AddMapAttribution(areaRect, new Vector2(1, 0), new Vector2(-10, 8));
 
         for (int i = 0; i < spots.Count; i++)
         {
-            SpotPin pin = BuildSpotPin(areaRect, i, spots[i], screen);
-            pin.PlaceAt(spots[i].mapPosition);
+            SpotPin pin = BuildSpotPin(pan, i, spots[i], screen);
+            pin.PlaceAt(spots.PinPosition(spots[i])); // xem trước trong Editor (bản vẽ tay)
             pin.SetState(i == 0 ? SpotState.Clue : SpotState.Locked, spots[i]); // xem trước trong Editor
             screen.pins.Add(pin);
         }

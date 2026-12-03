@@ -17,6 +17,14 @@ public static class SpotProgress
     // Điểm người chơi đang "ở trong" (để có độ trễ vào/ra, tránh nhấp nháy ở ranh giới bán kính).
     private static readonly HashSet<int> Inside = new HashSet<int>();
 
+    // Mỗi lần bấm Play (kể cả khi tắt "Reload Domain"): bỏ người nghe cũ + trạng thái "đang ở trong".
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        OnChanged = null;
+        Inside.Clear();
+    }
+
     public static bool IsSolved(int id) => Load().Contains(id);
 
     public static int SolvedCount => Load().Count;

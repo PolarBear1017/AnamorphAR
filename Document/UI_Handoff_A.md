@@ -111,6 +111,10 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 - 5 phong cảnh (thứ tự mở khoá): **1. Quả bóng (球)**, **2. Hồng Lâu (紅樓)**, **3. Cây cột ở góc (轉角的柱子)**, **4–5: tạm**. Toạ độ GPS thật: chờ nhóm khảo sát.
 - Bản đồ thật: dùng SDK bản đồ (Mapbox / Google Maps / Online Maps…) **tô lại theo bảng màu game**. Trước mắt có thể dùng ảnh bản đồ vẽ sẵn.
 - **Đã làm (bước 10.1 — GPS):** `Assets/Data/CampusSpots.asset` chứa lat/lon 5 điểm, toạ độ 4 góc của bản đồ khuôn viên vẽ tay, toạ độ NTUT + 4 góc bản đồ thành phố — **tất cả là TOẠ ĐỘ TẠM, chờ nhóm khảo sát** (sửa trực tiếp trong asset; ghim và chấm người chơi tự đặt theo lat/lon). "Bạn ở đây" khi ≤ 30 m, ra khi > 40 m (có trễ để không nhấp nháy). Nguồn vị trí chọn ở `LocationRouter` trên root (Auto: Editor → giả lập `EditorLocationSource`, điện thoại → `GpsLocationSource`). Nút "Giả lập đã đến" chỉ có trong Editor + Development Build.
+- **Đã làm (bước 10.2 — bản đồ thật Mapbox, không dùng SDK):** nền bản đồ thành phố (zoom 15 quanh NTUT) và khuôn viên (zoom 17–18 vừa khung 4 góc) là **raster tiles của Mapbox Styles API** (`mapbox/light-v11` / `mapbox/dark-v11`, đổi theo theme; ô `styleLight` / `styleDark` trên `MapboxTileLayer` để thay bằng style riêng), tải bằng `UnityWebRequestTexture`, cache ở `Application.persistentDataPath/mapbox_tiles` theo `Cache-Control`. Ghim / chấm người chơi / đường chấm đặt theo toạ độ thật (Web Mercator). Kéo bản đồ được, zoom cố định.
+  - **Token**: mỗi người tự tạo `AnamorphAR_program/Assets/Resources/Secrets/mapbox_token.txt` và dán **token công khai** `pk.…` (xem file mẫu `mapbox_token.example.txt` cùng thư mục). File này nằm trong `.gitignore` — **không đưa lên Git**. Token bí mật `sk.…` bị từ chối.
+  - **Không có token / mất mạng / lỗi tải** → tự dùng bản đồ vẽ tay như trước, không treo game.
+  - **Bản quyền**: hiện "© Mapbox © OpenStreetMap" ở góc bản đồ khi dùng tile. ⚠️ Nhóm cần đọc điều khoản Mapbox: thường phải có thêm **logo chữ "mapbox"** (đã để sẵn ô `Mapbox Logo` trống, tắt) và xác nhận chính sách cache tile.
 
 ### 3.7 Ghép hình (AR)
 - Nền: **camera thật (AR)**; các mảnh vỡ của C nằm trong cảnh 3D của B.
