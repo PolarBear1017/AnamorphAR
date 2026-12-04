@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdc5ea4528d893749b157efd172be60f, type: 3}
+  m_Name: Puzzle_TransparentMixed
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleData
+  puzzleName: Transparent Mixed
+  modelPrefab: {fileID: 7839270358166510403, guid: e6aea807737dc461a875804453e062c5, type: 3}
+  uniformScale: 0.1
+  localPositionOffset: {x: 0, y: 1.2, z: 0}
+  targetViewNames:
+  - EarthView
+  recommendedFov: 43.6
+  maxDistance: 2.5
+  solveDistance: 0.25
+  maxAngle: 45
+  solveAngle: 5
