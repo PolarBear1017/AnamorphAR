@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdc5ea4528d893749b157efd172be60f, type: 3}
+  m_Name: Puzzle_DualViewMixed
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleData
+  puzzleName: Dual View Mixed
+  modelPrefab: {fileID: 3520667305541092288, guid: 0d2c6ac7ac2974c39af9da5328373cc8, type: 3}
+  uniformScale: 0.1
+  localPositionOffset: {x: 0, y: 1.2, z: 0}
+  targetViewNames:
+  - EarthView
+  - JadeiteCabbageView
+  recommendedFov: 43.6
+  maxDistance: 2.5
+  solveDistance: 0.25
+  maxAngle: 45
+  solveAngle: 5
