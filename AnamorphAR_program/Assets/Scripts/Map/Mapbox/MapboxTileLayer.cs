@@ -20,8 +20,10 @@ public sealed class MapboxTileLayer : MonoBehaviour
     public enum FrameMode { AnchorPoint, FitBounds }
 
     [Header("Style (đổi theo theme Sáng / Tối)")]
-    public string styleLight = "mapbox/light-v11";
-    public string styleDark = "mapbox/dark-v11";
+    [Tooltip("\"user/styleId\" — First Light Sáng (Document/Mapbox/first-light-light.json).")]
+    public string styleLight = "jannruann/cmxciwv4l00px01sv5zzs6nfu";
+    [Tooltip("\"user/styleId\" — First Light Tối (Document/Mapbox/first-light-dark.json).")]
+    public string styleDark = "jannruann/cmxcj368w00ec01rchjp2h4av";
 
     [Header("Khung nhìn")]
     public FrameMode frameMode = FrameMode.AnchorPoint;

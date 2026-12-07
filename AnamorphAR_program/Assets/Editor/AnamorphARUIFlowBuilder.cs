@@ -20,7 +20,7 @@ using UnityEngine.UI;
 ///     └─ SafeArea  ← chữ + nút nằm trong đây, tránh tai thỏ
 ///
 /// Màu: ThemeColor (Assets/Themes). Chữ: LocalizedText với key trong UI_Localization.csv.
-/// Font: WenKai TC cho chữ thường, Pixelify Sans cho nhãn số / tiếng Anh nhỏ (FirstLightFontTools).
+/// Font: Noto Sans TC cho chữ thường (Bold cho tiêu đề), Pixelify Sans cho nhãn số / tiếng Anh nhỏ (FirstLightFontTools).
 /// Ảnh bo góc / tròn / ánh toả / icon: FirstLightSpriteGenerator (Assets/UI/Sprites).
 /// Bước 5: màn Bắt đầu, Xin quyền, Đăng nhập dựng theo prototype; mọi nút có bóng 4 px.
 /// </summary>
@@ -284,9 +284,9 @@ public static class AnamorphARUIFlowBuilder
         Selection.activeGameObject = root;
         EditorGUIUtility.PingObject(root);
 
-        string fontNote = _bodyFont != null && _bodyFont.name.Contains("WenKai")
+        string fontNote = _bodyFont != null && _bodyFont == FirstLightFontTools.BodyFont
             ? ""
-            : "\n\n⚠ Chưa có font WenKai → tạm dùng LiberationSans (chữ Hán/Hàn/dấu tiếng Việt sẽ lỗi). Xem hướng dẫn tạo Font Asset.";
+            : "\n\n⚠ Chưa có font Noto Sans TC → tạm dùng LiberationSans (chữ Hán/Hàn/dấu tiếng Việt sẽ lỗi). Xem hướng dẫn tạo Font Asset.";
         EditorUtility.DisplayDialog("First Light UI",
             $"Đã dựng xong 11 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.{fontNote}", "OK");
     }
@@ -510,19 +510,21 @@ public static class AnamorphARUIFlowBuilder
         var tiles = (RectTransform)CreateRect("Tiles", frame).transform;
         Stretch(tiles);
 
-        // 3. Chữ (độ mờ qua CanvasGroup để không đụng màu). Top 430 / 500 là số prototype;
-        //    nhóm "Title" được SplashAnimation dời xuống offsetY → 488 / 558. Nhóm "Tap" không dời.
+        // 3. Chữ (độ mờ qua CanvasGroup để không đụng màu). Top 412 / 514 (prototype: 430 / 500). Noto Sans TC Bold
+        //    có ascent cao nên chân chữ "First Light" thấp hơn WenKai → tiêu đề lên 18 px (gần Hồng Lâu),
+        //    "PERSPECTIVE PUZZLE" xuống 14 px để hai dòng không sát nhau.
+        //    Nhóm "Title" được SplashAnimation dời xuống offsetY 58 → 470 / 572 trên màn hình. Nhóm "Tap" không dời.
         CanvasGroup titleGroup = AddFadeGroup(frame, "Title");
         TextMeshProUGUI title = UseBoldFont(AddText(titleGroup.transform, "First Light", Lit("First Light"), 52, FontStyles.Normal));
         title.color = SplashText;
         title.characterSpacing = LetterSpacing(1, 52);
         title.alignment = TextAlignmentOptions.Top;
-        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -430), new Vector2(0, 72));
+        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -412), new Vector2(0, 72));
         TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", Px("PERSPECTIVE PUZZLE"), 13, FontStyles.Normal);
         sub.color = SplashSubtitle;
         sub.characterSpacing = LetterSpacing(4, 13);
         sub.alignment = TextAlignmentOptions.Top;
-        SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -500), new Vector2(0, 22));
+        SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -514), new Vector2(0, 22));
 
         CanvasGroup tapGroup = AddFadeGroup(frame, "Tap");
         TextMeshProUGUI tap = AddText(tapGroup.transform, "Tap Hint", Px("TAP TO START · 輕觸開始"), 14, FontStyles.Normal);
@@ -2059,8 +2061,8 @@ public static class AnamorphARUIFlowBuilder
         var tiles = (RectTransform)CreateRect("Mapbox Tiles", pan).transform;
         Stretch(tiles);
         var layer = tiles.gameObject.AddComponent<MapboxTileLayer>();
-        layer.styleLight = "mapbox/light-v11";
-        layer.styleDark = "mapbox/dark-v11";
+        layer.styleLight = "jannruann/cmxciwv4l00px01sv5zzs6nfu"; // First Light Sáng
+        layer.styleDark = "jannruann/cmxcj368w00ec01rchjp2h4av";  // First Light Tối
         return layer;
     }
 
