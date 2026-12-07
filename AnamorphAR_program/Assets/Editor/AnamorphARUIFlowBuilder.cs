@@ -118,6 +118,53 @@ public static class AnamorphARUIFlowBuilder
     };
     private const float CityPinWidth = 48f, CityPinHeight = 60f;
 
+    // Nút zoom bản đồ (lưới 10 × 10, nét 2 ô) và ⊕ "về vị trí của tôi" (lưới 12 × 12). K = Ink.
+    private static readonly string[] ZoomInPixels =
+    {
+        "....KK....",
+        "....KK....",
+        "....KK....",
+        "....KK....",
+        "KKKKKKKKKK",
+        "KKKKKKKKKK",
+        "....KK....",
+        "....KK....",
+        "....KK....",
+        "....KK....",
+    };
+
+    private static readonly string[] ZoomOutPixels =
+    {
+        "..........",
+        "..........",
+        "..........",
+        "..........",
+        "KKKKKKKKKK",
+        "KKKKKKKKKK",
+        "..........",
+        "..........",
+        "..........",
+        "..........",
+    };
+
+    private static readonly string[] LocateMePixels =
+    {
+        ".....KK.....",
+        "...KKKKKK...",
+        "..KK....KK..",
+        ".K........K.",
+        ".K...KK...K.",
+        "KKK.KKKK.KKK",
+        "KKK.KKKK.KKK",
+        ".K...KK...K.",
+        ".K........K.",
+        "..KK....KK..",
+        "...KKKKKK...",
+        ".....KK.....",
+    };
+
+    private const float MapControlSize = 44f;
+
     private static readonly Dictionary<char, ThemeToken> PixelColors = new Dictionary<char, ThemeToken>
     {
         { 'W', ThemeToken.Warm },
@@ -189,6 +236,10 @@ public static class AnamorphARUIFlowBuilder
     private static readonly RaisedStyle SheetOutlineStyle = new RaisedStyle
         { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.Card, borderWidth = 1.5f, shadow = ThemeToken.Card, radius = 14 };
 
+    /// <summary>Nút + / − / ⊕ trên bản đồ: nền Card, viền Ink 1.5, bo 14, bóng Ink (nổi trên nền tile).</summary>
+    private static readonly RaisedStyle MapControlStyle = new RaisedStyle
+        { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.Card, borderWidth = 1.5f, shadow = ThemeToken.Ink, radius = 14 };
+
     private static readonly RaisedStyle GoogleStyle = new RaisedStyle
         { face = ThemeToken.Ink, hasFill = true, fill = ThemeToken.Card, borderWidth = 2f, shadow = ThemeToken.Ink, radius = 16 }; // bóng cùng màu viền
 
@@ -257,14 +308,20 @@ public static class AnamorphARUIFlowBuilder
         Add(UIScreen.Login, BuildLoginScreen(screensParent, flow));
         Add(UIScreen.Start, BuildStartScreen(screensParent, flow));
 
-        Add(UIScreen.MapCity, BuildCityMapScreen(screensParent, flow, spots, location));
-        Add(UIScreen.MapCampus, BuildCampusMapScreen(screensParent, flow, spots, location));
+        GameObject cityMap = BuildCityMapScreen(screensParent, flow, spots, location);
+        GameObject campusMap = BuildCampusMapScreen(screensParent, flow, spots, location);
+        Add(UIScreen.MapCity, cityMap);
+        Add(UIScreen.MapCampus, campusMap);
 
         Add(UIScreen.Play, BuildPlayScreen(screensParent, flow, spots));
 
         Add(UIScreen.Success, BuildSuccessScreen(screensParent, flow, spots));
         Add(UIScreen.Collection, BuildCollectionScreen(screensParent, spots));
         Add(UIScreen.Settings, BuildSettingsScreen(screensParent, flow));
+
+        // Zoom qua ngưỡng → tự chuyển thành phố ↔ khuôn viên (lớp mờ nằm trên các màn, dưới thanh dưới).
+        AddMapLevelSwitch(screensParent, flow, spots,
+            cityMap.GetComponent<CityMapScreen>(), campusMap.GetComponent<CampusMapScreen>());
 
         flow.firstScreen = UIScreen.Splash;
         flow.screens = entries;
@@ -1916,6 +1973,8 @@ public static class AnamorphARUIFlowBuilder
         panner.layer = tileLayer;
         screen.tileLayer = tileLayer;
         screen.zoom = 15f;
+        screen.minZoom = 2f;    // cả thế giới (kéo tự do, kinh độ vòng quanh)
+        screen.maxZoom = 17f;
 
         MapShape(map, "Lawn A", ThemeToken.MapLawn, new Vector2(0.04f, 0.90f), new Vector2(0.30f, 0.97f), 10);
         MapShape(map, "Lawn B", ThemeToken.MapLawn, new Vector2(0.31f, 0.22f), new Vector2(0.46f, 0.33f), 10);
@@ -2049,6 +2108,10 @@ public static class AnamorphARUIFlowBuilder
         // Bản quyền Mapbox: ngay trên thẻ trường (phần dưới bị thanh dưới + thẻ che), chỉ hiện khi dùng tile.
         tileLayer.attribution = AddMapAttribution(safe, new Vector2(1, 0), new Vector2(-24, NavHeight + 14 + 84 + 6));
 
+        // Nút + / − / ⊕: góc phải, ngay trên chữ bản quyền.
+        AddMapZoomControls(safe, tileLayer, location, new Vector2(-20, NavHeight + 14 + 84 + 6 + MapAttributionHeight + 10),
+            locateMinZoom: 15f);
+
         screen.progressText = progress.GetComponent<LocalizedText>();
         return panel;
     }
@@ -2093,6 +2156,81 @@ public static class AnamorphARUIFlowBuilder
 
         group.SetActive(false); // MapboxTileLayer bật khi có tile
         return group;
+    }
+
+    /// <summary>Chiều cao xấp xỉ của nhãn bản quyền (chữ 10 + padding 2) — để đặt nút zoom ngay trên.</summary>
+    private const float MapAttributionHeight = 18f;
+
+    /// <summary>
+    /// Nút + / − / ⊕ ở góc phải-dưới của <paramref name="parent"/> (từ dưới lên: −, +, ⊕).
+    /// MapZoomControls ẩn cả nhóm khi dùng bản đồ vẽ tay, ⊕ chỉ hiện khi có vị trí.
+    /// </summary>
+    private static MapZoomControls AddMapZoomControls(Transform parent, MapboxTileLayer layer, LocationRouter location,
+        Vector2 position, float locateMinZoom)
+    {
+        GameObject root = CreateRect("Map Zoom Controls", parent);
+        var rootRect = (RectTransform)root.transform;
+        const float gap = 8f, locateGap = 12f;
+        float height = ShadowOffset + 3 * MapControlSize + gap + locateGap;
+        SetRect(rootRect, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), position,
+            new Vector2(MapControlSize, height));
+
+        GameObject group = CreateRect("Buttons", root.transform);
+        Stretch((RectTransform)group.transform);
+
+        Button AddControl(string name, string[] pixels, float cell, float y)
+        {
+            Button button = CreateRaisedButton(group.transform, name, MapControlSize, MapControlStyle, null,
+                out RectTransform content);
+            SetRect((RectTransform)button.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
+                new Vector2(0, y), new Vector2(MapControlSize, MapControlSize));
+            BuildPixelIcon(content, "Icon", pixels, cell);
+            return button;
+        }
+
+        float yOut = ShadowOffset;
+        float yIn = yOut + MapControlSize + gap;
+        float yLocate = yIn + MapControlSize + locateGap;
+        Button zoomOut = AddControl("Zoom Out Button", ZoomOutPixels, 2f, yOut);
+        Button zoomIn = AddControl("Zoom In Button", ZoomInPixels, 2f, yIn);
+        Button locate = AddControl("Locate Me Button", LocateMePixels, 1.75f, yLocate);
+        locate.gameObject.SetActive(false); // hiện khi có vị trí
+        group.SetActive(false);             // hiện khi có tile Mapbox
+
+        var controls = root.AddComponent<MapZoomControls>();
+        controls.layer = layer;
+        controls.locationSource = location;
+        controls.buttons = group;
+        controls.zoomInButton = zoomIn;
+        controls.zoomOutButton = zoomOut;
+        controls.locateButton = locate;
+        controls.locateMinZoom = locateMinZoom;
+        return controls;
+    }
+
+    /// <summary>MapLevelSwitch + lớp mờ chuyển cảnh (màu nền bản đồ) nằm trên các màn.</summary>
+    private static void AddMapLevelSwitch(Transform screensParent, AnamorphARUIFlow flow, CampusSpots spots,
+        CityMapScreen city, CampusMapScreen campus)
+    {
+        var overlay = new GameObject("Map Transition Fade", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
+            typeof(CanvasGroup));
+        overlay.transform.SetParent(screensParent, false);
+        Stretch((RectTransform)overlay.transform);
+        overlay.transform.SetAsLastSibling();
+        Image image = overlay.GetComponent<Image>();
+        image.raycastTarget = true; // chặn chạm trong lúc chuyển (CanvasGroup.blocksRaycasts bật / tắt)
+        Themed(image, ThemeToken.MapLand);
+        var group = overlay.GetComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        group.interactable = false;
+
+        var levelSwitch = screensParent.gameObject.AddComponent<MapLevelSwitch>();
+        levelSwitch.flow = flow;
+        levelSwitch.spots = spots;
+        levelSwitch.city = city;
+        levelSwitch.campus = campus;
+        levelSwitch.fadeOverlay = group;
     }
 
     // ---------- 7. Bản đồ khuôn viên (ảnh prototype 8–9) ----------
@@ -2181,8 +2319,11 @@ public static class AnamorphARUIFlowBuilder
         panner.pan = pan;
         panner.layer = tileLayer;
         screen.tileLayer = tileLayer;
-        screen.minZoom = 17f;
+        screen.minZoom = 17f;      // vừa khung 4 góc khi vào bằng nút
         screen.maxZoom = 18f;
+        screen.viewMinZoom = 15f;  // zoom tự do
+        screen.viewMaxZoom = 20f;
+        screen.panMarginMeters = 400f;
 
         MapShape(handDrawn, "Block NW", ThemeToken.MapBlock, new Vector2(0.07f, 0.79f), new Vector2(0.33f, 0.90f), 10);
         MapShape(handDrawn, "Block NE", ThemeToken.MapBlock, new Vector2(0.67f, 0.79f), new Vector2(0.93f, 0.90f), 10);
@@ -2199,6 +2340,10 @@ public static class AnamorphARUIFlowBuilder
 
         // Bản quyền Mapbox: góc dưới-phải khung khuôn viên (không dời khi kéo), chỉ hiện khi dùng tile.
         tileLayer.attribution = AddMapAttribution(areaRect, new Vector2(1, 0), new Vector2(-10, 8));
+
+        // Nút + / − / ⊕: góc phải khung khuôn viên (ngoài Pan, không dời khi kéo), trên chữ bản quyền.
+        AddMapZoomControls(areaRect, tileLayer, location, new Vector2(-10, 8 + MapAttributionHeight + 10),
+            locateMinZoom: 17f);
 
         for (int i = 0; i < spots.Count; i++)
         {

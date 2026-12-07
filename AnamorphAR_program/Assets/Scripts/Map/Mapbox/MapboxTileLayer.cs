@@ -11,8 +11,14 @@ using UnityEngine.UI;
 /// Nền bản đồ thật từ Mapbox Styles API (raster tiles, KHÔNG dùng Mapbox SDK):
 /// tải tile @2x bằng UnityWebRequestTexture, ghép thành lưới RawImage, cache vào persistentDataPath
 /// (hết hạn theo Cache-Control của Mapbox). Đổi lat/lon ↔ vị trí trong khung bằng Web Mercator (Normalize).
+///
+/// Khung nhìn động: tâm khung (pixel thế giới ở zoom 0) + zoom lẻ. Tile tải theo zoom nguyên gần nhất
+/// (có trễ), phần lẻ phóng/thu bằng kích thước tile. Đổi cấp tile → giữ tile cấp cũ làm lớp nền tới khi
+/// tile cấp mới phủ kín khung (không chớp trắng); yêu cầu tải không còn cần thì huỷ.
+/// Ghim / chấm đặt bằng Normalize() nên giữ nguyên kích thước trên màn khi zoom.
+///
 /// Không có token / mất mạng / lỗi → IsReady = false và giữ bản đồ vẽ tay (fallbackArt), không treo game.
-/// Gắn trên một RectTransform kéo giãn đúng bằng khung nhìn (nằm trong "Pan" để kéo cùng ghim).
+/// Gắn trên một RectTransform kéo giãn đúng bằng khung nhìn (nằm trong "Pan").
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
 public sealed class MapboxTileLayer : MonoBehaviour
@@ -25,7 +31,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
     [Tooltip("\"user/styleId\" — First Light Tối (Document/Mapbox/first-light-dark.json).")]
     public string styleDark = "jannruann/cmxcj368w00ec01rchjp2h4av";
 
-    [Header("Khung nhìn")]
+    [Header("Khung nhìn ban đầu")]
     public FrameMode frameMode = FrameMode.AnchorPoint;
     [Tooltip("AnchorPoint: toạ độ đặt tại vị trí anchorNormalized của khung.")]
     public double anchorLatitude = 25.0423;
@@ -40,13 +46,28 @@ public sealed class MapboxTileLayer : MonoBehaviour
     [Tooltip("FitBounds: chừa lề (px) quanh vùng.")]
     public float fitPadding = 20f;
 
+    [Header("Zoom / kéo tự do (màn hình đặt qua SetLimits)")]
+    public float viewMinZoom = 11f;
+    public float viewMaxZoom = 17f;
+    [Tooltip("Tâm khung chỉ được nằm trong vùng này (khi IsSet).")]
+    public GeoQuad panBounds;
+    [Tooltip("Đổi cấp tile (zoom nguyên) chỉ khi zoom lệch quá giá trị này — tránh đổi qua lại khi pinch rung quanh x.5.")]
+    [Range(0.5f, 0.9f)] public float tileZoomHysteresis = 0.6f;
+
     [Header("Tải tile")]
-    [Tooltip("Số tile dư mỗi phía (để kéo bản đồ).")]
+    [Tooltip("Số tile dư mỗi phía (tải trước để kéo không lộ nền).")]
     public int marginTiles = 1;
+    [Tooltip("Cấp tile nhỏ hơn mức này dùng lowZoomMarginTiles (đỡ tải khi nhìn cả thế giới).")]
+    public int lowZoomLevel = 5;
+    public int lowZoomMarginTiles = 0;
     public int maxConcurrentRequests = 4;
     public int timeoutSeconds = 10;
     [Tooltip("Hạn cache (giờ) khi Mapbox không gửi Cache-Control.")]
     public float defaultCacheHours = 12f;
+    [Tooltip("Dung lượng tối đa của thư mục cache tile (MB, dùng chung). Vượt → xoá tile dùng lâu nhất.")]
+    public float maxCacheMB = 150f;
+    [Tooltip("Số tile cấp cũ tối đa được giữ làm nền trong lúc chờ tile cấp mới.")]
+    public int maxBackTiles = 64;
 
     [Header("Khi bản đồ thật sẵn sàng")]
     [Tooltip("Bản đồ vẽ tay — ẩn khi có tile, hiện lại khi không có.")]
@@ -57,11 +78,23 @@ public sealed class MapboxTileLayer : MonoBehaviour
     /// <summary>Đã có ít nhất một tile hiển thị.</summary>
     public bool IsReady { get; private set; }
 
-    /// <summary>Sẵn sàng / mất sẵn sàng, hoặc khung nhìn đổi (vị trí Normalize đổi) → màn hình đặt lại ghim.</summary>
+    /// <summary>Sẵn sàng / mất sẵn sàng → màn hình vẽ lại (ghim theo toạ độ thật hay theo bản vẽ tay).</summary>
     public event Action OnMapChanged;
 
-    /// <summary>Khoảng được kéo mỗi phía (đơn vị UI) — phần tile dư đã tải.</summary>
-    public Vector2 PanMargin { get; private set; }
+    /// <summary>Khung nhìn đổi (kéo / zoom / đổi kích thước) → màn hình đặt lại vị trí ghim, chấm, đường chấm.</summary>
+    public event Action OnViewChanged;
+
+    /// <summary>Người chơi đổi zoom (pinch, con lăn, nút + / −): (zoom cũ, zoom mới).</summary>
+    public event Action<float, float> OnUserZoom;
+
+    /// <summary>Zoom hiện tại (lẻ).</summary>
+    public float Zoom => (float)_z;
+    public float MinZoom => viewMinZoom;
+    public float MaxZoom => viewMaxZoom;
+    public bool HasView => _hasView;
+
+    /// <summary>Mọi tile cấp hiện tại trong khung đã có ảnh (dùng để chờ trước khi bỏ màn mờ chuyển cảnh).</summary>
+    public bool CoversView { get; private set; }
 
     private sealed class Tile
     {
@@ -70,14 +103,21 @@ public sealed class MapboxTileLayer : MonoBehaviour
         public string loadedStyle;
         public string requestedStyle;
         public bool loading;
-        public int z, x, y;
+        public int generation;           // tăng khi huỷ → coroutine cũ tự bỏ kết quả
+        public UnityWebRequest request;  // đang tải từ mạng
+        public int z, x, y;              // x đã quấn quanh kinh tuyến 180 (để tải)
+        public int tx;                   // x chưa quấn (để đặt vị trí)
     }
 
     private readonly Dictionary<long, Tile> _tiles = new Dictionary<long, Tile>();
     private readonly List<Tile> _queue = new List<Tile>();
+    private readonly HashSet<long> _needed = new HashSet<long>();
+    private readonly List<long> _scratchKeys = new List<long>();
     private RectTransform _rect;
     private Vector2 _lastSize;
-    private bool _dirty = true;
+    private bool _tilesDirty = true;     // cần dựng lại lưới (tile tải xong, đổi theme…)
+    private bool _viewDirty = true;      // khung nhìn đổi → báo OnViewChanged
+    private bool _queueUnsorted;
     private int _activeRequests;
     private string _token;
     private static bool _loggedCachePath;
@@ -89,11 +129,23 @@ public sealed class MapboxTileLayer : MonoBehaviour
         _loggedCachePath = false;
     }
 
-    // Khung nhìn hiện tại.
-    private int _tileZoom;
-    private double _scale;            // đơn vị UI cho mỗi pixel thế giới ở _tileZoom
-    private double _centerPx, _centerPy;
-    private Vector2 _anchorLocal;     // vị trí (UI, từ góc dưới-trái) của điểm tâm
+    // ---- Khung nhìn ----
+    private enum PendingInit { None, Anchor, Fit, View }
+    private PendingInit _pendingInit = PendingInit.Anchor;
+    private double _pendingLat, _pendingLon;
+    private float _pendingZoom;
+
+    private bool _hasView;
+    private double _cx, _cy;   // pixel thế giới (zoom 0) tại tâm khung
+    private double _z;         // zoom lẻ
+    private int _tileZoom = -1;
+    private int _lastSortedTileZoom = -1;
+
+    // ---- Hoạt cảnh (nút + / − / ⊕) ----
+    private bool _animating;
+    private bool _animUserZoom;
+    private double _animFromX, _animFromY, _animToX, _animToY, _animFromZ, _animToZ;
+    private float _animTime, _animDuration;
 
     private string CurrentStyle => ThemeManager.Mode == ThemeMode.Dark ? styleDark : styleLight;
 
@@ -107,19 +159,28 @@ public sealed class MapboxTileLayer : MonoBehaviour
     private void OnEnable()
     {
         _token = MapboxToken.Get();
-        ThemeManager.OnThemeChanged += MarkDirty;
-        _dirty = true;
+        MapboxTileCache.SetLimit(CacheRoot, maxCacheMB);
+        ThemeManager.OnThemeChanged += MarkTilesDirty;
+        _tilesDirty = _viewDirty = true;
         ApplyReadyVisuals();
     }
 
     private void OnDisable()
     {
-        ThemeManager.OnThemeChanged -= MarkDirty;
+        ThemeManager.OnThemeChanged -= MarkTilesDirty;
         StopAllCoroutines();
         _activeRequests = 0;
         _queue.Clear();
+        _animating = false;
         foreach (Tile tile in _tiles.Values)
         {
+            if (tile.request != null)
+            {
+                tile.request.Abort();
+                tile.request.Dispose(); // coroutine đã dừng nên khối using không tự Dispose
+                tile.request = null;
+            }
+            tile.generation++;
             tile.loading = false;
             tile.requestedStyle = tile.loadedStyle; // tile đang tải dở → lần sau bật lại sẽ được xếp hàng tải lại
         }
@@ -134,19 +195,29 @@ public sealed class MapboxTileLayer : MonoBehaviour
 
     private void Update()
     {
+        if (_animating)
+            StepAnimation();
+    }
+
+    // LateUpdate: thao tác kéo / pinch trong Update của MapPanner được áp dụng ngay trong frame đó.
+    private void LateUpdate()
+    {
         if (_rect.rect.size != _lastSize)
-            _dirty = true;
-        if (_dirty)
+            _tilesDirty = _viewDirty = true;
+        if (_tilesDirty || _viewDirty)
         {
-            _dirty = false;
+            bool viewChanged = _viewDirty;
+            _tilesDirty = _viewDirty = false;
             Rebuild();
+            if (viewChanged && _hasView && IsReady)
+                OnViewChanged?.Invoke();
         }
         PumpQueue();
     }
 
     // ---------- Cấu hình từ màn hình ----------
 
-    /// <summary>Đặt toạ độ tâm (vd NTUT) tại vị trí normalized của khung, zoom cho trước.</summary>
+    /// <summary>Khung ban đầu: toạ độ (vd NTUT) tại vị trí normalized của khung, zoom cho trước.</summary>
     public void SetAnchor(double latitude, double longitude, Vector2 normalized, float zoomLevel)
     {
         frameMode = FrameMode.AnchorPoint;
@@ -154,20 +225,224 @@ public sealed class MapboxTileLayer : MonoBehaviour
         anchorLongitude = longitude;
         anchorNormalized = normalized;
         zoom = zoomLevel;
-        _dirty = true;
+        RequestInit(PendingInit.Anchor);
     }
 
-    /// <summary>Vừa khung 4 góc (vd khuôn viên NTUT), zoom tự tính trong [min, max].</summary>
+    /// <summary>Khung ban đầu vừa 4 góc (vd khuôn viên NTUT), zoom tự tính trong [min, max].</summary>
     public void SetFitBounds(GeoQuad bounds, float min, float max)
     {
         frameMode = FrameMode.FitBounds;
         fitBounds = bounds;
         minZoom = min;
         maxZoom = max;
-        _dirty = true;
+        RequestInit(PendingInit.Fit);
     }
 
-    private void MarkDirty() => _dirty = true;
+    /// <summary>Khung ban đầu: tâm khung tại toạ độ, zoom cho trước (bàn giao khi chuyển màn bản đồ).</summary>
+    public void SetView(double latitude, double longitude, float zoomLevel)
+    {
+        _pendingLat = latitude;
+        _pendingLon = longitude;
+        _pendingZoom = zoomLevel;
+        RequestInit(PendingInit.View);
+    }
+
+    /// <summary>Phạm vi zoom và vùng được kéo tâm khung tới.</summary>
+    public void SetLimits(float min, float max, GeoQuad bounds)
+    {
+        viewMinZoom = Mathf.Min(min, max);
+        viewMaxZoom = Mathf.Max(min, max);
+        panBounds = bounds;
+        if (_hasView)
+        {
+            ClampView();
+            MarkViewDirty();
+        }
+    }
+
+    private void RequestInit(PendingInit mode)
+    {
+        _pendingInit = mode;
+        _animating = false;
+        _tilesDirty = _viewDirty = true;
+        if (_rect != null && _rect.rect.width > 1 && _rect.rect.height > 1)
+            ApplyPendingInit(_rect.rect.size); // tính ngay để Normalize() đúng trong cùng frame
+    }
+
+    private void MarkTilesDirty() => _tilesDirty = true;
+
+    private void MarkViewDirty() => _tilesDirty = _viewDirty = true;
+
+    // ---------- Thao tác (MapPanner / MapZoomControls) ----------
+
+    /// <summary>Kéo bản đồ theo <paramref name="deltaUI"/> (đơn vị UI của khung).</summary>
+    public void PanBy(Vector2 deltaUI)
+    {
+        if (!_hasView || deltaUI == Vector2.zero)
+            return;
+        _animating = false;
+        double s = Math.Pow(2.0, _z);
+        _cx -= deltaUI.x / s;
+        _cy += deltaUI.y / s;
+        ClampView();
+        MarkViewDirty();
+    }
+
+    /// <summary>Zoom thêm <paramref name="deltaZoom"/>, giữ điểm <paramref name="localPoint"/> (từ góc dưới-trái khung) đứng yên.</summary>
+    public void ZoomAround(Vector2 localPoint, float deltaZoom)
+    {
+        if (!_hasView || Mathf.Approximately(deltaZoom, 0f))
+            return;
+        _animating = false;
+        float before = (float)_z;
+        SetZoomAround(localPoint, _z + deltaZoom);
+        if (!Mathf.Approximately(before, (float)_z))
+            OnUserZoom?.Invoke(before, (float)_z);
+    }
+
+    /// <summary>Nút + / −: zoom mượt quanh tâm khung (bấm liên tiếp thì cộng dồn).</summary>
+    public void AnimateZoomBy(float deltaZoom, float duration)
+    {
+        if (!_hasView)
+            return;
+        double fromZ = _animating && _animUserZoom ? _animToZ : _z;
+        double toZ = Clamp(fromZ + deltaZoom, viewMinZoom, viewMaxZoom);
+        StartAnimation(_cx, _cy, toZ, duration, userZoom: true);
+    }
+
+    /// <summary>Nút ⊕: bay tới toạ độ (tâm khung) ở mức zoom cho trước.</summary>
+    public void AnimateTo(double latitude, double longitude, float zoomLevel, float duration)
+    {
+        if (!_hasView)
+            return;
+        WebMercator.LatLonToPixel(latitude, longitude, 0, out double px, out double py);
+        px = NearestCopyX(px); // bay theo đường ngắn nhất quanh kinh tuyến 180
+        StartAnimation(px, py, Clamp(zoomLevel, viewMinZoom, viewMaxZoom), duration, userZoom: false);
+    }
+
+    /// <summary>Toạ độ tâm khung hiện tại.</summary>
+    public void GetCenter(out double latitude, out double longitude)
+    {
+        WebMercator.PixelToLatLon(_cx, _cy, 0, out latitude, out longitude);
+        longitude = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0; // tâm có thể đã đi quá một vòng
+    }
+
+    /// <summary>Điểm màn hình → điểm trong khung (từ góc dưới-trái), để zoom quanh ngón tay / con trỏ.</summary>
+    public Vector2 ScreenToLocal(Vector2 screenPoint, Camera eventCamera)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(_rect, screenPoint, eventCamera, out Vector2 local);
+        return local - _rect.rect.min;
+    }
+
+    /// <summary>Tâm khung (đơn vị UI, từ góc dưới-trái).</summary>
+    public Vector2 LocalCenter => _rect.rect.size * 0.5f;
+
+    private void StartAnimation(double toX, double toY, double toZ, float duration, bool userZoom)
+    {
+        _animFromX = _cx; _animFromY = _cy; _animFromZ = _z;
+        _animToX = toX; _animToY = toY; _animToZ = toZ;
+        _animTime = 0f;
+        _animDuration = Mathf.Max(0.01f, duration);
+        _animUserZoom = userZoom;
+        _animating = true;
+    }
+
+    private void StepAnimation()
+    {
+        _animTime += Time.unscaledDeltaTime;
+        float t = Mathf.Clamp01(_animTime / _animDuration);
+        float e = 1f - (1f - t) * (1f - t) * (1f - t); // ease-out
+        float before = (float)_z;
+        _cx = _animFromX + (_animToX - _animFromX) * e;
+        _cy = _animFromY + (_animToY - _animFromY) * e;
+        _z = _animFromZ + (_animToZ - _animFromZ) * e;
+        if (t >= 1f)
+            _animating = false;
+        ClampView();
+        MarkViewDirty();
+        if (_animUserZoom && !Mathf.Approximately(before, (float)_z))
+            OnUserZoom?.Invoke(before, (float)_z);
+    }
+
+    private void SetZoomAround(Vector2 localPoint, double newZoom)
+    {
+        Vector2 size = _rect.rect.size;
+        double s = Math.Pow(2.0, _z);
+        double dx = localPoint.x - size.x / 2.0, dy = localPoint.y - size.y / 2.0;
+        double wx = _cx + dx / s, wy = _cy - dy / s; // điểm thế giới dưới ngón / con trỏ
+        _z = Clamp(newZoom, viewMinZoom, viewMaxZoom);
+        double s2 = Math.Pow(2.0, _z);
+        _cx = wx - dx / s2;
+        _cy = wy + dy / s2;
+        ClampView();
+        MarkViewDirty();
+    }
+
+    private void ClampView()
+    {
+        _z = Clamp(_z, viewMinZoom, viewMaxZoom);
+        if (panBounds.IsSet)
+        {
+            GetQuadPixels(panBounds, out double minX, out double minY, out double maxX, out double maxY);
+            _cx = Clamp(_cx, minX, maxX);
+            _cy = Clamp(_cy, minY, maxY);
+        }
+
+        // Vĩ độ: trong giới hạn Web Mercator (±85.05°) — giữ khung không lộ ra ngoài mép trên / dưới thế giới
+        // khi được; thế giới thấp hơn khung (zoom rất nhỏ) thì đặt giữa. Kinh độ: vòng quanh tự do.
+        double ts = WebMercator.TileSize;
+        double halfH = (_rect != null ? _rect.rect.height : 0f) / 2.0 / Math.Pow(2.0, _z);
+        _cy = halfH * 2 >= ts ? ts / 2 : Clamp(_cy, halfH, ts - halfH);
+
+        // Giữ tâm kinh độ trong một vòng (chỉ dời cả vòng khi ra quá xa — tránh dựng lại lưới khi vừa qua kinh tuyến 180).
+        if (_cx < -ts || _cx > 2 * ts)
+            ShiftWorld(-Math.Floor(_cx / ts) * ts);
+    }
+
+    /// <summary>Dời tâm khung nguyên vòng Trái Đất (đổi khoá tile chưa quấn → tile dựng lại từ cache).</summary>
+    private void ShiftWorld(double dx)
+    {
+        _cx += dx;
+        if (_animating)
+        {
+            _animFromX += dx;
+            _animToX += dx;
+        }
+    }
+
+    private void ApplyPendingInit(Vector2 size)
+    {
+        switch (_pendingInit)
+        {
+            case PendingInit.Fit when fitBounds.IsSet:
+            {
+                GetQuadPixels(fitBounds, out double minX, out double minY, out double maxX, out double maxY);
+                double w0 = Math.Max(1e-12, maxX - minX), h0 = Math.Max(1e-12, maxY - minY);
+                double zx = Math.Log(Math.Max(1, size.x - 2 * fitPadding) / w0, 2);
+                double zy = Math.Log(Math.Max(1, size.y - 2 * fitPadding) / h0, 2);
+                _z = Clamp(Math.Min(zx, zy), minZoom, maxZoom);
+                _cx = (minX + maxX) / 2;
+                _cy = (minY + maxY) / 2;
+                break;
+            }
+            case PendingInit.View:
+                WebMercator.LatLonToPixel(_pendingLat, _pendingLon, 0, out _cx, out _cy);
+                _z = _pendingZoom;
+                break;
+            default: // Anchor (hoặc Fit thiếu 4 góc)
+            {
+                _z = zoom;
+                double s = Math.Pow(2.0, _z);
+                WebMercator.LatLonToPixel(anchorLatitude, anchorLongitude, 0, out double ax, out double ay);
+                _cx = ax + (size.x / 2.0 - anchorNormalized.x * size.x) / s;
+                _cy = ay - (size.y / 2.0 - anchorNormalized.y * size.y) / s;
+                break;
+            }
+        }
+        _pendingInit = PendingInit.None;
+        _hasView = true;
+        ClampView();
+    }
 
     // ---------- Chiếu toạ độ ----------
 
@@ -175,11 +450,13 @@ public sealed class MapboxTileLayer : MonoBehaviour
     public Vector2 Normalize(double latitude, double longitude)
     {
         Vector2 size = _rect != null ? _rect.rect.size : Vector2.one;
-        if (size.x <= 0 || size.y <= 0)
+        if (size.x <= 0 || size.y <= 0 || !_hasView)
             return new Vector2(0.5f, 0.5f);
-        WebMercator.LatLonToPixel(latitude, longitude, _tileZoom, out double px, out double py);
-        double ux = _anchorLocal.x + (px - _centerPx) * _scale;
-        double uy = _anchorLocal.y - (py - _centerPy) * _scale;
+        WebMercator.LatLonToPixel(latitude, longitude, 0, out double px, out double py);
+        px = NearestCopyX(px); // kinh độ vòng quanh: vẽ ở bản sao gần tâm khung nhất
+        double s = Math.Pow(2.0, _z);
+        double ux = size.x / 2.0 + (px - _cx) * s;
+        double uy = size.y / 2.0 - (py - _cy) * s;
         return new Vector2((float)(ux / size.x), (float)(uy / size.y));
     }
 
@@ -198,113 +475,185 @@ public sealed class MapboxTileLayer : MonoBehaviour
             return;
         }
 
-        // 1. Tâm + zoom.
-        double z;
-        if (frameMode == FrameMode.FitBounds && fitBounds.IsSet)
-        {
-            GetBoundsPixels(0, out double minX, out double minY, out double maxX, out double maxY);
-            double w0 = Math.Max(1e-9, maxX - minX), h0 = Math.Max(1e-9, maxY - minY);
-            double zx = Math.Log(Math.Max(1, size.x - 2 * fitPadding) / w0, 2);
-            double zy = Math.Log(Math.Max(1, size.y - 2 * fitPadding) / h0, 2);
-            z = Math.Max(minZoom, Math.Min(maxZoom, Math.Min(zx, zy)));
-            _tileZoom = Mathf.Clamp((int)Math.Floor(z), 0, 22);
-            GetBoundsPixels(_tileZoom, out minX, out minY, out maxX, out maxY);
-            _centerPx = (minX + maxX) / 2;
-            _centerPy = (minY + maxY) / 2;
-            _anchorLocal = new Vector2(size.x / 2f, size.y / 2f);
-        }
-        else
-        {
-            z = zoom;
-            _tileZoom = Mathf.Clamp((int)Math.Floor(z), 0, 22);
-            WebMercator.LatLonToPixel(anchorLatitude, anchorLongitude, _tileZoom, out _centerPx, out _centerPy);
-            _anchorLocal = new Vector2(anchorNormalized.x * size.x, anchorNormalized.y * size.y);
-        }
-        _scale = Math.Pow(2.0, z - _tileZoom);
+        if (_pendingInit != PendingInit.None)
+            ApplyPendingInit(size);
+        if (!_hasView)
+            return;
 
-        // 2. Các tile phủ khung + dư marginTiles mỗi phía.
+        // 1. Cấp tile = zoom nguyên gần nhất, có trễ.
+        int previousLevel = _tileZoom;
+        if (_tileZoom < 0 || Math.Abs(_z - _tileZoom) > tileZoomHysteresis)
+            _tileZoom = Mathf.Clamp((int)Math.Round(_z), 0, 22);
+        bool levelChanged = previousLevel != _tileZoom;
+
+        int level = _tileZoom;
+        int n = 1 << level;
         double ts = WebMercator.TileSize;
-        double left = _centerPx - _anchorLocal.x / _scale - marginTiles * ts;
-        double right = _centerPx + (size.x - _anchorLocal.x) / _scale + marginTiles * ts;
-        double top = _centerPy - (size.y - _anchorLocal.y) / _scale - marginTiles * ts;
-        double bottom = _centerPy + _anchorLocal.y / _scale + marginTiles * ts;
-        int n = 1 << _tileZoom;
-        int x0 = (int)Math.Floor(left / ts), x1 = (int)Math.Floor(right / ts);
-        int y0 = Math.Max(0, (int)Math.Floor(top / ts)), y1 = Math.Min(n - 1, (int)Math.Floor(bottom / ts));
-        PanMargin = new Vector2((float)(marginTiles * ts * _scale), (float)(marginTiles * ts * _scale));
+        double scale = Math.Pow(2.0, _z - level);          // UI / pixel thế giới ở cấp tile
+        double cxL = _cx * n, cyL = _cy * n;               // tâm khung ở cấp tile
+        double halfW = size.x / 2.0 / scale, halfH = size.y / 2.0 / scale;
+
+        // Vùng nhìn thấy (để biết đã phủ kín chưa) và vùng cần tải (thêm marginTiles mỗi phía).
+        int vx0 = (int)Math.Floor((cxL - halfW) / ts), vx1 = (int)Math.Floor((cxL + halfW) / ts);
+        int vy0 = Math.Max(0, (int)Math.Floor((cyL - halfH) / ts)), vy1 = Math.Min(n - 1, (int)Math.Floor((cyL + halfH) / ts));
+        int margin = level < lowZoomLevel ? lowZoomMarginTiles : marginTiles; // zoom thấp: tile to, ít dư cũng đủ
+        int x0 = vx0 - margin, x1 = vx1 + margin;
+        int y0 = Math.Max(0, vy0 - margin), y1 = Math.Min(n - 1, vy1 + margin);
 
         string style = CurrentStyle;
-        var needed = new HashSet<long>();
+        bool covers = true;
+        _needed.Clear();
         for (int ty = y0; ty <= y1; ty++)
             for (int tx = x0; tx <= x1; tx++)
             {
-                int wx = ((tx % n) + n) % n; // quấn quanh kinh tuyến 180
-                long key = Key(_tileZoom, tx, ty);
-                needed.Add(key);
+                long key = Key(level, tx, ty);
+                _needed.Add(key);
                 if (!_tiles.TryGetValue(key, out Tile tile))
                 {
-                    tile = new Tile { z = _tileZoom, x = wx, y = ty, image = CreateImage(tx, ty) };
+                    int wx = ((tx % n) + n) % n; // quấn quanh kinh tuyến 180
+                    tile = new Tile { z = level, x = wx, y = ty, tx = tx, image = CreateImage(level, tx, ty) };
                     _tiles.Add(key, tile);
                 }
-                PlaceTile(tile.image, tx, ty);
+                PlaceTile(tile, size);
                 if (tile.loadedStyle != style && tile.requestedStyle != style)
                 {
                     tile.requestedStyle = style;
                     if (!_queue.Contains(tile))
+                    {
                         _queue.Add(tile);
+                        _queueUnsorted = true;
+                    }
                 }
+                if (tx >= vx0 && tx <= vx1 && ty >= vy0 && ty <= vy1 && tile.texture == null)
+                    covers = false;
             }
+        CoversView = covers;
 
-        // Bỏ tile không còn cần (đổi zoom / kích thước).
-        var remove = new List<long>();
+        // 2. Tile ngoài vùng cần: cấp hiện tại → bỏ; cấp cũ → giữ làm nền nếu đã có ảnh, còn trong khung
+        //    và cấp mới chưa phủ kín.
+        _scratchKeys.Clear();
+        int backCount = 0;
         foreach (KeyValuePair<long, Tile> pair in _tiles)
-            if (!needed.Contains(pair.Key))
-                remove.Add(pair.Key);
-        foreach (long key in remove)
         {
-            Tile tile = _tiles[key];
-            _queue.Remove(tile);
-            DestroyTexture(tile);
-            if (tile.image != null)
-                Destroy(tile.image.gameObject);
-            _tiles.Remove(key);
+            if (_needed.Contains(pair.Key))
+                continue;
+            Tile tile = pair.Value;
+            bool keep = tile.z != level && !covers && tile.texture != null && backCount < maxBackTiles;
+            if (keep)
+            {
+                PlaceTile(tile, size);
+                keep = IsTileVisible(tile, size);
+            }
+            if (keep)
+            {
+                backCount++;
+                if (tile.loading || _queue.Contains(tile))
+                    CancelLoad(tile); // tile nền không tải lại (vd đổi theme) — đã có ảnh
+                if (levelChanged)
+                    tile.image.transform.SetAsFirstSibling(); // nằm dưới tile cấp mới
+            }
+            else
+            {
+                _scratchKeys.Add(pair.Key);
+            }
         }
+        foreach (long key in _scratchKeys)
+            RemoveTile(key);
 
-        if (IsReady)
-            OnMapChanged?.Invoke(); // vị trí Normalize có thể đã đổi
+        if (_queueUnsorted || _lastSortedTileZoom != level || levelChanged)
+            SortQueue(level, cxL, cyL);
     }
 
-    private void GetBoundsPixels(int z, out double minX, out double minY, out double maxX, out double maxY)
+    /// <summary>Tile gần tâm khung tải trước.</summary>
+    private void SortQueue(int level, double cxL, double cyL)
+    {
+        _queueUnsorted = false;
+        _lastSortedTileZoom = level;
+        double ts = WebMercator.TileSize;
+        _queue.Sort((a, b) =>
+        {
+            double da = TileDistance(a, cxL, cyL, ts), db = TileDistance(b, cxL, cyL, ts);
+            return da.CompareTo(db);
+        });
+    }
+
+    private static double TileDistance(Tile t, double cxL, double cyL, double ts)
+    {
+        double dx = (t.tx + 0.5) * ts - cxL, dy = (t.y + 0.5) * ts - cyL;
+        return dx * dx + dy * dy;
+    }
+
+    private bool IsTileVisible(Tile tile, Vector2 size)
+    {
+        RectTransform rect = tile.image.rectTransform;
+        Vector2 p = rect.anchoredPosition, s = rect.sizeDelta;
+        return p.x < size.x && p.x + s.x > 0 && p.y < size.y && p.y + s.y > 0;
+    }
+
+    private void RemoveTile(long key)
+    {
+        Tile tile = _tiles[key];
+        CancelLoad(tile);
+        DestroyTexture(tile);
+        if (tile.image != null)
+            Destroy(tile.image.gameObject);
+        tile.image = null;
+        _tiles.Remove(key);
+    }
+
+    /// <summary>Gỡ khỏi hàng đợi; đang tải thì huỷ yêu cầu (coroutine cũ sẽ tự bỏ kết quả).</summary>
+    private void CancelLoad(Tile tile)
+    {
+        _queue.Remove(tile);
+        if (tile.loading)
+        {
+            tile.generation++;
+            tile.loading = false;
+            _activeRequests = Math.Max(0, _activeRequests - 1);
+            if (tile.request != null)
+            {
+                tile.request.Abort();
+                tile.request = null; // khối using trong coroutine sẽ Dispose
+            }
+        }
+        tile.requestedStyle = tile.loadedStyle;
+    }
+
+    private static void GetQuadPixels(GeoQuad quad, out double minX, out double minY, out double maxX, out double maxY)
     {
         minX = minY = double.MaxValue;
         maxX = maxY = double.MinValue;
-        foreach (GeoPoint p in new[] { fitBounds.topLeft, fitBounds.topRight, fitBounds.bottomLeft, fitBounds.bottomRight })
+        foreach (GeoPoint p in new[] { quad.topLeft, quad.topRight, quad.bottomLeft, quad.bottomRight })
         {
-            WebMercator.LatLonToPixel(p.latitude, p.longitude, z, out double px, out double py);
+            WebMercator.LatLonToPixel(p.latitude, p.longitude, 0, out double px, out double py);
             minX = Math.Min(minX, px); maxX = Math.Max(maxX, px);
             minY = Math.Min(minY, py); maxY = Math.Max(maxY, py);
         }
     }
 
-    private RawImage CreateImage(int tx, int ty)
+    private RawImage CreateImage(int level, int tx, int ty)
     {
-        var go = new GameObject($"Tile {_tileZoom}/{tx}/{ty}", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+        var go = new GameObject($"Tile {level}/{tx}/{ty}", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
         go.transform.SetParent(transform, false);
         var image = go.GetComponent<RawImage>();
         image.raycastTarget = false;
         image.enabled = false; // hiện khi đã có ảnh
-        return image;
-    }
-
-    private void PlaceTile(RawImage image, int tx, int ty)
-    {
-        double ts = WebMercator.TileSize;
         var rect = image.rectTransform;
         rect.anchorMin = rect.anchorMax = Vector2.zero;
         rect.pivot = Vector2.zero;
-        float x = (float)(_anchorLocal.x + (tx * ts - _centerPx) * _scale);
-        float y = (float)(_anchorLocal.y - ((ty + 1) * ts - _centerPy) * _scale);
-        float s = (float)(ts * _scale);
+        return image;
+    }
+
+    /// <summary>Đặt tile theo khung nhìn hiện tại (mỗi cấp có hệ số phóng riêng).</summary>
+    private void PlaceTile(Tile tile, Vector2 size)
+    {
+        double ts = WebMercator.TileSize;
+        double scale = Math.Pow(2.0, _z - tile.z);
+        double cxL = _cx * (1 << tile.z), cyL = _cy * (1 << tile.z);
+        var rect = tile.image.rectTransform;
+        float x = (float)(size.x / 2.0 + (tile.tx * ts - cxL) * scale);
+        float y = (float)(size.y / 2.0 - ((tile.y + 1) * ts - cyL) * scale);
+        float s = (float)(ts * scale);
         rect.anchoredPosition = new Vector2(x, y);
         rect.sizeDelta = new Vector2(s + 0.5f, s + 0.5f); // chồng 0.5 px để không lộ khe giữa các tile
     }
@@ -321,11 +670,11 @@ public sealed class MapboxTileLayer : MonoBehaviour
                 continue;
             tile.loading = true;
             _activeRequests++;
-            StartCoroutine(LoadTile(tile, tile.requestedStyle));
+            StartCoroutine(LoadTile(tile, tile.requestedStyle, tile.generation));
         }
     }
 
-    private IEnumerator LoadTile(Tile tile, string style)
+    private IEnumerator LoadTile(Tile tile, string style, int generation)
     {
         string cachePath = CachePath(style, tile.z, tile.x, tile.y);
         Texture2D texture = null;
@@ -342,6 +691,10 @@ public sealed class MapboxTileLayer : MonoBehaviour
                     Destroy(texture);
                     texture = null;
                 }
+                else
+                {
+                    MapboxTileCache.Touch(cachePath); // LRU: vừa dùng
+                }
             }
             catch (Exception e)
             {
@@ -357,8 +710,13 @@ public sealed class MapboxTileLayer : MonoBehaviour
             using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(url, true))
             {
                 request.timeout = timeoutSeconds;
+                tile.request = request;
                 yield return request.SendWebRequest();
 
+                if (tile.generation != generation)
+                    yield break; // đã huỷ (ra khỏi khung / đổi cấp zoom) — không in cảnh báo
+
+                tile.request = null;
                 if (request.result == UnityWebRequest.Result.Success)
                 {
                     texture = DownloadHandlerTexture.GetContent(request);
@@ -370,6 +728,13 @@ public sealed class MapboxTileLayer : MonoBehaviour
                     Debug.LogWarning($"[Mapbox] Tải tile {tile.z}/{tile.x}/{tile.y} lỗi (HTTP {request.responseCode}, {request.result}).");
                 }
             }
+        }
+
+        if (tile.generation != generation)
+        {
+            if (texture != null)
+                Destroy(texture);
+            yield break;
         }
 
         _activeRequests = Math.Max(0, _activeRequests - 1);
@@ -396,6 +761,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
         tile.loadedStyle = style;
         tile.image.texture = texture;
         tile.image.enabled = true;
+        _tilesDirty = true; // có thể đã phủ kín → bỏ tile nền cấp cũ
         SetReady(true);
     }
 
@@ -416,9 +782,11 @@ public sealed class MapboxTileLayer : MonoBehaviour
 
     // ---------- Cache ----------
 
+    private static string CacheRoot => Path.Combine(Application.persistentDataPath, "mapbox_tiles");
+
     private string CachePath(string style, int z, int x, int y)
     {
-        string root = Path.Combine(Application.persistentDataPath, "mapbox_tiles");
+        string root = CacheRoot;
         if (!_loggedCachePath)
         {
             _loggedCachePath = true;
@@ -462,6 +830,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllBytes(path, bytes);
             File.WriteAllText(path + ".expires", DateTime.UtcNow.AddSeconds(seconds).Ticks.ToString());
+            MapboxTileCache.Added(CacheRoot, bytes.Length);
         }
         catch (Exception e)
         {
@@ -470,6 +839,33 @@ public sealed class MapboxTileLayer : MonoBehaviour
     }
 
     // ---------- Tiện ích ----------
+
+    /// <summary>Hộp vuông ±<paramref name="radiusMeters"/> quanh một điểm (vùng kéo bản đồ thành phố).</summary>
+    public static GeoQuad BoundsAround(double latitude, double longitude, double radiusMeters)
+    {
+        GeoMath.MetersToDegrees(latitude, radiusMeters, radiusMeters, out double dLat, out double dLon);
+        return new GeoQuad(latitude + dLat, latitude - dLat, longitude - dLon, longitude + dLon);
+    }
+
+    /// <summary>Hộp bao 4 góc, nới thêm <paramref name="meters"/> mỗi phía (vùng kéo bản đồ khuôn viên).</summary>
+    public static GeoQuad Expand(GeoQuad quad, double meters)
+    {
+        double north = Math.Max(Math.Max(quad.topLeft.latitude, quad.topRight.latitude), Math.Max(quad.bottomLeft.latitude, quad.bottomRight.latitude));
+        double south = Math.Min(Math.Min(quad.topLeft.latitude, quad.topRight.latitude), Math.Min(quad.bottomLeft.latitude, quad.bottomRight.latitude));
+        double west = Math.Min(Math.Min(quad.topLeft.longitude, quad.topRight.longitude), Math.Min(quad.bottomLeft.longitude, quad.bottomRight.longitude));
+        double east = Math.Max(Math.Max(quad.topLeft.longitude, quad.topRight.longitude), Math.Max(quad.bottomLeft.longitude, quad.bottomRight.longitude));
+        GeoMath.MetersToDegrees((north + south) / 2, meters, meters, out double dLat, out double dLon);
+        return new GeoQuad(north + dLat, south - dLat, west - dLon, east + dLon);
+    }
+
+    /// <summary>x (pixel thế giới, zoom 0) của bản sao gần tâm khung nhất.</summary>
+    private double NearestCopyX(double px)
+    {
+        double ts = WebMercator.TileSize;
+        return px + ts * Math.Round((_cx - px) / ts);
+    }
+
+    private static double Clamp(double v, double min, double max) => v < min ? min : v > max ? max : v;
 
     private static long Key(int z, int x, int y) => ((long)z << 48) ^ ((long)(x & 0xFFFFFF) << 24) ^ (y & 0xFFFFFF);
 
