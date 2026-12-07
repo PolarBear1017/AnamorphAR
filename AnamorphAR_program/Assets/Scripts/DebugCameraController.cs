@@ -57,9 +57,17 @@ public class DebugCameraController : MonoBehaviour
     private void Start()
     {
         // 從攝影機初始歐拉角同步 yaw / pitch，避免第一次旋轉視角時發生跳動
-        Vector3 initialEuler = transform.eulerAngles;
-        yaw = initialEuler.y;
-        pitch = NormalizePitch(initialEuler.x);
+        SyncRotationFromTransform();
+    }
+
+    /// <summary>
+    /// 在外部程式（例如進入關卡自動對準模型）調整攝影機朝向後呼叫，同步內部 yaw / pitch 避免拖曳時視角跳動。
+    /// </summary>
+    public void SyncRotationFromTransform()
+    {
+        Vector3 currentEuler = transform.eulerAngles;
+        yaw = currentEuler.y;
+        pitch = NormalizePitch(currentEuler.x);
     }
 
     private void Update()
@@ -156,7 +164,7 @@ public class DebugCameraController : MonoBehaviour
             return;
         }
 
-        if (keyboard.rKey.wasPressedThisFrame && placementController != null)
+        if (keyboard.rKey.wasPressedThisFrame && placementController != null && placementController.isActiveAndEnabled)
         {
             placementController.ResetPlacement();
         }

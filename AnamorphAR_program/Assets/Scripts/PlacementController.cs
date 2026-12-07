@@ -57,6 +57,20 @@ public class PlacementController : MonoBehaviour
     }
 
     /// <summary>
+    /// 直接將謎題放置並顯示於指定世界座標（供進入關卡自動顯示模型時呼叫，不需點擊地板）。
+    /// </summary>
+    public void PlaceAt(Vector3 worldPosition)
+    {
+        if (puzzleRoot == null)
+        {
+            Debug.LogWarning("[PlacementController] 尚未指定 puzzleRoot，無法顯示謎題。", this);
+            return;
+        }
+
+        PlacePuzzle(worldPosition);
+    }
+
+    /// <summary>
     /// 隱藏謎題並解除放置鎖定，讓玩家可重新點擊放置，同時重置解謎評估狀態。
     /// </summary>
     public void ResetPlacement()

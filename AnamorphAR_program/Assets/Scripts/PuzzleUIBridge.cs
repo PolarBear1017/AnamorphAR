@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 橋接 First Light UI（AnamorphARUIFlow / PlayScreen）與 3D 拼圖系統（PuzzleLoader / PuzzleEvaluator / PlacementController / DebugCameraController）。
-/// 負責在進入 Play 畫面時依 CurrentSpotId 載入對應關卡模型、切換 3D 控制啟停，並自動隱藏假相機與原型滑桿。
+/// 負責在進入 Play 畫面時依 CurrentSpotId 自動載入並顯示對應關卡模型、將預設鏡頭對準模型、切換 3D 控制啟停，並自動隱藏假相機與原型滑桿。
 /// </summary>
 public class PuzzleUIBridge : MonoBehaviour
 {
@@ -28,6 +28,19 @@ public class PuzzleUIBridge : MonoBehaviour
 
     [Tooltip("選填；電腦端測試用走位攝影機控制器（僅在 Play 畫面啟用）。")]
     [SerializeField] private DebugCameraController debugCameraController;
+
+    [Header("自動顯示與預設鏡頭設定")]
+    [Tooltip("勾選後進入 Play 畫面會自動載入並顯示拼圖模型，不需再透過滑鼠左鍵點擊地板生成。")]
+    [SerializeField] private bool autoShowPuzzleOnEnter = true;
+
+    [Tooltip("自動顯示模式中，PuzzleRoot 的預設擺放世界座標。")]
+    [SerializeField] private Vector3 defaultPuzzlePosition = Vector3.zero;
+
+    [Tooltip("勾選後進入關卡會自動將預設遊戲鏡頭移至模型斜前方並對準模型中心。")]
+    [SerializeField] private bool autoFocusCameraOnModel = true;
+
+    [Tooltip("自動對準時，攝影機相對於模型中心的起始偏移（預設偏離答案視角，讓碎片呈現散開狀態且位於畫面中央）。")]
+    [SerializeField] private Vector3 defaultCameraOffsetFromModel = new Vector3(1.8f, 0.4f, 2.6f);
 
     [Header("銜接行為設定")]
     [Tooltip("勾選後自動將 PlayScreen.alignmentSource 指向 PuzzleEvaluator，取代原本的 MockPuzzleProgress。")]
@@ -92,11 +105,27 @@ public class PuzzleUIBridge : MonoBehaviour
     }
 
     /// <summary>
-    /// 可選綁定至 PlayScreen.onRestart：重新放置目前關卡並歸零進度。
+    /// 可選綁定至 PlayScreen.onRestart：重置目前關卡進度並重新對準預設鏡頭（自動顯示模式下不隱藏模型）。
     /// </summary>
     public void RestartCurrentLevel()
     {
-        if (placementController != null)
+        if (autoShowPuzzleOnEnter)
+        {
+            if (placementController != null)
+            {
+                placementController.PlaceAt(defaultPuzzlePosition);
+            }
+            else if (puzzleEvaluator != null)
+            {
+                puzzleEvaluator.ResetPuzzle();
+            }
+
+            if (autoFocusCameraOnModel)
+            {
+                FocusCameraOnCurrentModel();
+            }
+        }
+        else if (placementController != null)
         {
             placementController.ResetPlacement();
         }
@@ -170,11 +199,32 @@ public class PuzzleUIBridge : MonoBehaviour
             }
         }
 
-        // 進入關卡時先重置放置狀態（等待玩家點擊平面放置新模型），並啟用 3D 互動控制器
-        if (placementController != null)
+        if (autoShowPuzzleOnEnter)
         {
-            placementController.ResetPlacement();
-            placementController.enabled = true;
+            // 自動放置並顯示模型，無需點擊地板 Raycast
+            if (placementController != null)
+            {
+                placementController.PlaceAt(defaultPuzzlePosition);
+                placementController.enabled = false;
+            }
+            else if (puzzleEvaluator != null)
+            {
+                puzzleEvaluator.ResetPuzzle();
+            }
+
+            if (autoFocusCameraOnModel)
+            {
+                FocusCameraOnCurrentModel();
+            }
+        }
+        else
+        {
+            // 手動放置模式：隱藏模型等待點擊地板（或未來 AR 平面）
+            if (placementController != null)
+            {
+                placementController.ResetPlacement();
+                placementController.enabled = true;
+            }
         }
 
         if (debugCameraController != null)
@@ -198,6 +248,31 @@ public class PuzzleUIBridge : MonoBehaviour
         if (debugCameraController != null)
         {
             debugCameraController.enabled = false;
+        }
+    }
+
+    private void FocusCameraOnCurrentModel()
+    {
+        Transform camTransform = debugCameraController != null
+            ? debugCameraController.transform
+            : (Camera.main != null ? Camera.main.transform : null);
+
+        if (camTransform == null)
+        {
+            return;
+        }
+
+        // 以剛生成的模型原點為注視中心；若尚未生成則回退至預設抬升位置
+        Vector3 modelCenter = puzzleLoader != null && puzzleLoader.CurrentModelInstance != null
+            ? puzzleLoader.CurrentModelInstance.transform.position
+            : defaultPuzzlePosition + new Vector3(0f, 1.2f, 0f);
+
+        camTransform.position = modelCenter + defaultCameraOffsetFromModel;
+        camTransform.LookAt(modelCenter);
+
+        if (debugCameraController != null)
+        {
+            debugCameraController.SyncRotationFromTransform();
         }
     }
 
