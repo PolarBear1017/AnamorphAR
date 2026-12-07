@@ -2,9 +2,10 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 負責計算攝影機與目標解謎視角（支援單一或多重答案視點）的吻合度、更新碎片材質漸變參數，並提供解謎狀態與事件供 UI 串接。
+/// 負責計算攝影機與目標解謎視角（支援單一或多重答案視點）的吻合度、更新碎片材質漸變參數，
+/// 並實作 IAlignmentSource 供 PlayScreen HUD 讀取對齊度、保持計時與通關事件。
 /// </summary>
-public class PuzzleEvaluator : MonoBehaviour
+public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
 {
     [Header("視角參考（使用 PuzzleLoader 時會自動注入）")]
     [Tooltip("玩家攝影機 Transform；若未指定，執行時會自動抓取 Camera.main。")]
@@ -39,8 +40,11 @@ public class PuzzleEvaluator : MonoBehaviour
     [Tooltip("視為視線對齊的容許角度誤差（度）；小於等於此角度時角度分數為 1。")]
     [SerializeField] private float solveAngle = 5f;
 
+    [Tooltip("對齊 100% 後需保持不動的秒數（對應 UI 規範 1 秒；設為 0 則立即通關）。")]
+    [SerializeField] private float holdDurationSeconds = 1.0f;
+
     [Header("測試除錯")]
-    [Tooltip("開啟後會於畫面左上角繪製簡易除錯數據與重置按鈕。")]
+    [Tooltip("開啟後會於畫面左上角繪製簡易除錯數據與重置按鈕（串接正式 UI 後可關閉）。")]
     [SerializeField] private bool showDebugUI = true;
 
     /// <summary>目前的視角吻合度（0.0f ~ 1.0f），多視點時取所有答案視點中的最高值。</summary>
@@ -48,6 +52,23 @@ public class PuzzleEvaluator : MonoBehaviour
 
     /// <summary>目前謎題是否已完成解謎。</summary>
     public bool IsSolved { get; private set; }
+
+    /// <summary>IAlignmentSource：目前吻合度（0 ~ 1）。</summary>
+    public float Alignment => MatchProgress;
+
+    /// <summary>IAlignmentSource：是否已對齊 100% 且正在進行保持不動倒數。</summary>
+    public bool IsHolding { get; private set; }
+
+    /// <summary>IAlignmentSource：保持不動的完成進度（0 ~ 1）。</summary>
+    public float HoldProgress => holdDurationSeconds > 0f
+        ? Mathf.Clamp01(holdTimer / holdDurationSeconds)
+        : (IsSolved ? 1f : 0f);
+
+    /// <summary>IAlignmentSource：當暫停選單或教學覆蓋層開啟時由 HUD 設為 true，暫停保持倒數與通關判定。</summary>
+    public bool Paused { get; set; }
+
+    /// <summary>目前追蹤中的攝影機 Transform。</summary>
+    public Transform CameraTransform => cameraTransform;
 
     /// <summary>當前載入模型的原點 Transform。</summary>
     public Transform ModelOrigin => modelOrigin;
@@ -58,16 +79,35 @@ public class PuzzleEvaluator : MonoBehaviour
     /// <summary>目前最接近的目標視點名稱。</summary>
     public string ClosestTargetName => ClosestTarget != null ? ClosestTarget.name : "-";
 
+    /// <summary>目前與最接近視點的距離誤差（公尺）。</summary>
+    public float CurrentDistance => currentDistance;
+
+    /// <summary>目前與最接近視點的視線夾角誤差（度）。</summary>
+    public float CurrentAngle => currentAngle;
+
+    /// <summary>目前的距離容許閾值（公尺）。</summary>
+    public float SolveDistance => solveDistance;
+
+    /// <summary>目前的角度容許閾值（度）。</summary>
+    public float SolveAngle => solveAngle;
+
+    /// <summary>場上目前是否有已放置並啟用的有效答案視點。</summary>
+    public bool HasActiveTarget => hasActiveTarget;
+
     /// <summary>當吻合度發生變化時觸發，參數為 0.0f ~ 1.0f 的進度值。</summary>
     public event Action<float> OnProgressChanged;
 
-    /// <summary>當位置與角度皆進入容許範圍完成解謎時觸發（直到重置前僅觸發一次）。</summary>
+    /// <summary>當完成對齊並保持足夠時間後觸發（既有事件，與 OnSolved 同步觸發）。</summary>
     public event Action OnPuzzleSolved;
+
+    /// <summary>IAlignmentSource：完成解謎事件，供 PlayScreen 轉場至 SuccessScreen。</summary>
+    public event Action OnSolved;
 
     private MaterialPropertyBlock propertyBlock;
     private int shaderProgressId;
     private float currentDistance;
     private float currentAngle;
+    private float holdTimer;
     private bool hasActiveTarget;
     private bool isInitialized;
 
@@ -132,6 +172,7 @@ public class PuzzleEvaluator : MonoBehaviour
         if (cameraTransform == null || targetTransforms == null || targetTransforms.Length == 0)
         {
             hasActiveTarget = false;
+            IsHolding = false;
             return;
         }
 
@@ -186,6 +227,8 @@ public class PuzzleEvaluator : MonoBehaviour
         if (bestTarget == null)
         {
             hasActiveTarget = false;
+            IsHolding = false;
+            holdTimer = 0f;
             return;
         }
 
@@ -194,8 +237,8 @@ public class PuzzleEvaluator : MonoBehaviour
         currentDistance = bestDistance;
         currentAngle = bestAngle;
 
-        // 若已解謎則維持完成狀態與 100% 材質進度，等待外部或按鈕呼叫 ResetPuzzle()
-        if (IsSolved)
+        // 暫停選單／教學開啟，或已完成解謎時，不累加保持時間也不重複觸發通關
+        if (Paused || IsSolved)
         {
             return;
         }
@@ -203,23 +246,49 @@ public class PuzzleEvaluator : MonoBehaviour
         if (bestSolved)
         {
             UpdateProgress(1f);
-            IsSolved = true;
-            OnPuzzleSolved?.Invoke();
+
+            if (holdDurationSeconds <= 0f)
+            {
+                CompleteSolve();
+                return;
+            }
+
+            // 對齊 100% 後累計保持時間（使用 unscaledDeltaTime 與 MockPuzzleProgress 行為一致）
+            IsHolding = true;
+            holdTimer += Time.unscaledDeltaTime;
+
+            if (holdTimer >= holdDurationSeconds)
+            {
+                CompleteSolve();
+            }
         }
         else
         {
+            // 一旦偏離對齊範圍則重置保持計時
+            holdTimer = 0f;
+            IsHolding = false;
             UpdateProgress(bestProgress);
         }
     }
 
     /// <summary>
-    /// 重置謎題進度與解謎狀態，並將所有碎片的 Shader 漸變參數歸零。
+    /// IAlignmentSource 介面方法：轉呼叫 ResetPuzzle() 重置進度與保持時間。
+    /// </summary>
+    public void ResetProgress()
+    {
+        ResetPuzzle();
+    }
+
+    /// <summary>
+    /// 重置謎題進度、保持計時與解謎狀態，並將所有碎片的 Shader 漸變參數歸零。
     /// </summary>
     public void ResetPuzzle()
     {
         EnsureInitialized();
 
         IsSolved = false;
+        IsHolding = false;
+        holdTimer = 0f;
         MatchProgress = 0f;
         ClosestTarget = null;
         currentDistance = 0f;
@@ -230,6 +299,14 @@ public class PuzzleEvaluator : MonoBehaviour
         OnProgressChanged?.Invoke(0f);
     }
 
+    private void CompleteSolve()
+    {
+        IsHolding = false;
+        IsSolved = true;
+        OnPuzzleSolved?.Invoke();
+        OnSolved?.Invoke();
+    }
+
     private void ClampThresholds()
     {
         // 避免 Inspector 或 PuzzleData 填入負值或反轉閾值導致計算異常
@@ -237,6 +314,7 @@ public class PuzzleEvaluator : MonoBehaviour
         maxDistance = Mathf.Max(solveDistance, maxDistance);
         solveAngle = Mathf.Clamp(solveAngle, 0f, 180f);
         maxAngle = Mathf.Clamp(maxAngle, solveAngle, 180f);
+        holdDurationSeconds = Mathf.Max(0f, holdDurationSeconds);
     }
 
     private void EnsureInitialized()
@@ -317,7 +395,9 @@ public class PuzzleEvaluator : MonoBehaviour
 
         string statusText = !hasActiveTarget
             ? "狀態：等待放置謎題..."
-            : (IsSolved ? "狀態：已解謎 (Solved)" : "狀態：尋找視角中");
+            : (IsSolved ? "狀態：已解謎 (Solved)"
+                : (IsHolding ? $"狀態：保持不動... ({HoldProgress * 100f:F0}%)"
+                    : (Paused ? "狀態：已暫停 (Paused)" : "狀態：尋找視角中")));
 
         GUI.Label(new Rect(labelX, panelRect.y + 26f, labelWidth, 20f), statusText);
         GUI.Label(new Rect(labelX, panelRect.y + 48f, labelWidth, 20f),
