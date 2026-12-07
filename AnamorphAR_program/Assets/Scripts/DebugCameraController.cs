@@ -12,11 +12,14 @@ public class DebugCameraController : MonoBehaviour
     private static readonly float[] SensitivityMultipliers = { 0.5f, 0.75f, 1.0f, 1.35f, 1.75f };
 
     [Header("移動設定")]
-    [Tooltip("一般走位移動速度（公尺/秒）。")]
-    [SerializeField] private float moveSpeed = 3f;
+    [Tooltip("一般走位移動速度（公尺/秒）。預設較慢以利精準對齊錯視視角。")]
+    [SerializeField] private float moveSpeed = 1.2f;
 
-    [Tooltip("按住 Left Shift 時的加速倍率。")]
+    [Tooltip("按住 Left Shift 時的加速倍率（用於快速繞行）。")]
     [SerializeField] private float sprintMultiplier = 2.5f;
+
+    [Tooltip("按住 Left Ctrl 時的微調減速倍率（用於貼近最佳視角時細微調整）。")]
+    [SerializeField] private float fineTuneMultiplier = 0.35f;
 
     [Header("視角旋轉")]
     [Tooltip("按住滑鼠右鍵拖曳時的基準旋轉靈敏度（度/像素）。")]
@@ -47,11 +50,21 @@ public class DebugCameraController : MonoBehaviour
             GameSettings.OnChanged += RefreshSensitivity;
             RefreshSensitivity();
         }
+
+        if (puzzleEvaluator != null)
+        {
+            puzzleEvaluator.OnSnapFinished += SyncRotationFromTransform;
+        }
     }
 
     private void OnDisable()
     {
         GameSettings.OnChanged -= RefreshSensitivity;
+
+        if (puzzleEvaluator != null)
+        {
+            puzzleEvaluator.OnSnapFinished -= SyncRotationFromTransform;
+        }
     }
 
     private void Start()
@@ -149,11 +162,21 @@ public class DebugCameraController : MonoBehaviour
             return;
         }
 
-        float currentSpeed = (keyboard.leftShiftKey.isPressed
-            ? moveSpeed * sprintMultiplier
-            : moveSpeed) * sensitivityScale;
+        float speedMultiplier = 1f;
+        if (keyboard.leftShiftKey.isPressed)
+        {
+            speedMultiplier = sprintMultiplier;
+        }
+        else if (keyboard.leftCtrlKey.isPressed)
+        {
+            speedMultiplier = fineTuneMultiplier;
+        }
 
-        transform.position += moveDirection * (currentSpeed * Time.deltaTime);
+        float currentSpeed = moveSpeed * speedMultiplier * sensitivityScale;
+
+        // 限制單幀最大時間步長，避免 Unity 編輯器卡頓掉幀時一次移動過大距離而錯過最佳視角
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        transform.position += moveDirection * (currentSpeed * dt);
     }
 
     private void HandleShortcuts()

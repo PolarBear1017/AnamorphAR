@@ -11,6 +11,10 @@ public static class SpotProgress
 {
     private const string SolvedKey = "solved";
 
+    // TODO: [正式版發佈前請改回 false] 測試用開關：每次執行皆清空關卡進度、且不需先解鎖前一關即可前往任意關卡。
+    public static bool ResetProgressOnPlay = true;
+    public static bool UnlockAllSpotsForTesting = true;
+
     /// <summary>Phát ra khi danh sách điểm đã giải thay đổi.</summary>
     public static event Action OnChanged;
 
@@ -23,6 +27,18 @@ public static class SpotProgress
     {
         OnChanged = null;
         Inside.Clear();
+    }
+
+    // 測試模式：每次按下 Play 進入場景前清空上次保留的過關紀錄與作品命名，讓每次測試都從頭開始。
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ClearProgressOnPlayIfEnabled()
+    {
+        if (!ResetProgressOnPlay)
+            return;
+
+        PlayerPrefs.DeleteKey(SolvedKey);
+        ArtNames.ResetAll();
+        PlayerPrefs.Save();
     }
 
     public static bool IsSolved(int id) => Load().Contains(id);
@@ -65,6 +81,10 @@ public static class SpotProgress
 
         if (IsSolved(spot.id))
             return SpotState.Solved;
+
+        // 測試模式：略過前置關卡鎖定與 GPS 距離限制，讓測試者可直接點擊地圖上任意關卡開始拼圖。
+        if (UnlockAllSpotsForTesting)
+            return location != null ? SpotState.Here : SpotState.Clue;
 
         bool previousSolved = index == 0 || GetState(spots, index - 1, location) == SpotState.Solved;
         if (!previousSolved)

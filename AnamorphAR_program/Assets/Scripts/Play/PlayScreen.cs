@@ -212,7 +212,7 @@ public sealed class PlayScreen : MonoBehaviour
         }
     }
 
-    private void SetHint(bool on)
+    public void SetHint(bool on)
     {
         if (hintLayer != null)
             hintLayer.SetActive(on);

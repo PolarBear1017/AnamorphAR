@@ -636,7 +636,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 117b4df31670286499588aec44b364ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DebugCameraController
-  moveSpeed: 3
+  moveSpeed: 1.2
   sprintMultiplier: 2.5
   lookSensitivity: 0.2
   maxPitchAngle: 85
