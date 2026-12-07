@@ -43,6 +43,16 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
     [Tooltip("對齊 100% 後需保持不動的秒數（對應 UI 規範 1 秒；設為 0 則立即通關）。")]
     [SerializeField] private float holdDurationSeconds = 1.0f;
 
+    [Header("通關鏡頭自動對齊（改善錯視清晰度）")]
+    [Tooltip("勾選後，保持 100% 完成時會鎖定玩家操作，並將鏡頭平滑移動至最精準的答案視點後再進入過關畫面。")]
+    [SerializeField] private bool enableSnapOnSolve = true;
+
+    [Tooltip("鏡頭平滑移動至精準答案視點所需的秒數（肉眼可觀察的速度）。")]
+    [SerializeField] private float snapDurationSeconds = 0.8f;
+
+    [Tooltip("鏡頭精準對齊後停留展示完整畫面的秒數，再轉場至 Success 畫面。")]
+    [SerializeField] private float postSnapShowcaseSeconds = 0.6f;
+
     [Header("測試除錯")]
     [Tooltip("開啟後會於畫面左上角繪製簡易除錯數據與重置按鈕（串接正式 UI 後可關閉）。")]
     [SerializeField] private bool showDebugUI = true;
@@ -52,6 +62,9 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
 
     /// <summary>目前謎題是否已完成解謎。</summary>
     public bool IsSolved { get; private set; }
+
+    /// <summary>是否正在進行通關前的鏡頭精準對齊運鏡（此時應鎖定玩家移動與旋轉操作）。</summary>
+    public bool IsSnappingToTarget { get; private set; }
 
     /// <summary>IAlignmentSource：目前吻合度（0 ~ 1）。</summary>
     public float Alignment => MatchProgress;
@@ -110,6 +123,12 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
     private float holdTimer;
     private bool hasActiveTarget;
     private bool isInitialized;
+
+    private Transform snapTarget;
+    private Vector3 snapStartPos;
+    private Quaternion snapStartRot;
+    private float snapElapsed;
+    private float postSnapElapsed;
 
     private void Awake()
     {
@@ -243,13 +262,20 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
             return;
         }
 
+        // 若已進入「通關前鏡頭自動對齊」階段，鎖定操作並平滑移動鏡頭至最精準答案視點
+        if (IsSnappingToTarget)
+        {
+            UpdateSnapToTarget();
+            return;
+        }
+
         if (bestSolved)
         {
             UpdateProgress(1f);
 
             if (holdDurationSeconds <= 0f)
             {
-                CompleteSolve();
+                BeginSnapOrSolve(bestTarget);
                 return;
             }
 
@@ -259,7 +285,7 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
 
             if (holdTimer >= holdDurationSeconds)
             {
-                CompleteSolve();
+                BeginSnapOrSolve(bestTarget);
             }
         }
         else
@@ -280,7 +306,7 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
     }
 
     /// <summary>
-    /// 重置謎題進度、保持計時與解謎狀態，並將所有碎片的 Shader 漸變參數歸零。
+    /// 重置謎題進度、保持計時、運鏡狀態與解謎狀態，並將所有碎片的 Shader 漸變參數歸零。
     /// </summary>
     public void ResetPuzzle()
     {
@@ -288,7 +314,11 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
 
         IsSolved = false;
         IsHolding = false;
+        IsSnappingToTarget = false;
         holdTimer = 0f;
+        snapTarget = null;
+        snapElapsed = 0f;
+        postSnapElapsed = 0f;
         MatchProgress = 0f;
         ClosestTarget = null;
         currentDistance = 0f;
@@ -299,9 +329,60 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
         OnProgressChanged?.Invoke(0f);
     }
 
+    private void BeginSnapOrSolve(Transform target)
+    {
+        IsHolding = false;
+
+        if (!enableSnapOnSolve || cameraTransform == null || target == null || snapDurationSeconds <= 0f)
+        {
+            CompleteSolve();
+            return;
+        }
+
+        // 進入鏡頭精準對齊運鏡（DebugCameraController 會偵測 IsSnappingToTarget 並鎖定操作）
+        IsSnappingToTarget = true;
+        snapTarget = target;
+        snapStartPos = cameraTransform.position;
+        snapStartRot = cameraTransform.rotation;
+        snapElapsed = 0f;
+        postSnapElapsed = 0f;
+    }
+
+    private void UpdateSnapToTarget()
+    {
+        if (cameraTransform == null || snapTarget == null)
+        {
+            IsSnappingToTarget = false;
+            CompleteSolve();
+            return;
+        }
+
+        snapElapsed += Time.unscaledDeltaTime;
+        float t = Mathf.Clamp01(snapElapsed / snapDurationSeconds);
+
+        // SmoothStep 緩入緩出，讓玩家清楚看到破碎畫面平滑收斂至完整構圖
+        float eased = t * t * (3f - 2f * t);
+        cameraTransform.position = Vector3.Lerp(snapStartPos, snapTarget.position, eased);
+        cameraTransform.rotation = Quaternion.Slerp(snapStartRot, snapTarget.rotation, eased);
+
+        if (t >= 1f)
+        {
+            cameraTransform.position = snapTarget.position;
+            cameraTransform.rotation = snapTarget.rotation;
+
+            postSnapElapsed += Time.unscaledDeltaTime;
+            if (postSnapElapsed >= postSnapShowcaseSeconds)
+            {
+                IsSnappingToTarget = false;
+                CompleteSolve();
+            }
+        }
+    }
+
     private void CompleteSolve()
     {
         IsHolding = false;
+        IsSnappingToTarget = false;
         IsSolved = true;
         OnPuzzleSolved?.Invoke();
         OnSolved?.Invoke();
@@ -315,6 +396,8 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
         solveAngle = Mathf.Clamp(solveAngle, 0f, 180f);
         maxAngle = Mathf.Clamp(maxAngle, solveAngle, 180f);
         holdDurationSeconds = Mathf.Max(0f, holdDurationSeconds);
+        snapDurationSeconds = Mathf.Max(0f, snapDurationSeconds);
+        postSnapShowcaseSeconds = Mathf.Max(0f, postSnapShowcaseSeconds);
     }
 
     private void EnsureInitialized()

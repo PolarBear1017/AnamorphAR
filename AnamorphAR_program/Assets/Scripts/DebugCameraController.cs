@@ -72,8 +72,8 @@ public class DebugCameraController : MonoBehaviour
 
     private void Update()
     {
-        // 當暫停選單或首次教學開啟時，凍結鍵鼠走位避免與 UI 互動衝突
-        if (puzzleEvaluator != null && puzzleEvaluator.Paused)
+        // 當暫停選單、首次教學開啟，或正在進行通關鏡頭自動對齊／已通關時，鎖定鍵鼠操作
+        if (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.IsSnappingToTarget || puzzleEvaluator.IsSolved))
         {
             return;
         }
