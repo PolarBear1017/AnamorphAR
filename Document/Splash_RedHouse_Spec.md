@@ -79,7 +79,8 @@ Lưu ý: `polar` dùng `CY - r*sin(a)` (y hướng xuống) nên góc tăng = qu
 ## Bố cục và màu (cố định, KHÔNG theo theme)
 - Nền toàn màn hình `#0E1830`. Chạm bất kỳ đâu (kể cả khi đang chạy hoạt cảnh) → bỏ qua, đi tiếp (`ContinueFromSplash`).
 - Quầng sáng: hình elip 300×280 tại (45, 218) — tâm (195, 358) (prototype: (45, 160), tâm (195, 300)), màu `rgba(240,179,74,0.3)` + toả mờ `0 0 120px 50px rgba(240,179,74,0.3)`, nằm **dưới** các viên gạch. Ảnh `splash_bloom.png` rộng 760×740 để bóng tan hết trước mép.
-- "First Light": top 488 (prototype: 430), căn giữa, 52 px, đậm (WenKai Bold), giãn chữ 1 px, màu `#F3EEDF`.
-- "PERSPECTIVE PUZZLE": top 558 (prototype: 500), căn giữa, Pixelify 13 px, giãn chữ 4 px, màu `#8FA8E6`.
+- "First Light": top 470 (prototype: 430; bản Unity lên thêm 18 px — trong builder top 412 + offsetY 58 — để gần Hồng Lâu), căn giữa, 52 px, đậm (Noto Sans TC Bold), giãn chữ 1 px, màu `#F3EEDF`.
+- "PERSPECTIVE PUZZLE": top 572 (prototype: 500; bản Unity xuống thêm 14 px — trong builder top 514 + offsetY 58), căn giữa, Pixelify 13 px, giãn chữ 4 px, màu `#8FA8E6`.
+- Lý do lệch prototype: Noto Sans TC Bold có ascent cao (1.16 em, WenKai 1.03 em) nên chân chữ "First Light" thấp hơn; với số prototype, nét "g" chạm "PERSPECTIVE PUZZLE".
 - "TAP TO START · 輕觸開始": cách đáy 70 (không dời), căn giữa, Pixelify 14 px, giãn chữ 2 px, màu `#F0B34A`.
 - Màu viên gạch: R `#4A4F5C` (mái), r `#6B7080` (mép mái), B `#B5452F` (gạch đỏ), b `#87301F` (cột gạch đậm), W `#F3EEDF` (cửa sổ sáng), Y `#F0B34A` (cửa sổ đèn vàng), D `#3A2A22` (cửa chính), S `#C9B8A6` (bậc thềm).

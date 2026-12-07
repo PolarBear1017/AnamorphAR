@@ -141,7 +141,7 @@ public sealed class SplashAnimation : MonoBehaviour
             bloom.anchoredPosition = new Vector2(BloomCenter.x, -(BloomCenter.y + offsetY)); // (195, 300 + offsetY)
         }
 
-        // Chữ: clamp((ft − 3.0) / 0.5). Nhóm chữ (top 430 / 500 trong prototype) dời xuống offsetY.
+        // Chữ: clamp((ft − 3.0) / 0.5). Nhóm chữ (top 412 / 514; prototype 430 / 500) dời xuống offsetY.
         if (titleGroup != null)
         {
             titleGroup.alpha = Mathf.Clamp01((ft - 3.0f) / 0.5f);

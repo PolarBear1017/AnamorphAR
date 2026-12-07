@@ -21,7 +21,12 @@ public sealed class CityMapScreen : MonoBehaviour
     public RectTransform ntutPin;
     [Tooltip("Vị trí Taipei Tech trên màn (0–1) — trùng chỗ ghim trên bản đồ vẽ tay.")]
     public Vector2 ntutScreenPosition = new Vector2(0.5f, 0.53f);
+    [Tooltip("Zoom mặc định khi vào màn (bằng nút / thanh dưới).")]
     public float zoom = 15f;
+    [Tooltip("Phạm vi zoom (2 thấy cả thế giới, 11 thấy cả Đài Bắc). Kéo tự do khắp thế giới " +
+             "(vĩ độ kẹp trong giới hạn Web Mercator, kinh độ vòng quanh).")]
+    public float minZoom = 2f;
+    public float maxZoom = 17f;
 
     [Header("Thanh \"Đã định vị\"")]
     public LocalizedText statusText;
@@ -35,6 +40,20 @@ public sealed class CityMapScreen : MonoBehaviour
 
     private bool UseTiles => tileLayer != null && tileLayer.IsReady;
 
+    // Khung nhìn bàn giao từ bản đồ khuôn viên (thu nhỏ qua ngưỡng — MapLevelSwitch).
+    private bool _hasPendingView;
+    private double _pendingLat, _pendingLon;
+    private float _pendingZoom;
+
+    /// <summary>Lần bật màn kế tiếp dùng tâm + zoom này thay cho khung mặc định.</summary>
+    public void SetPendingView(double latitude, double longitude, float zoomLevel)
+    {
+        _hasPendingView = true;
+        _pendingLat = latitude;
+        _pendingLon = longitude;
+        _pendingZoom = zoomLevel;
+    }
+
     private void OnEnable()
     {
         SpotProgress.OnChanged += Refresh;
@@ -42,11 +61,18 @@ public sealed class CityMapScreen : MonoBehaviour
             Geo.OnLocationChanged += RefreshLocation;
         if (tileLayer != null)
         {
-            // Tâm bản đồ thật = toạ độ NTUT trong CampusSpots, đặt đúng chỗ ghim (0.5, 0.53), zoom 15.
             if (spots != null && spots.ntut.IsSet)
-                tileLayer.SetAnchor(spots.ntut.latitude, spots.ntut.longitude, ntutScreenPosition, zoom);
+            {
+                tileLayer.SetLimits(minZoom, maxZoom, default); // không kẹp vùng kéo
+                if (_hasPendingView)
+                    tileLayer.SetView(_pendingLat, _pendingLon, _pendingZoom);
+                else // Tâm bản đồ thật = toạ độ NTUT trong CampusSpots, đặt đúng chỗ ghim (0.5, 0.53), zoom 15.
+                    tileLayer.SetAnchor(spots.ntut.latitude, spots.ntut.longitude, ntutScreenPosition, zoom);
+            }
             tileLayer.OnMapChanged += RefreshLocation;
+            tileLayer.OnViewChanged += LayoutMarkers;
         }
+        _hasPendingView = false;
         Refresh();
         RefreshLocation();
     }
@@ -57,7 +83,10 @@ public sealed class CityMapScreen : MonoBehaviour
         if (Geo != null)
             Geo.OnLocationChanged -= RefreshLocation;
         if (tileLayer != null)
+        {
             tileLayer.OnMapChanged -= RefreshLocation;
+            tileLayer.OnViewChanged -= LayoutMarkers;
+        }
     }
 
     /// <summary>Gắn vào nút "Mở cài đặt".</summary>
@@ -94,6 +123,13 @@ public sealed class CityMapScreen : MonoBehaviour
         if (cityLabel != null)
             cityLabel.SetActive(!showButton);
         RestoreStatusWidth(showButton);
+        LayoutMarkers();
+    }
+
+    /// <summary>Đặt ghim NTUT + chấm người chơi theo khung nhìn hiện tại (gọi mỗi lần kéo / zoom).</summary>
+    private void LayoutMarkers()
+    {
+        IGeoLocationSource geo = Geo;
 
         // Ghim Taipei Tech: theo toạ độ thật khi có tile Mapbox, không thì giữ chỗ cũ.
         if (ntutPin != null)
