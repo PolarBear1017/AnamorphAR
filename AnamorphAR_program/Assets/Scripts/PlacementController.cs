@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -30,23 +31,43 @@ public class PlacementController : MonoBehaviour
 
     private void Update()
     {
-        // 已放置後鎖定，避免重複點擊導致謎題跳動
-        if (IsPlaced)
+        // 已放置後鎖定，避免重複點擊導致謎題跳動；若正在暫停或顯示教學覆蓋層時亦不觸發放置
+        if (IsPlaced || (puzzleEvaluator != null && puzzleEvaluator.Paused))
         {
             return;
         }
 
         // TODO: [AR Foundation] 導入手機端 AR 後，將此滑鼠左鍵輸入替換為觸控點擊偵測
         // （例如 Touchscreen.current.primaryTouch.press.wasPressedThisFrame 或 EnhancedTouch），
-        // 並確認點擊未落在 uGUI 按鈕上（EventSystem.current.IsPointerOverGameObject）。
+        // 並保留下方的 UI 穿透防護（IsPointerOverGameObject）。
         Mouse mouse = Mouse.current;
         if (mouse == null || !mouse.leftButton.wasPressedThisFrame)
         {
             return;
         }
 
+        // 避免點擊暫停、提示、教學「知道了」等 UI 元件時穿透並誤觸地面放置
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            return;
+        }
+
         Vector2 screenPosition = mouse.position.ReadValue();
         TryPlaceAtScreenPosition(screenPosition);
+    }
+
+    /// <summary>
+    /// 直接將謎題放置並顯示於指定世界座標（供進入關卡自動顯示模型時呼叫，不需點擊地板）。
+    /// </summary>
+    public void PlaceAt(Vector3 worldPosition)
+    {
+        if (puzzleRoot == null)
+        {
+            Debug.LogWarning("[PlacementController] 尚未指定 puzzleRoot，無法顯示謎題。", this);
+            return;
+        }
+
+        PlacePuzzle(worldPosition);
     }
 
     /// <summary>

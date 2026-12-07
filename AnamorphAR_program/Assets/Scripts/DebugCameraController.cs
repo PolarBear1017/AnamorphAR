@@ -3,23 +3,37 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// 電腦端測試用攝影機控制器，模擬手持手機繞著錯視碎片走位。
+/// 支援與設定頁 GameSettings.Sensitivity（1~5）同步倍率，並在 UI 暫停／教學開啟時凍結移動。
 /// 注意：此腳本僅供白模驗證階段使用，未來打包手機 AR 版本時應從 Main Camera 移除或停用。
 /// </summary>
 public class DebugCameraController : MonoBehaviour
 {
-    [Header("移動設定")]
-    [Tooltip("一般走位移動速度（公尺/秒）。")]
-    [SerializeField] private float moveSpeed = 3f;
+    // 對應 GameSettings.Sensitivity 1 ~ 5 段的靈敏度倍率（3 為標準 1.0x）
+    private static readonly float[] SensitivityMultipliers = { 0.5f, 0.75f, 1.0f, 1.35f, 1.75f };
 
-    [Tooltip("按住 Left Shift 時的加速倍率。")]
+    [Header("移動設定")]
+    [Tooltip("一般走位移動速度（公尺/秒）。預設較慢以利精準對齊錯視視角。")]
+    [SerializeField] private float moveSpeed = 1.2f;
+
+    [Tooltip("按住 Left Shift 時的加速倍率（用於快速繞行）。")]
     [SerializeField] private float sprintMultiplier = 2.5f;
 
+    [Tooltip("按住 Left Ctrl 時的微調減速倍率（用於貼近最佳視角時細微調整）。")]
+    [SerializeField] private float fineTuneMultiplier = 0.35f;
+
     [Header("視角旋轉")]
-    [Tooltip("按住滑鼠右鍵拖曳時的旋轉靈敏度（度/像素）。")]
+    [Tooltip("按住滑鼠右鍵拖曳時的基準旋轉靈敏度（度/像素）。")]
     [SerializeField] private float lookSensitivity = 0.2f;
 
     [Tooltip("上下俯仰角的最大限制（度），避免視角翻轉。")]
     [SerializeField] private float maxPitchAngle = 85f;
+
+    [Header("設定與 UI 連動")]
+    [Tooltip("勾選後會自動讀取設定頁 GameSettings.Sensitivity（1~5）調整轉動與移動靈敏度。")]
+    [SerializeField] private bool syncWithGameSettings = true;
+
+    [Tooltip("選填；綁定後於暫停選單或首次教學開啟（Paused == true）時凍結攝影機操作。")]
+    [SerializeField] private PuzzleEvaluator puzzleEvaluator;
 
     [Header("測試快捷鍵")]
     [Tooltip("選填；綁定後按下 R 鍵可呼叫 ResetPlacement() 重新放置謎題。")]
@@ -27,20 +41,71 @@ public class DebugCameraController : MonoBehaviour
 
     private float yaw;
     private float pitch;
+    private float sensitivityScale = 1f;
+
+    private void OnEnable()
+    {
+        if (syncWithGameSettings)
+        {
+            GameSettings.OnChanged += RefreshSensitivity;
+            RefreshSensitivity();
+        }
+
+        if (puzzleEvaluator != null)
+        {
+            puzzleEvaluator.OnSnapFinished += SyncRotationFromTransform;
+        }
+    }
+
+    private void OnDisable()
+    {
+        GameSettings.OnChanged -= RefreshSensitivity;
+
+        if (puzzleEvaluator != null)
+        {
+            puzzleEvaluator.OnSnapFinished -= SyncRotationFromTransform;
+        }
+    }
 
     private void Start()
     {
         // 從攝影機初始歐拉角同步 yaw / pitch，避免第一次旋轉視角時發生跳動
-        Vector3 initialEuler = transform.eulerAngles;
-        yaw = initialEuler.y;
-        pitch = NormalizePitch(initialEuler.x);
+        SyncRotationFromTransform();
+    }
+
+    /// <summary>
+    /// 在外部程式（例如進入關卡自動對準模型）調整攝影機朝向後呼叫，同步內部 yaw / pitch 避免拖曳時視角跳動。
+    /// </summary>
+    public void SyncRotationFromTransform()
+    {
+        Vector3 currentEuler = transform.eulerAngles;
+        yaw = currentEuler.y;
+        pitch = NormalizePitch(currentEuler.x);
     }
 
     private void Update()
     {
+        // 當暫停選單、首次教學開啟，或正在進行通關鏡頭自動對齊／已通關時，鎖定鍵鼠操作
+        if (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.IsSnappingToTarget || puzzleEvaluator.IsSolved))
+        {
+            return;
+        }
+
         HandleLookRotation();
         HandleMovement();
         HandleShortcuts();
+    }
+
+    private void RefreshSensitivity()
+    {
+        if (!syncWithGameSettings)
+        {
+            sensitivityScale = 1f;
+            return;
+        }
+
+        int index = Mathf.Clamp(GameSettings.Sensitivity - 1, 0, SensitivityMultipliers.Length - 1);
+        sensitivityScale = SensitivityMultipliers[index];
     }
 
     private void HandleLookRotation()
@@ -53,8 +118,9 @@ public class DebugCameraController : MonoBehaviour
 
         // 僅在按住滑鼠右鍵時旋轉視角，避免與左鍵點擊放置謎題產生衝突
         Vector2 delta = mouse.delta.ReadValue();
-        yaw += delta.x * lookSensitivity;
-        pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, -maxPitchAngle, maxPitchAngle);
+        float effectiveSensitivity = lookSensitivity * sensitivityScale;
+        yaw += delta.x * effectiveSensitivity;
+        pitch = Mathf.Clamp(pitch - delta.y * effectiveSensitivity, -maxPitchAngle, maxPitchAngle);
 
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
     }
@@ -96,11 +162,21 @@ public class DebugCameraController : MonoBehaviour
             return;
         }
 
-        float currentSpeed = keyboard.leftShiftKey.isPressed
-            ? moveSpeed * sprintMultiplier
-            : moveSpeed;
+        float speedMultiplier = 1f;
+        if (keyboard.leftShiftKey.isPressed)
+        {
+            speedMultiplier = sprintMultiplier;
+        }
+        else if (keyboard.leftCtrlKey.isPressed)
+        {
+            speedMultiplier = fineTuneMultiplier;
+        }
 
-        transform.position += moveDirection * (currentSpeed * Time.deltaTime);
+        float currentSpeed = moveSpeed * speedMultiplier * sensitivityScale;
+
+        // 限制單幀最大時間步長，避免 Unity 編輯器卡頓掉幀時一次移動過大距離而錯過最佳視角
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        transform.position += moveDirection * (currentSpeed * dt);
     }
 
     private void HandleShortcuts()
@@ -111,7 +187,7 @@ public class DebugCameraController : MonoBehaviour
             return;
         }
 
-        if (keyboard.rKey.wasPressedThisFrame && placementController != null)
+        if (keyboard.rKey.wasPressedThisFrame && placementController != null && placementController.isActiveAndEnabled)
         {
             placementController.ResetPlacement();
         }

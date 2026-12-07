@@ -38,6 +38,9 @@ public class PuzzleLoader : MonoBehaviour
     [Tooltip("開啟後可按鍵盤數字鍵 1~9 或透過畫面左側按鈕於執行期即時切換模型。")]
     [SerializeField] private bool enableDebugSwitcher = true;
 
+    /// <summary>關卡清單中目前已設定的關卡總數。</summary>
+    public int PuzzleCount => puzzleList != null ? puzzleList.Length : 0;
+
     /// <summary>目前已載入的關卡索引（尚未載入時為 -1）。</summary>
     public int CurrentPuzzleIndex { get; private set; } = -1;
 
