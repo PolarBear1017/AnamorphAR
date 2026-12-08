@@ -814,7 +814,7 @@ PrefabInstance:
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: onRestart.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 1138469979}
+      objectReference: {fileID: 1138469983}
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: onExit.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: ResetPlacement
@@ -825,7 +825,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: onRestart.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: ResetPuzzle
+      value: RestartCurrentLevel
       objectReference: {fileID: 0}
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: onExit.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
@@ -833,7 +833,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: onRestart.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: PuzzleEvaluator, Assembly-CSharp
+      value: PuzzleUIBridge, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: onExit.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
