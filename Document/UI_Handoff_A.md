@@ -91,6 +91,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 - Nút “Sign in with Google”: khi làm thật **dùng nút chính thức theo quy định thương hiệu của Google**.
 - Trạng thái cần có: bình thường · đang đăng nhập (spinner) · lỗi (thông báo + thử lại).
 - Kỹ thuật: Firebase Authentication + Google Sign-In (cần package name thật, SHA-1, file `google-services.json`). Trong lúc chưa có → **mock**: bấm là coi như đăng nhập thành công.
+- Package name Android đã chốt: **`com.anamorphar.firstlight`** (productName `First Light`, companyName `AnamorphAR`; đặt trong `ProjectSettings.asset` từ 2026-12-08, nhánh `feature/google-signin`). Xem ghi chú SHA-1 ở mục 8.
 
 ### 3.5 Bắt đầu
 - Chỉ có: nhãn “PERSPECTIVE PUZZLE”, chữ **First Light**, câu tagline, **quầng sáng tròn 190 px**, dòng hướng dẫn nhỏ, **nút Bắt đầu**. Không có nút nào khác.
@@ -259,7 +260,12 @@ public interface ILevelController {
 
 ## 8. Kỹ thuật cần cài thêm (khi tới bước đó)
 - **AR Foundation + Google ARCore XR Plugin** (Android) — nếu nhóm chọn hướng này.
-- **Firebase Auth + Google Sign-In** — cần package name thật, SHA-1 keystore, `google-services.json`.
+- **Firebase Auth + Google Sign-In** — package name `com.anamorphar.firstlight`, SHA-1 keystore, `google-services.json`.
+  - ⚠️ **Ai build APK có đăng nhập Google thì phải gửi SHA-1 máy mình để thêm vào Firebase** (mỗi máy có debug keystore riêng; SHA-1 chưa được thêm thì đăng nhập Google sẽ báo lỗi). Lấy SHA-1/SHA-256 bằng keytool đi kèm Unity:
+    ```powershell
+    & "C:\Program Files\Unity\Hub\Editor\6000.6.7f1\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+    ```
+    Nếu máy chưa có `debug.keystore` thì build Android một lần bằng Unity (hoặc tạo bằng keytool: alias `androiddebugkey`, mật khẩu `android`).
 - **Quyền Android**: `ACCESS_FINE_LOCATION`, `CAMERA` (khai báo + xin lúc chạy).
 - Pháo hoa: **Particle System** (UI) hoặc Image + animation; rung: `Handheld.Vibrate()`.
 - (Tuỳ chọn) DOTween cho hiệu ứng.
