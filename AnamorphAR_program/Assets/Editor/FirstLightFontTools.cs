@@ -10,7 +10,7 @@ using UnityEngine;
 /// <summary>
 /// Công cụ cho font + bảng chữ (menu AnamorphAR):
 ///  - Sync Localization CSV: chép Document/UI_Localization.csv + Case_Localization.csv vào Assets/Resources/Localization/.
-///  - Setup Fonts: nối font dự phòng (Noto Sans KR cho tiếng Hàn), font đậm, multi atlas.
+///  - Setup Fonts: nối font dự phòng (LXGW WenKai TC), font đậm, multi atlas.
 ///  - Check Font Coverage: liệt kê ký tự trong CSV mà font chưa vẽ được.
 ///  - Clear Font Dynamic Data: xoá chữ đã vẽ tạm trong Font Asset (làm trước khi commit).
 /// </summary>
@@ -19,7 +19,6 @@ public static class FirstLightFontTools
     public const string NotoTCFolder = "Assets/Fonts/NotoSansTC";
     private const string WenKaiFolder = "Assets/Fonts/LXGWWenKaiTC";
     public const string PixelifyFolder = "Assets/Fonts/PixelifySans";
-    public const string NotoKRFolder = "Assets/Fonts/NotoSansKR";
 
     public const string CsvAssetPath = "Assets/Resources/Localization/UI_Localization.csv";
     private const string CsvSourceRelative = "../Document/UI_Localization.csv"; // tính từ thư mục AnamorphAR_program
@@ -33,7 +32,6 @@ public static class FirstLightFontTools
     public static TMP_FontAsset BodyFont => FindFont(NotoTCFolder, "Regular");
     public static TMP_FontAsset BodyBoldFont => FindFont(NotoTCFolder, "Bold");
     public static TMP_FontAsset PixelFont => FindFont(PixelifyFolder, "Regular");
-    public static TMP_FontAsset KoreanFont => FindFont(NotoKRFolder, "Regular");
 
     /// <summary>Tìm Font Asset (TMP) trong thư mục, tên có chứa <paramref name="nameContains"/>.</summary>
     public static TMP_FontAsset FindFont(string folder, string nameContains)
@@ -103,13 +101,12 @@ public static class FirstLightFontTools
     [MenuItem("AnamorphAR/Setup Fonts")]
     public static void SetupFonts()
     {
-        TMP_FontAsset body = BodyFont, bold = BodyBoldFont, pixel = PixelFont, korean = KoreanFont;
+        TMP_FontAsset body = BodyFont, bold = BodyBoldFont, pixel = PixelFont;
 
         var missing = new List<string>();
         if (body == null) missing.Add($"{NotoTCFolder}/NotoSansTC-Regular SDF");
         if (bold == null) missing.Add($"{NotoTCFolder}/NotoSansTC-Bold SDF");
         if (pixel == null) missing.Add($"{PixelifyFolder}/PixelifySans-Regular SDF");
-        if (korean == null) missing.Add($"{NotoKRFolder}/NotoSansKR-Regular SDF");
         if (missing.Count > 0)
         {
             EditorUtility.DisplayDialog("Setup Fonts",
@@ -118,28 +115,28 @@ public static class FirstLightFontTools
             return;
         }
 
-        foreach (TMP_FontAsset font in new[] { body, bold, pixel, korean })
+        foreach (TMP_FontAsset font in new[] { body, bold, pixel })
         {
             font.isMultiAtlasTexturesEnabled = true; // chữ Hán nhiều → cho phép thêm trang atlas
             if (font.atlasPopulationMode != AtlasPopulationMode.Dynamic)
                 Debug.LogWarning($"[Fonts] {font.name} không phải Dynamic — chữ ngoài bộ ký tự sẽ không hiện.", font);
         }
 
-        body.fallbackFontAssetTable = new[] { korean, FindFont(WenKaiFolder, "Regular") }
+        body.fallbackFontAssetTable = new[] { FindFont(WenKaiFolder, "Regular") }
             .Where(font => font != null).ToList();
-        bold.fallbackFontAssetTable = new[] { korean, FindFont(WenKaiFolder, "Bold") }
+        bold.fallbackFontAssetTable = new[] { FindFont(WenKaiFolder, "Bold") }
             .Where(font => font != null).ToList();
         pixel.fallbackFontAssetTable = new List<TMP_FontAsset> { body };
 
         // Chữ đậm (Bold) dùng file Noto Sans TC Bold thật thay vì tô đậm giả.
         body.fontWeightTable[7].regularTypeface = bold;
 
-        foreach (TMP_FontAsset font in new[] { body, bold, pixel, korean })
+        foreach (TMP_FontAsset font in new[] { body, bold, pixel })
             EditorUtility.SetDirty(font);
         AssetDatabase.SaveAssets();
 
         EditorUtility.DisplayDialog("Setup Fonts",
-            "Đã cài xong:\n• Noto Sans TC → dự phòng Noto Sans KR và LXGW WenKai TC\n• Pixelify → dự phòng Noto Sans TC\n• Chữ đậm dùng Noto Sans TC Bold\n\nTiếp theo: AnamorphAR → Check Font Coverage.",
+            "Đã cài xong:\n• Noto Sans TC → dự phòng LXGW WenKai TC\n• Pixelify → dự phòng Noto Sans TC\n• Chữ đậm dùng Noto Sans TC Bold\n\nTiếp theo: AnamorphAR → Check Font Coverage.",
             "OK");
     }
 
@@ -195,7 +192,7 @@ public static class FirstLightFontTools
             Debug.LogWarning(report.ToString());
 
         EditorUtility.DisplayDialog("Font Coverage",
-            allOk ? "Font hiển thị đủ cả 6 ngôn ngữ ✔" : "Có ký tự font chưa vẽ được — xem chi tiết trong Console.",
+            allOk ? "Font hiển thị đủ cả 3 ngôn ngữ ✔" : "Có ký tự font chưa vẽ được — xem chi tiết trong Console.",
             "OK");
     }
 
@@ -219,7 +216,7 @@ public static class FirstLightFontTools
     public static void ClearDynamicData()
     {
         int count = 0;
-        foreach (TMP_FontAsset font in new[] { BodyFont, BodyBoldFont, PixelFont, KoreanFont })
+        foreach (TMP_FontAsset font in new[] { BodyFont, BodyBoldFont, PixelFont })
         {
             if (font == null || font.atlasPopulationMode != AtlasPopulationMode.Dynamic)
                 continue;

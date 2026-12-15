@@ -1,10 +1,10 @@
-﻿key,zh-Hant,en,vi,ja,ko,zh-Hans
-case_title,紅樓失竊案,The Red House Theft,Vụ trộm ở Hồng Lâu,紅楼盗難事件,홍루 도난 사건,红楼失窃案
-case_email_sender,國立臺北科技大學 校安中心,NTUT Campus Security Center,Trung tâm An ninh Trường · NTUT,台北科技大学 キャンパス安全センター,국립타이베이과기대학교 교내안전센터,国立台北科技大学 校安中心
-case_email_to,臨時校園偵探,Temporary Campus Detective,Thám tử học đường tạm thời,臨時キャンパス探偵,임시 캠퍼스 탐정,临时校园侦探
-case_email_tag,緊急,URGENT,KHẨN,緊急,긴급,紧急
-case_email_subject,紅樓檔案室失竊案件調查委託,Request to investigate the theft at the Red House archive room,Đề nghị điều tra vụ trộm tại phòng hồ sơ Hồng Lâu,紅楼資料室盗難事件の調査依頼,홍루 자료실 도난 사건 조사 의뢰,红楼档案室失窃案件调查委托
-case_email_time,今天 08:30,Today 08:30,Hôm nay 08:30,今日 08:30,오늘 08:30,今天 08:30
+﻿key,zh-Hant,en,vi
+case_title,紅樓失竊案,The Red House Theft,Vụ trộm ở Hồng Lâu
+case_email_sender,國立臺北科技大學 校安中心,NTUT Campus Security Center,Trung tâm An ninh Trường · NTUT
+case_email_to,臨時校園偵探,Temporary Campus Detective,Thám tử học đường tạm thời
+case_email_tag,緊急,URGENT,KHẨN
+case_email_subject,紅樓檔案室失竊案件調查委託,Request to investigate the theft at the Red House archive room,Đề nghị điều tra vụ trộm tại phòng hồ sơ Hồng Lâu
+case_email_time,今天 08:30,Today 08:30,Hôm nay 08:30
 case_email_body,"同學您好：
 
 本校紅樓檔案室於昨晚 19:00 至 20:00 期間發生失竊事件，一份重要檔案遭人取走。
@@ -41,137 +41,101 @@ Hãy xem xét kỹ từng manh mối, bất kỳ chi tiết nào cũng có thể
 
 Chúc bạn điều tra thuận lợi.
 
-Trung tâm An ninh Trường · NTUT","学生の皆さんへ
-
-昨夜 19:00〜20:00 の間に、本学の紅楼資料室で盗難事件が発生し、重要なファイルが一つ持ち去られました。
-
-初期調査の結果、事件当時、学内の三名が事件に関わっている可能性がありますが、真犯人はまだ特定できていません。
-
-そこで、あなたに本件の臨時キャンパス探偵として、調査と盗まれたファイルの回収をお願いします。紅楼の事件現場へ向かって調査を始め、証拠を集め、容疑者の証言を照らし合わせ、真犯人を突き止めてください。
-
-どの手がかりも丁寧に調べてください。どんな細部も事件解決の鍵になり得ます。
-
-調査の成功を祈ります。
-
-国立台北科技大学 キャンパス安全センター","학생 여러분께
-
-어젯밤 19:00~20:00 사이 본교 홍루 자료실에서 도난 사건이 발생해 중요한 파일 하나가 사라졌습니다.
-
-초기 조사 결과, 사건 당시 교내 인원 세 명이 사건과 관련되어 있을 가능성이 있지만, 아직 진범을 확인하지 못했습니다.
-
-이에 여러분께 이번 사건의 임시 캠퍼스 탐정이 되어 조사와 도난 파일 회수를 맡기고자 합니다. 홍루 사건 현장으로 가서 조사를 시작하고, 증거를 모으고, 용의자들의 진술을 비교해 진범을 찾아 주세요.
-
-모든 단서를 꼼꼼히 살펴보세요. 사소한 부분도 사건 해결의 열쇠가 될 수 있습니다.
-
-순조로운 조사를 바랍니다.
-
-국립타이베이과기대학교 교내안전센터","同学您好：
-
-本校红楼档案室于昨晚 19:00 至 20:00 期间发生失窃事件，一份重要档案遭人取走。
-
-经初步调查，案发期间共有三名校内人员可能与事件有关，目前尚无法确认真正犯人。
-
-现委托你担任本次案件的临时校园侦探，协助调查并找回失窃档案。请前往红楼案发现场展开调查，搜集相关证据、比对嫌疑人的说词，并找出真正的犯人。
-
-请仔细调查每一项线索，任何细节都可能成为破案的关键。
-
-祝调查顺利。
-
-国立台北科技大学 校安中心 敬上"
-loc_redhouse,紅樓檔案室,Red House Archive Room,Phòng hồ sơ Hồng Lâu,紅楼資料室,홍루 자료실,红楼档案室
-loc_redhouse_desc,案發現場。檔案櫃遭人撬開，一份重要檔案不翼而飛。,The crime scene. A filing cabinet was forced open and an important file is gone.,"Hiện trường vụ án. Tủ hồ sơ bị cạy, một hồ sơ quan trọng đã biến mất.",事件現場。書類棚がこじ開けられ、重要なファイルが消えた。,사건 현장. 서류함이 강제로 열렸고 중요한 파일이 사라졌다.,案发现场。档案柜遭人撬开，一份重要档案不翼而飞。
-loc_science,綜合科館,General Science Building,Toà Khoa học Tổng hợp,総合科学館,종합과학관,综合科馆
-loc_science_desc,助教林子謙說，案發時他在這裡的實驗室改考卷。,TA Lin Zi-qian says he was grading exams in a lab here at the time.,Trợ giảng Lâm Tử Khiêm nói lúc xảy ra vụ việc anh ở phòng thí nghiệm tại đây chấm bài.,助手の林子謙は、事件当時ここの実験室で採点していたと言う。,조교 린쯔첸은 사건 당시 이곳 실험실에서 시험지를 채점하고 있었다고 한다.,助教林子谦说，案发时他在这里的实验室改考卷。
-loc_teach2,第二教學大樓,Second Teaching Building,Giảng đường số 2,第二教学棟,제2강의동,第二教学大楼
-loc_teach2_desc,陳宇翔說他整晚都在這裡的教室讀書。,Chen Yu-xiang says he studied in a classroom here all evening.,Trần Vũ Tường nói cả tối cậu ấy ngồi học trong phòng học ở đây.,陳宇翔は一晩中ここの教室で勉強していたと言う。,천위샹은 저녁 내내 이곳 강의실에서 공부했다고 한다.,陈宇翔说他整晚都在这里的教室读书。
-loc_teach1,第一教學大樓,First Teaching Building,Giảng đường số 1,第一教学棟,제1강의동,第一教学大楼
-loc_teach1_desc,工友張志明的值班室在這裡，也是與陳宇翔對質的地方。,Custodian Zhang Zhi-ming's duty room is here. This is also where you will confront Chen Yu-xiang.,"Phòng trực của nhân viên Trương Chí Minh ở đây, cũng là nơi đối chất với Trần Vũ Tường.",用務員・張志明の当直室があり、陳宇翔と対決する場所でもある。,"관리인 장즈밍의 당직실이 있고, 천위샹과 대질하는 장소이기도 하다.",工友张志明的值班室在这里，也是与陈宇翔对质的地方。
-loc_locker,學生置物櫃區,Student Locker Area,Khu tủ đồ sinh viên,学生ロッカーエリア,학생 사물함 구역,学生置物柜区
-loc_locker_desc,失竊的檔案，也許就藏在這裡的某個置物櫃裡。,The stolen file may be hidden in one of the lockers here.,Hồ sơ bị mất có thể đang được giấu trong một tủ đồ ở đây.,盗まれたファイルは、ここのロッカーのどれかに隠されているかもしれない。,도난당한 파일이 이곳 사물함 중 하나에 숨겨져 있을지도 모른다.,失窃的档案，也许就藏在这里的某个置物柜里。
-case_locked_after_redhouse,完成紅樓調查後開放,Opens after you investigate the Red House,Mở sau khi điều tra xong Hồng Lâu,紅楼の調査後に開放,홍루 조사 후 개방,完成红楼调查后开放
-case_locked_after_accuse,指認犯人後開放,Opens after you name the culprit,Mở sau khi chỉ ra thủ phạm,犯人を指摘した後に開放,범인 지목 후 개방,指认犯人后开放
-sus_lin,林子謙,Lin Zi-qian,Lâm Tử Khiêm,林子謙,린쯔첸,林子谦
-sus_lin_role,研究所助教,Graduate teaching assistant,Trợ giảng cao học,大学院の助手,대학원 조교,研究所助教
-sus_lin_alibi,「19:00 到 21:00，我都在綜合科館的實驗室改考卷。」,"""From 19:00 to 21:00 I was grading exams in the lab at the General Science Building.""","""Từ 19:00 đến 21:00 tôi ở phòng thí nghiệm Toà Khoa học Tổng hợp chấm bài thi.""",「19:00 から 21:00 まで、総合科学館の実験室で採点していました。」,"""19:00부터 21:00까지 종합과학관 실험실에서 시험지를 채점하고 있었어요.""",“19:00 到 21:00，我都在综合科馆的实验室改考卷。”
-sus_chen,陳宇翔,Chen Yu-xiang,Trần Vũ Tường,陳宇翔,천위샹,陈宇翔
-sus_chen_role,資工系學生,Computer Science student,Sinh viên ngành Khoa học Máy tính,情報工学科の学生,컴퓨터공학과 학생,计算机系学生
-sus_chen_alibi,「我當天晚上 19:00 到 20:00 都在第二教學大樓的教室讀書，沒有離開過。」,"""That night from 19:00 to 20:00 I was studying in a classroom in the Second Teaching Building. I never left.""","""Tối hôm đó từ 19:00 đến 20:00 tôi ngồi học trong phòng học ở Giảng đường số 2, không hề rời đi.""",「あの夜 19:00 から 20:00 まで、第二教学棟の教室で勉強していて、一度も出ていません。」,"""그날 밤 19:00부터 20:00까지 제2강의동 강의실에서 공부했고, 한 번도 나가지 않았어요.""",“我当天晚上 19:00 到 20:00 都在第二教学大楼的教室读书，没有离开过。”
-sus_chen_motive,他發現紅樓裡的研究紀錄被人竄改，真正參與者的名字遭到刪除；透過正式管道申請未果，於是決定自己取回。,"He found that a research record kept in the Red House had been altered and the names of the people who really took part had been removed. When official requests went nowhere, he decided to take it back himself.","Cậu phát hiện hồ sơ nghiên cứu ở Hồng Lâu đã bị sửa, tên những người thật sự tham gia bị xoá; xin qua kênh chính thức không được nên tự lấy lại.",紅楼の研究記録が改ざんされ、本当の参加者の名前が消されていることに気づいた。正式な手続きでは取り戻せず、自ら取り返すことにした。,홍루에 보관된 연구 기록이 조작되어 실제 참여자들의 이름이 삭제된 것을 알았다. 공식 경로로는 해결되지 않아 직접 되찾기로 했다.,他发现红楼里的研究记录被人篡改，真正参与者的名字遭到删除；通过正式渠道申请未果，于是决定自己取回。
-st_chen_1,「我當天晚上 19:00 到 20:00 都在第二教學大樓的教室讀書。」,"""That night from 19:00 to 20:00 I was studying in a classroom in the Second Teaching Building.""","""Tối hôm đó từ 19:00 đến 20:00 tôi ngồi học trong phòng học ở Giảng đường số 2.""",「あの夜 19:00 から 20:00 まで、第二教学棟の教室で勉強していました。」,"""그날 밤 19:00부터 20:00까지 제2강의동 강의실에서 공부했어요.""",“我当天晚上 19:00 到 20:00 都在第二教学大楼的教室读书。”
-st_chen_1_press,「期末考快到了，我一整晚都在看書。」,"""Finals are coming. I was reading all night.""","""Sắp thi cuối kỳ rồi, cả tối tôi chỉ đọc sách thôi.""",「期末試験が近いので、一晩中本を読んでいました。」,"""기말고사가 다가와서 밤새 책만 봤어요.""",“期末考快到了，我一整晚都在看书。”
-st_chen_2,「這段時間我一直待在教室，沒有離開過。」,"""I stayed in the classroom the whole time. I never left.""","""Suốt thời gian đó tôi ở trong phòng học, không hề rời đi.""",「その間ずっと教室にいて、一度も出ていません。」,"""그동안 계속 강의실에 있었고, 한 번도 나가지 않았어요.""",“这段时间我一直待在教室，没有离开过。”
-st_chen_2_press,「不信的話，你可以去問啊。我真的一直都在。」,"""If you don't believe me, go ask around. I really was there the whole time.""","""Không tin thì cứ đi hỏi đi. Tôi thật sự ở đó suốt.""",「信じられないなら聞いて回ればいい。本当にずっといたんです。」,"""못 믿겠으면 가서 물어보세요. 정말 계속 있었다니까요.""",“不信的话，你可以去问啊。我真的一直都在。”
-sus_zhang,張志明,Zhang Zhi-ming,Trương Chí Minh,張志明,장즈밍,张志明
-sus_zhang_role,校園工友（保管紅樓備用鑰匙）,Campus custodian (keeps the Red House spare key),Nhân viên trường (giữ chìa dự phòng Hồng Lâu),キャンパスの用務員（紅楼の合鍵を保管）,캠퍼스 관리인 (홍루 예비 열쇠 보관),校园工友（保管红楼备用钥匙）
-sus_zhang_alibi,「19:00 到 20:00，我在其他大樓巡查。」,"""From 19:00 to 20:00 I was patrolling other buildings.""","""Từ 19:00 đến 20:00 tôi đi tuần ở các toà nhà khác.""",「19:00 から 20:00 まで、ほかの建物を巡回していました。」,"""19:00부터 20:00까지 다른 건물을 순찰하고 있었어요.""",“19:00 到 20:00，我在其他大楼巡查。”
-item_powder,指紋採集粉,Fingerprint powder,Bột lấy dấu vân tay,指紋採取パウダー,지문 채취 분말,指纹采集粉
-item_powder_desc,偵探的基本工具。撒在物品上，就能讓看不見的指紋現形。,A detective's basic tool. Dust it on an object to reveal hidden fingerprints.,Dụng cụ cơ bản của thám tử. Rắc lên đồ vật để hiện ra dấu vân tay vô hình.,探偵の基本道具。物に振りかけると見えない指紋が浮かび上がる。,탐정의 기본 도구. 물건에 뿌리면 보이지 않는 지문이 드러난다.,侦探的基本工具。撒在物品上，就能让看不见的指纹现形。
-clue_cabinet,撬開的檔案櫃,Forced filing cabinet,Tủ hồ sơ bị cạy,こじ開けられた書類棚,강제로 열린 서류함,撬开的档案柜
-clue_cabinet_desc,檔案櫃的鎖有明顯的撬痕，但檔案室的大門卻沒有被破壞。,"The cabinet lock has clear pry marks, yet the archive room door was not damaged.","Ổ khoá tủ có vết cạy rõ ràng, nhưng cửa phòng hồ sơ lại không bị phá.",棚の鍵には明らかなこじ跡があるが、資料室の扉は壊されていない。,"서류함 자물쇠에는 뚜렷한 흔적이 있지만, 자료실 문은 부서지지 않았다.",档案柜的锁有明显的撬痕，但档案室的大门却没有被破坏。
-clue_cabinet_proves,犯人是用鑰匙進入檔案室的。,The culprit entered the room with a key.,Thủ phạm vào phòng bằng chìa khoá.,犯人は鍵で資料室に入った。,범인은 열쇠로 자료실에 들어왔다.,犯人是用钥匙进入档案室的。
-clue_file27,檔案編號 27,File number 27,Hồ sơ số 27,ファイル番号 27,파일 번호 27,档案编号 27
-clue_file27_desc,被撬開的抽屜貼著標籤：27。失竊的正是這一號檔案。,The forced drawer is labeled 27. That is the file that was stolen.,Ngăn tủ bị cạy có nhãn số 27. Đây chính là hồ sơ bị mất.,こじ開けられた引き出しのラベルは 27。盗まれたのはこの番号のファイルだ。,강제로 열린 서랍에 27이라는 라벨이 붙어 있다. 도난당한 것이 바로 이 파일이다.,被撬开的抽屉贴着标签：27。失窃的正是这一号档案。
-clue_fingerprint,指紋,Fingerprint,Dấu vân tay,指紋,지문,指纹
-clue_fingerprint_desc,用指紋採集粉在檔案櫃上採到的一枚清楚指紋。,A clear fingerprint lifted from the cabinet with fingerprint powder.,Một dấu vân tay rõ nét lấy được trên tủ hồ sơ bằng bột lấy dấu.,指紋採取パウダーで書類棚から採取した、くっきりした指紋。,지문 채취 분말로 서류함에서 채취한 선명한 지문.,用指纹采集粉在档案柜上采到的一枚清楚指纹。
-clue_fingerprint_proves,有人碰過被撬開的檔案櫃。,Someone touched the forced cabinet.,Có người đã chạm vào tủ bị cạy.,誰かがこじ開けられた棚に触れた。,누군가 열린 서류함을 만졌다.,有人碰过被撬开的档案柜。
-clue_footprint,泥土鞋印,Muddy footprint,Dấu giày dính bùn,泥の靴跡,흙 묻은 발자국,泥土鞋印
-clue_footprint_desc,檔案櫃前留下的泥土鞋印，鞋底紋路很特別。,A muddy footprint in front of the cabinet with a distinctive sole pattern.,"Dấu giày dính bùn trước tủ hồ sơ, hoa văn đế giày rất đặc biệt.",棚の前に残された泥の靴跡。靴底の模様が特徴的だ。,서류함 앞에 남은 흙 발자국. 밑창 무늬가 독특하다.,档案柜前留下的泥土鞋印，鞋底纹路很特别。
-clue_footprint_proves,犯人曾站在檔案櫃前。,The culprit stood in front of the cabinet.,Thủ phạm từng đứng trước tủ hồ sơ.,犯人は棚の前に立っていた。,범인은 서류함 앞에 서 있었다.,犯人曾站在档案柜前。
-clue_codenote,密碼紙條,Code note,Mảnh giấy mật mã,暗号メモ,암호 쪽지,密码纸条
-clue_codenote_desc,實驗室角落的一張紙條，寫著抽屜密碼的提示。,A note in the corner of the lab with a hint for the drawer code.,"Mảnh giấy ở góc phòng thí nghiệm, ghi gợi ý mật mã ngăn kéo.",実験室の隅にあったメモ。引き出しの暗証番号のヒントが書いてある。,실험실 구석의 쪽지. 서랍 비밀번호 힌트가 적혀 있다.,实验室角落的一张纸条，写着抽屉密码的提示。
-clue_labbook,實驗室登記簿,Lab sign-in book,Sổ đăng ký phòng thí nghiệm,実験室の記録簿,실험실 출입 기록부,实验室登记簿
-clue_labbook_desc,登記簿記錄林子謙 19:00 進入實驗室，21:05 才離開。,The book shows Lin Zi-qian entered the lab at 19:00 and left at 21:05.,Sổ ghi Lâm Tử Khiêm vào phòng thí nghiệm lúc 19:00 và rời đi lúc 21:05.,記録簿によると、林子謙は 19:00 に入室し、21:05 に退室している。,기록부에 따르면 린쯔첸은 19:00에 입실해 21:05에 나갔다.,登记簿记录林子谦 19:00 进入实验室，21:05 才离开。
-clue_labbook_proves,林子謙案發時確實在實驗室。,Lin Zi-qian really was in the lab at the time.,Lâm Tử Khiêm thật sự ở phòng thí nghiệm lúc xảy ra vụ việc.,林子謙は事件当時、確かに実験室にいた。,린쯔첸은 사건 당시 실제로 실험실에 있었다.,林子谦案发时确实在实验室。
-clue_access_a,門禁紀錄 A,Access log A,Nhật ký ra vào A,入退館記録 A,출입 기록 A,门禁记录 A
-clue_access_a_desc,第二教學大樓門禁紀錄的前半張，只看得到 18:00 到 19:00。,"The first half of the Second Teaching Building access log, covering only 18:00 to 19:00.","Nửa đầu nhật ký ra vào Giảng đường số 2, chỉ thấy từ 18:00 đến 19:00.",第二教学棟の入退館記録の前半。18:00〜19:00 しか読めない。,제2강의동 출입 기록의 앞쪽 절반. 18:00~19:00만 보인다.,第二教学大楼门禁记录的前半张，只看得到 18:00 到 19:00。
-clue_access_b,門禁紀錄 B,Access log B,Nhật ký ra vào B,入退館記録 B,출입 기록 B,门禁记录 B
-clue_access_b_desc,門禁紀錄的後半張，記錄 19:00 以後的進出。,"The second half of the access log, covering entries after 19:00.","Nửa sau nhật ký ra vào, ghi các lượt sau 19:00.",入退館記録の後半。19:00 以降の出入りが記されている。,출입 기록의 뒤쪽 절반. 19:00 이후 출입이 적혀 있다.,门禁记录的后半张，记录 19:00 以后的进出。
-clue_access_full,完整門禁紀錄,Full access log,Nhật ký ra vào đầy đủ,完全な入退館記録,완전한 출입 기록,完整门禁记录
-clue_access_full_desc,18:50 陳宇翔進入第二教學大樓，19:05 離開，之後沒有再次進入。,"18:50 Chen Yu-xiang enters the Second Teaching Building. 19:05 he leaves, and does not come back in.","18:50 Trần Vũ Tường vào Giảng đường số 2, 19:05 rời đi, sau đó không quay lại.",18:50 陳宇翔が第二教学棟に入館、19:05 に退館、その後の再入館なし。,"18:50 천위샹 제2강의동 입장, 19:05 퇴장, 이후 재입장 없음.",18:50 陈宇翔进入第二教学大楼，19:05 离开，之后没有再次进入。
-clue_access_full_proves,陳宇翔案發時不在第二教學大樓。,Chen Yu-xiang was not in the Second Teaching Building at the time.,Lúc xảy ra vụ việc Trần Vũ Tường không ở Giảng đường số 2.,陳宇翔は事件当時、第二教学棟にいなかった。,천위샹은 사건 당시 제2강의동에 없었다.,陈宇翔案发时不在第二教学大楼。
-clue_keylog,備用鑰匙借用紀錄,Spare key log,Sổ mượn chìa dự phòng,合鍵の貸出記録,예비 열쇠 대여 기록,备用钥匙借用记录
-clue_keylog_desc,紀錄顯示陳宇翔向張志明借走了紅樓的備用鑰匙，至今尚未歸還。,The log shows Chen Yu-xiang borrowed the Red House spare key from Zhang Zhi-ming and has not returned it.,Sổ ghi Trần Vũ Tường đã mượn chìa dự phòng Hồng Lâu của Trương Chí Minh và đến nay chưa trả.,陳宇翔が張志明から紅楼の合鍵を借り、まだ返していないと記録されている。,천위샹이 장즈밍에게서 홍루 예비 열쇠를 빌려 아직 반납하지 않았다는 기록.,记录显示陈宇翔向张志明借走了红楼的备用钥匙，至今尚未归还。
-clue_keylog_proves,陳宇翔能用鑰匙進入紅樓。,Chen Yu-xiang could enter the Red House with a key.,Trần Vũ Tường có thể vào Hồng Lâu bằng chìa khoá.,陳宇翔は鍵で紅楼に入れた。,천위샹은 열쇠로 홍루에 들어갈 수 있었다.,陈宇翔能用钥匙进入红楼。
-clue_charm,學生證吊飾,Student ID charm,Móc treo thẻ sinh viên,学生証のストラップ,학생증 고리,学生证吊饰
-clue_charm_desc,掉在值班室門口的吊飾，背面刻著「宇翔」。是他來借鑰匙時掉的。,"A charm dropped at the duty room door, engraved ""Yu-xiang"" on the back. He dropped it when he came to borrow the key.","Móc treo rơi ở cửa phòng trực, mặt sau khắc chữ ""Vũ Tường"". Cậu làm rơi khi đến mượn chìa.",当直室の入口に落ちていたストラップ。裏に「宇翔」と刻まれている。鍵を借りに来た時に落としたものだ。,당직실 입구에 떨어져 있던 고리. 뒷면에 '위샹'이 새겨져 있다. 열쇠를 빌리러 왔을 때 떨어뜨린 것이다.,掉在值班室门口的吊饰，背面刻着“宇翔”。是他来借钥匙时掉的。
-clue_patrol,巡查紀錄,Patrol record,Sổ tuần tra,巡回記録,순찰 기록,巡查记录
-clue_patrol_desc,張志明 19:00 到 20:00 在其他大樓巡查，每一站都有簽名。,"Zhang Zhi-ming patrolled other buildings from 19:00 to 20:00, with a signature at every stop.","Trương Chí Minh đi tuần ở các toà khác từ 19:00 đến 20:00, trạm nào cũng có chữ ký.",張志明は 19:00〜20:00 にほかの建物を巡回しており、各所に署名がある。,"장즈밍은 19:00~20:00 다른 건물을 순찰했고, 모든 지점에 서명이 있다.",张志明 19:00 到 20:00 在其他大楼巡查，每一站都有签名。
-clue_patrol_proves,張志明案發時在別的大樓。,Zhang Zhi-ming was in another building at the time.,Lúc xảy ra vụ việc Trương Chí Minh ở toà nhà khác.,張志明は事件当時、別の建物にいた。,장즈밍은 사건 당시 다른 건물에 있었다.,张志明案发时在别的大楼。
-clue_belongings,陳宇翔的個人物品,Chen Yu-xiang's belongings,Đồ dùng cá nhân của Trần Vũ Tường,陳宇翔の私物,천위샹의 개인 물품,陈宇翔的个人物品
-clue_belongings_desc,他留在值班室的水壺，表面可能留有指紋。,A water bottle he left in the duty room. It may carry his fingerprints.,"Bình nước cậu để quên ở phòng trực, có thể còn dấu vân tay.",彼が当直室に置き忘れた水筒。指紋が残っているかもしれない。,그가 당직실에 두고 간 물병. 지문이 남아 있을 수 있다.,他留在值班室的水壶，表面可能留有指纹。
-clue_print_sample,指紋樣本,Fingerprint sample,Mẫu vân tay,指紋サンプル,지문 샘플,指纹样本
-clue_print_sample_desc,從陳宇翔的水壺上採到的指紋。,Fingerprints lifted from Chen Yu-xiang's water bottle.,Dấu vân tay lấy từ bình nước của Trần Vũ Tường.,陳宇翔の水筒から採取した指紋。,천위샹의 물병에서 채취한 지문.,从陈宇翔的水壶上采到的指纹。
-clue_sole,鞋底紋路紀錄,Shoe sole record,Ảnh hoa văn đế giày,靴底の模様記録,신발 밑창 무늬 기록,鞋底纹路记录
-clue_sole_desc,陳宇翔球鞋鞋底的照片與紋路紀錄。,A photo and pattern record of the sole of Chen Yu-xiang's sneakers.,Ảnh và bản ghi hoa văn đế giày thể thao của Trần Vũ Tường.,陳宇翔のスニーカーの靴底写真と模様の記録。,천위샹 운동화 밑창 사진과 무늬 기록.,陈宇翔球鞋鞋底的照片与纹路记录。
-clue_safenote,提示紙條,Hint note,Mảnh giấy gợi ý,ヒントのメモ,힌트 쪽지,提示纸条
-clue_safenote_desc,紙條上寫著：「保險箱密碼：離館時間＋檔案編號」。,"The note says: ""Safe code: time of leaving the building + file number.""","Mảnh giấy ghi: ""Mật mã két: giờ rời toà nhà + số hồ sơ.""",メモには「金庫の暗証番号：退館時刻＋ファイル番号」とある。,"쪽지에는 ""금고 비밀번호: 퇴관 시각 + 파일 번호""라고 적혀 있다.",纸条上写着：“保险箱密码：离馆时间＋档案编号”。
-clue_print_match,指紋比對結果,Fingerprint match,Kết quả so vân tay,指紋の照合結果,지문 대조 결과,指纹比对结果
-clue_print_match_desc,檔案櫃上的指紋與陳宇翔的指紋樣本一致。（遊戲內的鑑定資料）,The fingerprint on the cabinet matches Chen Yu-xiang's sample. (In-game forensic data.),Dấu vân tay trên tủ khớp với mẫu vân tay của Trần Vũ Tường. (Dữ liệu giám định trong game.),棚の指紋は陳宇翔の指紋サンプルと一致した。（ゲーム内の鑑定データ）,서류함의 지문이 천위샹의 지문 샘플과 일치한다. (게임 속 감정 자료),档案柜上的指纹与陈宇翔的指纹样本一致。（游戏内的鉴定资料）
-clue_print_match_proves,陳宇翔碰過被撬開的檔案櫃。,Chen Yu-xiang touched the forced cabinet.,Trần Vũ Tường đã chạm vào tủ bị cạy.,陳宇翔はこじ開けられた棚に触れた。,천위샹이 열린 서류함을 만졌다.,陈宇翔碰过被撬开的档案柜。
-clue_shoe_match,鞋印比對結果,Footprint match,Kết quả so dấu giày,靴跡の照合結果,발자국 대조 결과,鞋印比对结果
-clue_shoe_match_desc,現場的泥土鞋印與陳宇翔的鞋底紋路一致。（遊戲內的鑑定資料）,The muddy footprint at the scene matches Chen Yu-xiang's sole pattern. (In-game forensic data.),Dấu giày bùn ở hiện trường khớp với hoa văn đế giày của Trần Vũ Tường. (Dữ liệu giám định trong game.),現場の泥の靴跡は陳宇翔の靴底の模様と一致した。（ゲーム内の鑑定データ）,현장의 흙 발자국이 천위샹의 밑창 무늬와 일치한다. (게임 속 감정 자료),现场的泥土鞋印与陈宇翔的鞋底纹路一致。（游戏内的鉴定资料）
-clue_shoe_match_proves,陳宇翔曾站在檔案櫃前。,Chen Yu-xiang stood in front of the cabinet.,Trần Vũ Tường từng đứng trước tủ hồ sơ.,陳宇翔は棚の前に立っていた。,천위샹은 서류함 앞에 서 있었다.,陈宇翔曾站在档案柜前。
-clue_mystery,神秘檔案,Mysterious file,Hồ sơ bí ẩn,謎のファイル,수수께끼의 파일,神秘档案
-clue_mystery_desc,置物櫃裡找到的檔案，封面印著編號 27。,The file found in the locker. Its cover is stamped with the number 27.,"Hồ sơ tìm thấy trong tủ đồ, bìa in số 27.",ロッカーで見つかったファイル。表紙に 27 の番号が押されている。,사물함에서 찾은 파일. 표지에 27번이 찍혀 있다.,置物柜里找到的档案，封面印着编号 27。
-msg_lift_print,撒上指紋採集粉……檔案櫃上浮現了一枚指紋！,You dust the powder... a fingerprint appears on the cabinet!,Rắc bột lấy dấu... một dấu vân tay hiện ra trên tủ!,パウダーを振りかけると……棚に指紋が浮かび上がった！,분말을 뿌리자… 서류함에 지문이 드러났다!,撒上指纹采集粉……档案柜上浮现了一枚指纹！
-msg_lift_sample,從水壺上採到了清楚的指紋樣本。,You lift a clear fingerprint sample from the water bottle.,Lấy được mẫu vân tay rõ nét từ bình nước.,水筒からはっきりした指紋サンプルを採取した。,물병에서 선명한 지문 샘플을 채취했다.,从水壶上采到了清楚的指纹样本。
-msg_access_full,兩張門禁紀錄拼起來了！,The two halves of the access log fit together!,Hai nửa nhật ký ra vào đã ghép lại!,二枚の入退館記録がつながった！,두 장의 출입 기록이 맞춰졌다!,两张门禁记录拼起来了！
-msg_print_match,比對完成：指紋一致！,Comparison done: the fingerprints match!,So khớp xong: dấu vân tay trùng khớp!,照合完了：指紋が一致！,대조 완료: 지문 일치!,比对完成：指纹一致！
-msg_shoe_match,比對完成：鞋印一致！,Comparison done: the footprints match!,So khớp xong: dấu giày trùng khớp!,照合完了：靴跡が一致！,대조 완료: 발자국 일치!,比对完成：鞋印一致！
-lock_drawer,實驗室抽屜,Lab drawer,Ngăn kéo phòng thí nghiệm,実験室の引き出し,실험실 서랍,实验室抽屉
-lock_drawer_hint,密碼紙條上似乎藏著四位數密碼。,The code note seems to hide a four-digit code.,Mảnh giấy mật mã hình như chứa mã 4 chữ số.,暗号メモに 4 桁の番号が隠れているようだ。,암호 쪽지에 네 자리 비밀번호가 숨어 있는 것 같다.,密码纸条上似乎藏着四位数密码。
-lock_locker,置物櫃保險箱,Locker safe,Két trong tủ đồ,ロッカーの金庫,사물함 금고,置物柜保险箱
-lock_locker_hint,保險箱密碼：離館時間＋檔案編號。,Safe code: time of leaving the building + file number.,Mật mã két: giờ rời toà nhà + số hồ sơ.,金庫の暗証番号：退館時刻＋ファイル番号。,금고 비밀번호: 퇴관 시각 + 파일 번호.,保险箱密码：离馆时间＋档案编号。
-con_left_rebuttal,門禁紀錄顯示，你 18:50 進入第二教學大樓，19:05 就離開了，之後再也沒有進去過！,"The access log shows you entered the Second Teaching Building at 18:50 and left at 19:05, and you never went back in!","Nhật ký ra vào cho thấy cậu vào Giảng đường số 2 lúc 18:50, rời đi lúc 19:05, và sau đó không hề quay lại!",入退館記録によれば、君は 18:50 に第二教学棟に入り、19:05 に出て、それから二度と入っていない！,"출입 기록을 보면 당신은 18:50에 제2강의동에 들어가 19:05에 나왔고, 그 뒤로 다시 들어가지 않았어요!",门禁记录显示，你 18:50 进入第二教学大楼，19:05 就离开了，之后再也没有进去过！
-acc_wrong_person,這個人有不在場證明，再想想看。,This person has an alibi. Think again.,Người này có bằng chứng ngoại phạm. Hãy nghĩ lại.,この人にはアリバイがある。もう一度考えよう。,이 사람에게는 알리바이가 있다. 다시 생각해 보자.,这个人有不在场证明，再想想看。
-acc_wrong_evidence,這些證據還不足以證明他的罪行，請重新選擇關鍵證據。,This evidence isn't enough to prove it. Choose the key evidence again.,Những chứng cứ này chưa đủ chứng minh. Hãy chọn lại chứng cứ then chốt.,この証拠では罪を証明できない。決定的な証拠を選び直そう。,이 증거로는 죄를 증명하기에 부족하다. 핵심 증거를 다시 고르자.,这些证据还不足以证明他的罪行，请重新选择关键证据。
-acc_correct,真相大白！犯人就是陳宇翔。,The truth is out! The culprit is Chen Yu-xiang.,Sự thật đã sáng tỏ! Thủ phạm chính là Trần Vũ Tường.,真相が明らかに！犯人は陳宇翔だ。,진실이 밝혀졌다! 범인은 천위샹이다.,真相大白！犯人就是陈宇翔。
-rep_culprit,犯人,Culprit,Thủ phạm,犯人,범인,犯人
-rep_motive,犯案動機,Motive,Động cơ,犯行の動機,범행 동기,犯案动机
-rep_motive_answer,取回被竄改的研究紀錄,To take back a research record that had been altered,Lấy lại hồ sơ nghiên cứu đã bị sửa,改ざんされた研究記録を取り戻すため,조작된 연구 기록을 되찾기 위해,取回被篡改的研究记录
-rep_evidence,主要證據,Key evidence,Chứng cứ chính,主な証拠,주요 증거,主要证据
-rep_sign,偵探簽名,Detective's signature,Chữ ký thám tử,探偵の署名,탐정 서명,侦探签名
-mystery_title,《紅樓研究計畫：原始成果紀錄》,"""Red House Research Project: Original Results""",《Dự án nghiên cứu Hồng Lâu: Hồ sơ kết quả gốc》,『紅楼研究計画：原始成果記録』,《홍루 연구 계획: 원본 성과 기록》,《红楼研究计划：原始成果记录》
+Trung tâm An ninh Trường · NTUT"
+loc_redhouse,紅樓檔案室,Red House Archive Room,Phòng hồ sơ Hồng Lâu
+loc_redhouse_desc,案發現場。檔案櫃遭人撬開，一份重要檔案不翼而飛。,The crime scene. A filing cabinet was forced open and an important file is gone.,"Hiện trường vụ án. Tủ hồ sơ bị cạy, một hồ sơ quan trọng đã biến mất."
+loc_science,綜合科館,General Science Building,Toà Khoa học Tổng hợp
+loc_science_desc,助教林子謙說，案發時他在這裡的實驗室改考卷。,TA Lin Zi-qian says he was grading exams in a lab here at the time.,Trợ giảng Lâm Tử Khiêm nói lúc xảy ra vụ việc anh ở phòng thí nghiệm tại đây chấm bài.
+loc_teach2,第二教學大樓,Second Teaching Building,Giảng đường số 2
+loc_teach2_desc,陳宇翔說他整晚都在這裡的教室讀書。,Chen Yu-xiang says he studied in a classroom here all evening.,Trần Vũ Tường nói cả tối cậu ấy ngồi học trong phòng học ở đây.
+loc_teach1,第一教學大樓,First Teaching Building,Giảng đường số 1
+loc_teach1_desc,工友張志明的值班室在這裡，也是與陳宇翔對質的地方。,Custodian Zhang Zhi-ming's duty room is here. This is also where you will confront Chen Yu-xiang.,"Phòng trực của nhân viên Trương Chí Minh ở đây, cũng là nơi đối chất với Trần Vũ Tường."
+loc_locker,學生置物櫃區,Student Locker Area,Khu tủ đồ sinh viên
+loc_locker_desc,失竊的檔案，也許就藏在這裡的某個置物櫃裡。,The stolen file may be hidden in one of the lockers here.,Hồ sơ bị mất có thể đang được giấu trong một tủ đồ ở đây.
+case_locked_after_redhouse,完成紅樓調查後開放,Opens after you investigate the Red House,Mở sau khi điều tra xong Hồng Lâu
+case_locked_after_accuse,指認犯人後開放,Opens after you name the culprit,Mở sau khi chỉ ra thủ phạm
+sus_lin,林子謙,Lin Zi-qian,Lâm Tử Khiêm
+sus_lin_role,研究所助教,Graduate teaching assistant,Trợ giảng cao học
+sus_lin_alibi,「19:00 到 21:00，我都在綜合科館的實驗室改考卷。」,"""From 19:00 to 21:00 I was grading exams in the lab at the General Science Building.""","""Từ 19:00 đến 21:00 tôi ở phòng thí nghiệm Toà Khoa học Tổng hợp chấm bài thi."""
+sus_chen,陳宇翔,Chen Yu-xiang,Trần Vũ Tường
+sus_chen_role,資工系學生,Computer Science student,Sinh viên ngành Khoa học Máy tính
+sus_chen_alibi,「我當天晚上 19:00 到 20:00 都在第二教學大樓的教室讀書，沒有離開過。」,"""That night from 19:00 to 20:00 I was studying in a classroom in the Second Teaching Building. I never left.""","""Tối hôm đó từ 19:00 đến 20:00 tôi ngồi học trong phòng học ở Giảng đường số 2, không hề rời đi."""
+sus_chen_motive,他發現紅樓裡的研究紀錄被人竄改，真正參與者的名字遭到刪除；透過正式管道申請未果，於是決定自己取回。,"He found that a research record kept in the Red House had been altered and the names of the people who really took part had been removed. When official requests went nowhere, he decided to take it back himself.","Cậu phát hiện hồ sơ nghiên cứu ở Hồng Lâu đã bị sửa, tên những người thật sự tham gia bị xoá; xin qua kênh chính thức không được nên tự lấy lại."
+st_chen_1,「我當天晚上 19:00 到 20:00 都在第二教學大樓的教室讀書。」,"""That night from 19:00 to 20:00 I was studying in a classroom in the Second Teaching Building.""","""Tối hôm đó từ 19:00 đến 20:00 tôi ngồi học trong phòng học ở Giảng đường số 2."""
+st_chen_1_press,「期末考快到了，我一整晚都在看書。」,"""Finals are coming. I was reading all night.""","""Sắp thi cuối kỳ rồi, cả tối tôi chỉ đọc sách thôi."""
+st_chen_2,「這段時間我一直待在教室，沒有離開過。」,"""I stayed in the classroom the whole time. I never left.""","""Suốt thời gian đó tôi ở trong phòng học, không hề rời đi."""
+st_chen_2_press,「不信的話，你可以去問啊。我真的一直都在。」,"""If you don't believe me, go ask around. I really was there the whole time.""","""Không tin thì cứ đi hỏi đi. Tôi thật sự ở đó suốt."""
+sus_zhang,張志明,Zhang Zhi-ming,Trương Chí Minh
+sus_zhang_role,校園工友（保管紅樓備用鑰匙）,Campus custodian (keeps the Red House spare key),Nhân viên trường (giữ chìa dự phòng Hồng Lâu)
+sus_zhang_alibi,「19:00 到 20:00，我在其他大樓巡查。」,"""From 19:00 to 20:00 I was patrolling other buildings.""","""Từ 19:00 đến 20:00 tôi đi tuần ở các toà nhà khác."""
+item_powder,指紋採集粉,Fingerprint powder,Bột lấy dấu vân tay
+item_powder_desc,偵探的基本工具。撒在物品上，就能讓看不見的指紋現形。,A detective's basic tool. Dust it on an object to reveal hidden fingerprints.,Dụng cụ cơ bản của thám tử. Rắc lên đồ vật để hiện ra dấu vân tay vô hình.
+clue_cabinet,撬開的檔案櫃,Forced filing cabinet,Tủ hồ sơ bị cạy
+clue_cabinet_desc,檔案櫃的鎖有明顯的撬痕，但檔案室的大門卻沒有被破壞。,"The cabinet lock has clear pry marks, yet the archive room door was not damaged.","Ổ khoá tủ có vết cạy rõ ràng, nhưng cửa phòng hồ sơ lại không bị phá."
+clue_cabinet_proves,犯人是用鑰匙進入檔案室的。,The culprit entered the room with a key.,Thủ phạm vào phòng bằng chìa khoá.
+clue_file27,檔案編號 27,File number 27,Hồ sơ số 27
+clue_file27_desc,被撬開的抽屜貼著標籤：27。失竊的正是這一號檔案。,The forced drawer is labeled 27. That is the file that was stolen.,Ngăn tủ bị cạy có nhãn số 27. Đây chính là hồ sơ bị mất.
+clue_fingerprint,指紋,Fingerprint,Dấu vân tay
+clue_fingerprint_desc,用指紋採集粉在檔案櫃上採到的一枚清楚指紋。,A clear fingerprint lifted from the cabinet with fingerprint powder.,Một dấu vân tay rõ nét lấy được trên tủ hồ sơ bằng bột lấy dấu.
+clue_fingerprint_proves,有人碰過被撬開的檔案櫃。,Someone touched the forced cabinet.,Có người đã chạm vào tủ bị cạy.
+clue_footprint,泥土鞋印,Muddy footprint,Dấu giày dính bùn
+clue_footprint_desc,檔案櫃前留下的泥土鞋印，鞋底紋路很特別。,A muddy footprint in front of the cabinet with a distinctive sole pattern.,"Dấu giày dính bùn trước tủ hồ sơ, hoa văn đế giày rất đặc biệt."
+clue_footprint_proves,犯人曾站在檔案櫃前。,The culprit stood in front of the cabinet.,Thủ phạm từng đứng trước tủ hồ sơ.
+clue_codenote,密碼紙條,Code note,Mảnh giấy mật mã
+clue_codenote_desc,實驗室角落的一張紙條，寫著抽屜密碼的提示。,A note in the corner of the lab with a hint for the drawer code.,"Mảnh giấy ở góc phòng thí nghiệm, ghi gợi ý mật mã ngăn kéo."
+clue_labbook,實驗室登記簿,Lab sign-in book,Sổ đăng ký phòng thí nghiệm
+clue_labbook_desc,登記簿記錄林子謙 19:00 進入實驗室，21:05 才離開。,The book shows Lin Zi-qian entered the lab at 19:00 and left at 21:05.,Sổ ghi Lâm Tử Khiêm vào phòng thí nghiệm lúc 19:00 và rời đi lúc 21:05.
+clue_labbook_proves,林子謙案發時確實在實驗室。,Lin Zi-qian really was in the lab at the time.,Lâm Tử Khiêm thật sự ở phòng thí nghiệm lúc xảy ra vụ việc.
+clue_access_a,門禁紀錄 A,Access log A,Nhật ký ra vào A
+clue_access_a_desc,第二教學大樓門禁紀錄的前半張，只看得到 18:00 到 19:00。,"The first half of the Second Teaching Building access log, covering only 18:00 to 19:00.","Nửa đầu nhật ký ra vào Giảng đường số 2, chỉ thấy từ 18:00 đến 19:00."
+clue_access_b,門禁紀錄 B,Access log B,Nhật ký ra vào B
+clue_access_b_desc,門禁紀錄的後半張，記錄 19:00 以後的進出。,"The second half of the access log, covering entries after 19:00.","Nửa sau nhật ký ra vào, ghi các lượt sau 19:00."
+clue_access_full,完整門禁紀錄,Full access log,Nhật ký ra vào đầy đủ
+clue_access_full_desc,18:50 陳宇翔進入第二教學大樓，19:05 離開，之後沒有再次進入。,"18:50 Chen Yu-xiang enters the Second Teaching Building. 19:05 he leaves, and does not come back in.","18:50 Trần Vũ Tường vào Giảng đường số 2, 19:05 rời đi, sau đó không quay lại."
+clue_access_full_proves,陳宇翔案發時不在第二教學大樓。,Chen Yu-xiang was not in the Second Teaching Building at the time.,Lúc xảy ra vụ việc Trần Vũ Tường không ở Giảng đường số 2.
+clue_keylog,備用鑰匙借用紀錄,Spare key log,Sổ mượn chìa dự phòng
+clue_keylog_desc,紀錄顯示陳宇翔向張志明借走了紅樓的備用鑰匙，至今尚未歸還。,The log shows Chen Yu-xiang borrowed the Red House spare key from Zhang Zhi-ming and has not returned it.,Sổ ghi Trần Vũ Tường đã mượn chìa dự phòng Hồng Lâu của Trương Chí Minh và đến nay chưa trả.
+clue_keylog_proves,陳宇翔能用鑰匙進入紅樓。,Chen Yu-xiang could enter the Red House with a key.,Trần Vũ Tường có thể vào Hồng Lâu bằng chìa khoá.
+clue_charm,學生證吊飾,Student ID charm,Móc treo thẻ sinh viên
+clue_charm_desc,掉在值班室門口的吊飾，背面刻著「宇翔」。是他來借鑰匙時掉的。,"A charm dropped at the duty room door, engraved ""Yu-xiang"" on the back. He dropped it when he came to borrow the key.","Móc treo rơi ở cửa phòng trực, mặt sau khắc chữ ""Vũ Tường"". Cậu làm rơi khi đến mượn chìa."
+clue_patrol,巡查紀錄,Patrol record,Sổ tuần tra
+clue_patrol_desc,張志明 19:00 到 20:00 在其他大樓巡查，每一站都有簽名。,"Zhang Zhi-ming patrolled other buildings from 19:00 to 20:00, with a signature at every stop.","Trương Chí Minh đi tuần ở các toà khác từ 19:00 đến 20:00, trạm nào cũng có chữ ký."
+clue_patrol_proves,張志明案發時在別的大樓。,Zhang Zhi-ming was in another building at the time.,Lúc xảy ra vụ việc Trương Chí Minh ở toà nhà khác.
+clue_belongings,陳宇翔的個人物品,Chen Yu-xiang's belongings,Đồ dùng cá nhân của Trần Vũ Tường
+clue_belongings_desc,他留在值班室的水壺，表面可能留有指紋。,A water bottle he left in the duty room. It may carry his fingerprints.,"Bình nước cậu để quên ở phòng trực, có thể còn dấu vân tay."
+clue_print_sample,指紋樣本,Fingerprint sample,Mẫu vân tay
+clue_print_sample_desc,從陳宇翔的水壺上採到的指紋。,Fingerprints lifted from Chen Yu-xiang's water bottle.,Dấu vân tay lấy từ bình nước của Trần Vũ Tường.
+clue_sole,鞋底紋路紀錄,Shoe sole record,Ảnh hoa văn đế giày
+clue_sole_desc,陳宇翔球鞋鞋底的照片與紋路紀錄。,A photo and pattern record of the sole of Chen Yu-xiang's sneakers.,Ảnh và bản ghi hoa văn đế giày thể thao của Trần Vũ Tường.
+clue_safenote,提示紙條,Hint note,Mảnh giấy gợi ý
+clue_safenote_desc,紙條上寫著：「保險箱密碼：離館時間＋檔案編號」。,"The note says: ""Safe code: time of leaving the building + file number.""","Mảnh giấy ghi: ""Mật mã két: giờ rời toà nhà + số hồ sơ."""
+clue_print_match,指紋比對結果,Fingerprint match,Kết quả so vân tay
+clue_print_match_desc,檔案櫃上的指紋與陳宇翔的指紋樣本一致。（遊戲內的鑑定資料）,The fingerprint on the cabinet matches Chen Yu-xiang's sample. (In-game forensic data.),Dấu vân tay trên tủ khớp với mẫu vân tay của Trần Vũ Tường. (Dữ liệu giám định trong game.)
+clue_print_match_proves,陳宇翔碰過被撬開的檔案櫃。,Chen Yu-xiang touched the forced cabinet.,Trần Vũ Tường đã chạm vào tủ bị cạy.
+clue_shoe_match,鞋印比對結果,Footprint match,Kết quả so dấu giày
+clue_shoe_match_desc,現場的泥土鞋印與陳宇翔的鞋底紋路一致。（遊戲內的鑑定資料）,The muddy footprint at the scene matches Chen Yu-xiang's sole pattern. (In-game forensic data.),Dấu giày bùn ở hiện trường khớp với hoa văn đế giày của Trần Vũ Tường. (Dữ liệu giám định trong game.)
+clue_shoe_match_proves,陳宇翔曾站在檔案櫃前。,Chen Yu-xiang stood in front of the cabinet.,Trần Vũ Tường từng đứng trước tủ hồ sơ.
+clue_mystery,神秘檔案,Mysterious file,Hồ sơ bí ẩn
+clue_mystery_desc,置物櫃裡找到的檔案，封面印著編號 27。,The file found in the locker. Its cover is stamped with the number 27.,"Hồ sơ tìm thấy trong tủ đồ, bìa in số 27."
+msg_lift_print,撒上指紋採集粉……檔案櫃上浮現了一枚指紋！,You dust the powder... a fingerprint appears on the cabinet!,Rắc bột lấy dấu... một dấu vân tay hiện ra trên tủ!
+msg_lift_sample,從水壺上採到了清楚的指紋樣本。,You lift a clear fingerprint sample from the water bottle.,Lấy được mẫu vân tay rõ nét từ bình nước.
+msg_access_full,兩張門禁紀錄拼起來了！,The two halves of the access log fit together!,Hai nửa nhật ký ra vào đã ghép lại!
+msg_print_match,比對完成：指紋一致！,Comparison done: the fingerprints match!,So khớp xong: dấu vân tay trùng khớp!
+msg_shoe_match,比對完成：鞋印一致！,Comparison done: the footprints match!,So khớp xong: dấu giày trùng khớp!
+lock_drawer,實驗室抽屜,Lab drawer,Ngăn kéo phòng thí nghiệm
+lock_drawer_hint,密碼紙條上似乎藏著四位數密碼。,The code note seems to hide a four-digit code.,Mảnh giấy mật mã hình như chứa mã 4 chữ số.
+lock_locker,置物櫃保險箱,Locker safe,Két trong tủ đồ
+lock_locker_hint,保險箱密碼：離館時間＋檔案編號。,Safe code: time of leaving the building + file number.,Mật mã két: giờ rời toà nhà + số hồ sơ.
+con_left_rebuttal,門禁紀錄顯示，你 18:50 進入第二教學大樓，19:05 就離開了，之後再也沒有進去過！,"The access log shows you entered the Second Teaching Building at 18:50 and left at 19:05, and you never went back in!","Nhật ký ra vào cho thấy cậu vào Giảng đường số 2 lúc 18:50, rời đi lúc 19:05, và sau đó không hề quay lại!"
+acc_wrong_person,這個人有不在場證明，再想想看。,This person has an alibi. Think again.,Người này có bằng chứng ngoại phạm. Hãy nghĩ lại.
+acc_wrong_evidence,這些證據還不足以證明他的罪行，請重新選擇關鍵證據。,This evidence isn't enough to prove it. Choose the key evidence again.,Những chứng cứ này chưa đủ chứng minh. Hãy chọn lại chứng cứ then chốt.
+acc_correct,真相大白！犯人就是陳宇翔。,The truth is out! The culprit is Chen Yu-xiang.,Sự thật đã sáng tỏ! Thủ phạm chính là Trần Vũ Tường.
+rep_culprit,犯人,Culprit,Thủ phạm
+rep_motive,犯案動機,Motive,Động cơ
+rep_motive_answer,取回被竄改的研究紀錄,To take back a research record that had been altered,Lấy lại hồ sơ nghiên cứu đã bị sửa
+rep_evidence,主要證據,Key evidence,Chứng cứ chính
+rep_sign,偵探簽名,Detective's signature,Chữ ký thám tử
+mystery_title,《紅樓研究計畫：原始成果紀錄》,"""Red House Research Project: Original Results""",《Dự án nghiên cứu Hồng Lâu: Hồ sơ kết quả gốc》
 mystery_body,"本紀錄保存一項多年前完成的研究計畫原始成果。計畫由一群學生共同執行，從構想、實驗到整理數據，都是他們一步一步完成的。
 
 然而，對外發表的正式報告中，部分參與者的名字被刪去了，彷彿他們從未存在過。
@@ -184,39 +148,27 @@ This original record is the only proof of what they did.","Hồ sơ này lưu k�
 
 Thế nhưng, trong báo cáo chính thức được công bố, tên một số người tham gia đã bị xoá, như thể họ chưa từng có mặt.
 
-Hồ sơ gốc này là bằng chứng duy nhất cho những gì họ đã làm.","この記録には、何年も前に完成した研究計画の原始成果が保存されている。計画は学生たちが共同で進め、構想から実験、データの整理まで、一歩ずつ自分たちの手で成し遂げたものだ。
-
-しかし公表された正式な報告書では、一部の参加者の名前が消され、まるで最初からいなかったかのようになっている。
-
-この原始記録こそ、彼らの努力を証明する唯一の証拠だ。","이 기록에는 여러 해 전에 완성된 연구 계획의 원본 성과가 보관되어 있다. 학생들이 함께 진행한 계획으로, 구상부터 실험, 데이터 정리까지 모두 그들이 한 걸음씩 해낸 것이다.
-
-그러나 공식적으로 발표된 보고서에서는 일부 참여자의 이름이 지워져, 마치 처음부터 없었던 것처럼 되어 있다.
-
-이 원본 기록이 그들의 노력을 증명하는 유일한 증거다.","本记录保存一项多年前完成的研究计划原始成果。计划由一群学生共同执行，从构想、实验到整理数据，都是他们一步一步完成的。
-
-然而，对外发表的正式报告中，部分参与者的名字被删去了，仿佛他们从未存在过。
-
-这份原始记录，是证明他们曾经付出的唯一证据。"
-obj_redhouse,前往紅樓調查案發現場,Go to the Red House and investigate the crime scene,Đến Hồng Lâu điều tra hiện trường,紅楼へ行って事件現場を調べる,홍루로 가서 사건 현장 조사하기,前往红楼调查案发现场
-obj_others,調查其他地點（%s）,Investigate the other locations (%s),Điều tra các địa điểm khác (%s),ほかの場所を調べる（%s）,다른 장소 조사하기 (%s),调查其他地点（%s）
-obj_confront,回到第一教學大樓與陳宇翔對質,Return to the First Teaching Building and confront Chen Yu-xiang,Quay lại Giảng đường số 1 đối chất với Trần Vũ Tường,第一教学棟に戻って陳宇翔と対決する,제1강의동으로 돌아가 천위샹과 대질하기,回到第一教学大楼与陈宇翔对质
-obj_accuse,指認犯人,Name the culprit,Chỉ ra thủ phạm,犯人を指摘する,범인 지목하기,指认犯人
-obj_locker,前往學生置物櫃區,Go to the Student Locker Area,Đến khu tủ đồ sinh viên,学生ロッカーエリアへ行く,학생 사물함 구역으로 가기,前往学生置物柜区
-obj_report,完成結案報告,Complete the case report,Hoàn thành báo cáo kết án,事件報告書を完成させる,사건 종결 보고서 작성하기,完成结案报告
-obj_done,案件已結案,Case closed,Vụ án đã khép lại,事件解決,사건 종결,案件已结案
-caseInbox,收件匣,Inbox,Hộp thư đến,受信トレイ,받은편지함,收件箱
-caseTo,收件者：,To:,Người nhận:,宛先：,받는 사람:,收件人：
-caseSplashTagline,CAMPUS MYSTERY · 紅樓失竊案,CAMPUS MYSTERY · RED HOUSE THEFT,CAMPUS MYSTERY · VỤ TRỘM HỒNG LÂU,CAMPUS MYSTERY · 紅楼盗難事件,CAMPUS MYSTERY · 홍루 도난 사건,CAMPUS MYSTERY · 红楼失窃案
-caseStart,開始調查,Start investigating,Bắt đầu điều tra,調査を始める,조사 시작,开始调查
-caseBack,返回,Back,Quay lại,戻る,돌아가기,返回
-caseReopenEmail,重看委託信,Read the request again,Xem lại thư uỷ thác,依頼メールを読み返す,의뢰 메일 다시 보기,重看委托信
-caseListTitle,調查地點,Investigation sites,Địa điểm điều tra,調査地点,조사 장소,调查地点
-caseClose,關閉,Close,Đóng,閉じる,닫기,关闭
-caseStateDone,已完成,Done,Đã xong,完了,완료,已完成
-caseStateOpen,調查中,Open,Đang điều tra,調査中,조사 중,调查中
-caseStateLocked,未開放,Locked,Chưa mở,未開放,미개방,未开放
-caseTagHere,你在這裡,You're here,Bạn đang ở đây,現在地,현재 위치,你在这里
-caseInvestigate,開始調查,Investigate,Điều tra,調査する,조사하기,开始调查
-caseReinvestigate,再次調查,Investigate again,Điều tra lại,もう一度調べる,다시 조사하기,再次调查
-caseGoThere,前往此地點後即可調查,Go to this location to investigate,Đến địa điểm này để điều tra,この場所へ行くと調査できます,이 장소에 가면 조사할 수 있어요,前往此地点后即可调查
-caseObjective,目前目標,Objective,Mục tiêu,現在の目標,현재 목표,当前目标
+Hồ sơ gốc này là bằng chứng duy nhất cho những gì họ đã làm."
+obj_redhouse,前往紅樓調查案發現場,Go to the Red House and investigate the crime scene,Đến Hồng Lâu điều tra hiện trường
+obj_others,調查其他地點（%s）,Investigate the other locations (%s),Điều tra các địa điểm khác (%s)
+obj_confront,回到第一教學大樓與陳宇翔對質,Return to the First Teaching Building and confront Chen Yu-xiang,Quay lại Giảng đường số 1 đối chất với Trần Vũ Tường
+obj_accuse,指認犯人,Name the culprit,Chỉ ra thủ phạm
+obj_locker,前往學生置物櫃區,Go to the Student Locker Area,Đến khu tủ đồ sinh viên
+obj_report,完成結案報告,Complete the case report,Hoàn thành báo cáo kết án
+obj_done,案件已結案,Case closed,Vụ án đã khép lại
+caseInbox,收件匣,Inbox,Hộp thư đến
+caseTo,收件者：,To:,Người nhận:
+caseSplashTagline,CAMPUS MYSTERY · 紅樓失竊案,CAMPUS MYSTERY · RED HOUSE THEFT,CAMPUS MYSTERY · VỤ TRỘM HỒNG LÂU
+caseStart,開始調查,Start investigating,Bắt đầu điều tra
+caseBack,返回,Back,Quay lại
+caseReopenEmail,重看委託信,Read the request again,Xem lại thư uỷ thác
+caseListTitle,調查地點,Investigation sites,Địa điểm điều tra
+caseClose,關閉,Close,Đóng
+caseStateDone,已完成,Done,Đã xong
+caseStateOpen,調查中,Open,Đang điều tra
+caseStateLocked,未開放,Locked,Chưa mở
+caseTagHere,你在這裡,You're here,Bạn đang ở đây
+caseInvestigate,開始調查,Investigate,Điều tra
+caseReinvestigate,再次調查,Investigate again,Điều tra lại
+caseGoThere,前往此地點後即可調查,Go to this location to investigate,Đến địa điểm này để điều tra
+caseObjective,目前目標,Objective,Mục tiêu

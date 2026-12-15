@@ -359,7 +359,7 @@ public static partial class AnamorphARUIFlowBuilder
 
         string fontNote = _bodyFont != null && _bodyFont == FirstLightFontTools.BodyFont
             ? ""
-            : "\n\n⚠ Chưa có font Noto Sans TC → tạm dùng LiberationSans (chữ Hán/Hàn/dấu tiếng Việt sẽ lỗi). Xem hướng dẫn tạo Font Asset.";
+            : "\n\n⚠ Chưa có font Noto Sans TC → tạm dùng LiberationSans (chữ Hán/dấu tiếng Việt sẽ lỗi). Xem hướng dẫn tạo Font Asset.";
         EditorUtility.DisplayDialog("First Light UI",
             $"Đã dựng xong 12 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.{fontNote}" +
             (caseErrors > 0 ? $"\n\n⚠ Dữ liệu vụ án có {caseErrors} lỗi — xem Console." : ""), "OK");
@@ -594,7 +594,7 @@ public static partial class AnamorphARUIFlowBuilder
         title.characterSpacing = LetterSpacing(1, 52);
         title.alignment = TextAlignmentOptions.Top;
         SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -412), new Vector2(0, 72));
-        // Dòng phụ: khẩu hiệu vụ án (Pixelify, chữ Hán/Hàn rơi về Noto qua fallback), 1 dòng, tự thu nhỏ tới 9 pt nếu dài.
+        // Dòng phụ: khẩu hiệu vụ án (Pixelify, chữ Hán rơi về Noto qua fallback), 1 dòng, tự thu nhỏ tới 9 pt nếu dài.
         // Giữ tên object "Perspective Puzzle": scene tích hợp có override màu chữ trỏ vào object này.
         TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", PxK("caseSplashTagline"), 13, FontStyles.Normal);
         sub.color = SplashSubtitle;
@@ -636,7 +636,7 @@ public static partial class AnamorphARUIFlowBuilder
 
     // ---------- 2. Chọn ngôn ngữ ----------
 
-    /// <summary>Màn Chọn ngôn ngữ: tiêu đề + 6 nút ngôn ngữ (có ✓) + nút Tiếp tục.</summary>
+    /// <summary>Màn Chọn ngôn ngữ: tiêu đề + 3 nút ngôn ngữ (có ✓) + nút Tiếp tục.</summary>
     private static GameObject BuildLanguageScreen(Transform parent, AnamorphARUIFlow flow)
     {
         (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.Language);
@@ -652,7 +652,7 @@ public static partial class AnamorphARUIFlowBuilder
         GameObject list = CreateRect("Languages", safe);
         SetRect((RectTransform)list.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
             new Vector2(0, -168), new Vector2(-2 * Margin, 0));
-        AddVerticalLayout(list, spacing: 8, alignment: TextAnchor.UpperCenter);
+        AddVerticalLayout(list, spacing: 14, alignment: TextAnchor.UpperCenter); // 3 nút: cao hơn, thưa hơn
 
         string current = LocalizationManager.DefaultLanguage;
         for (int i = 0; i < LocalizationManager.Codes.Length; i++)
@@ -663,7 +663,7 @@ public static partial class AnamorphARUIFlowBuilder
             var option = new GameObject(code + " Option", typeof(RectTransform), typeof(CanvasRenderer),
                 typeof(Image), typeof(Button), typeof(LayoutElement));
             option.transform.SetParent(list.transform, false);
-            option.GetComponent<LayoutElement>().preferredHeight = 48;
+            option.GetComponent<LayoutElement>().preferredHeight = 60;
 
             var image = option.GetComponent<Image>();
             MakeRounded(image, 16);
@@ -672,7 +672,7 @@ public static partial class AnamorphARUIFlowBuilder
             SetupButtonColors(button, image);
             UnityEventTools.AddStringPersistentListener(button.onClick, picker.Select, code);
 
-            TextMeshProUGUI label = AddText(option.transform, "Label", Lit(LocalizationManager.NativeNames[i]), 18, FontStyles.Bold);
+            TextMeshProUGUI label = AddText(option.transform, "Label", Lit(LocalizationManager.NativeNames[i]), 20, FontStyles.Bold);
             ThemeColor labelColor = Themed(label, selected ? ThemeToken.BtnFg : ThemeToken.Ink);
             label.alignment = TextAlignmentOptions.MidlineLeft;
             Stretch(label.rectTransform);
@@ -865,7 +865,7 @@ public static partial class AnamorphARUIFlowBuilder
 
         // Nhãn trên tiêu đề: khẩu hiệu vụ án (khoá caseSplashTagline, giống splash; prototype là "PERSPECTIVE PUZZLE").
         // Pixelify 13, letter-spacing 3, chữ Accent, nền Pale, padding 4 × 10, bo góc 6, khung ôm sát chữ (PillFit
-        // tự đo lại khi đổi ngôn ngữ). Chữ Hán/Hàn rơi về Noto qua fallback. Giữ tên object "Label Pill".
+        // tự đo lại khi đổi ngôn ngữ). Chữ Hán rơi về Noto qua fallback. Giữ tên object "Label Pill".
         const float pillTop = 44f, pillToTitle = 14f;
         PillFit pill = AddLabelPill(safe, "Label Pill", PxK("caseSplashTagline"), ThemeToken.Pale, ThemeToken.Accent,
             13, bold: false, padding: new Vector2(10, 4), radius: 6,
@@ -1241,15 +1241,15 @@ public static partial class AnamorphARUIFlowBuilder
         screen.darkChoice.value = "dark";
         UnityEventTools.AddPersistentListener(darkButton.onClick, screen.SetDark);
 
-        // 3. Ngôn ngữ: "Ngôn ngữ · Language" + lưới 2 cột 6 viên thuốc.
+        // 3. Ngôn ngữ: "Ngôn ngữ · Language" + một hàng 3 viên thuốc đều nhau (3 × 96 + 2 × 10 = 308, vừa thẻ ở màn 390).
         RectTransform languages = AddSectionCard(column, "Language Card");
         screen.languageHeader = UseBoldFont(AddColumnText(languages, Lit("Language · Language"), 15, ThemeToken.Ink));
         GameObject langGrid = CreateRect("Language Grid", languages);
         var langLayout = langGrid.AddComponent<GridLayoutGroup>();
-        langLayout.cellSize = new Vector2(150, 44);
+        langLayout.cellSize = new Vector2(96, 44);
         langLayout.spacing = new Vector2(10, 10);
         langLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        langLayout.constraintCount = 2;
+        langLayout.constraintCount = LocalizationManager.Codes.Length;
         langLayout.childAlignment = TextAnchor.UpperCenter;
         for (int i = 0; i < LocalizationManager.Codes.Length; i++)
         {
@@ -2769,7 +2769,7 @@ public static partial class AnamorphARUIFlowBuilder
         TextMeshProUGUI titleText = AddText(safe, "Title", title, 30, FontStyles.Bold);
         Themed(titleText, ThemeToken.Ink);
         PlaceTitle(titleText);
-        EnableAutoSize(titleText, 22, 30); // câu dài (tiếng Việt / Hàn) tự thu nhỏ, không tràn
+        EnableAutoSize(titleText, 22, 30); // câu dài (tiếng Việt) tự thu nhỏ, không tràn
 
         TextMeshProUGUI subText = AddText(safe, "Subtitle", subtitle, 16, FontStyles.Normal);
         Themed(subText, ThemeToken.Sub);
