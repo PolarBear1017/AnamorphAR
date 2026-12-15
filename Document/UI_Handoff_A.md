@@ -2,7 +2,7 @@
 
 > Dành cho người làm phần A (介面與操作流程) và cho Claude Code khi dựng giao diện trong Unity.
 > Prototype bấm thử được: https://claude.ai/artifact/BPt2KGBAAQTBoR5y22AM91 (trang **Prototype**, bấm Play)
-> Toàn bộ chữ 6 ngôn ngữ: `UI_Localization.csv` (cùng thư mục với file này).
+> Toàn bộ chữ 3 ngôn ngữ (繁體中文, English, Tiếng Việt): `UI_Localization.csv` (cùng thư mục với file này).
 
 ---
 
@@ -76,8 +76,8 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 - Unity: mỗi viên là một `Image` nhỏ; điều khiển vị trí bằng script (Update) hoặc DOTween. Công thức quỹ đạo có trong prototype (hàm `tileAt`).
 
 ### 3.2 Chọn ngôn ngữ (chỉ lần đầu)
-- 6 nút xếp dọc: 繁體中文, English, Tiếng Việt, 日本語, 한국어, 简体中文.
-- **Chọn sẵn theo ngôn ngữ máy** (`Application.systemLanguage`); không có trong 6 → English.
+- 3 nút xếp dọc (cao 60, cách nhau 14): 繁體中文, English, Tiếng Việt.
+- **Chọn sẵn theo ngôn ngữ máy** (`Application.systemLanguage`): máy tiếng Việt → Tiếng Việt, máy tiếng Anh → English, mọi máy khác → 繁體中文 (mặc định).
 - Chạm 1 ngôn ngữ → đánh dấu ✓ và **tiêu đề + nút đổi ngay** sang ngôn ngữ đó. Bấm nút (確定 / Continue…) → sang màn tiếp.
 - Lưu lựa chọn (`PlayerPrefs`). Về sau đổi trong **Cài đặt**.
 
@@ -143,7 +143,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 
 ### 3.10 Cài đặt
 - Hàng tài khoản: **ảnh đại diện Google** + tên + “Đã đăng nhập bằng Google” + Đăng xuất (→ màn đăng nhập).
-- Giao diện: Sáng / Tối. Ngôn ngữ: 6 nút. Âm thanh: nhạc nền, hiệu ứng (0–100). Độ nhạy chuyển động (1–5).
+- Giao diện: Sáng / Tối. Ngôn ngữ: 3 viên thuốc trên một hàng. Âm thanh: nhạc nền, hiệu ứng (0–100). Độ nhạy chuyển động (1–5).
 - (Chỉ bản thử) nút “Giả lập mở app lần đầu” để demo lại Splash + chọn ngôn ngữ.
 
 ### 3.11 Thanh dưới
@@ -155,7 +155,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 
 | Khoá | Kiểu | Ghi chú |
 | --- | --- | --- |
-| `lang` | string | `zh-Hant`, `en`, `vi`, `ja`, `ko`, `zh-Hans` |
+| `lang` | string | `zh-Hant`, `en`, `vi`. Mã cũ đã bỏ (`ja`, `ko`, `zh-Hans`) → tự chuyển về `zh-Hant` lúc mở app |
 | `theme` | string | `light` / `dark` |
 | `firstLaunchDone` | bool | đã qua chọn ngôn ngữ |
 | `solved` | int[] | các phong cảnh đã giải |
@@ -187,7 +187,7 @@ Gợi ý Unity: `ThemePalette` (ScriptableObject) × 2 + component `ThemeColor` 
 ### 5.2 Font
 - Toàn bộ chữ: **LXGW WenKai TC** (霞鶩文楷, kiểu chữ Khải, giấy phép OFL). Tiêu đề in đậm.
 - Nhãn số / tiếng Anh nhỏ kiểu pixel: **Pixelify Sans** (OFL).
-- **Tiếng Hàn**: WenKai không có chữ Hàn → thêm font dự phòng (vd Noto Sans KR) vào *Fallback Font Assets* của TMP.
+- Không còn tiếng Hàn nên đã bỏ font dự phòng Noto Sans KR. Noto Sans TC tự vẽ đủ chữ của cả 3 ngôn ngữ (kiểm tra bằng **AnamorphAR → Check Font Coverage**).
 - Chữ Hán rất nhiều → TMP font asset nên dùng **Dynamic** (hoặc tạo static với bộ ký tự lấy từ `UI_Localization.csv`).
 
 ### 5.3 Kích thước
@@ -216,7 +216,8 @@ Khoảng 96 viên gạch; đặt giữa màn hình (x bắt đầu 120, y bắt 
 ---
 
 ## 6. Đa ngôn ngữ
-- File `UI_Localization.csv` (UTF-8): cột `key, zh-Hant, en, vi, ja, ko, zh-Hans`, 90 khoá — gồm toàn bộ chữ trong prototype + tên 5 phong cảnh + 3 câu gợi ý hướng.
+- File `UI_Localization.csv` (UTF-8): cột `key, zh-Hant, en, vi`, 90 khoá — gồm toàn bộ chữ trong prototype + tên 5 phong cảnh + 3 câu gợi ý hướng.
+- Đã rút từ 6 xuống 3 ngôn ngữ: bỏ 日本語 (`ja`), 한국어 (`ko`), 简体中文 (`zh-Hans`) khỏi cả `UI_Localization.csv` và `Case_Localization.csv`. Chữ dự phòng khi thiếu khoá vẫn là English.
 - Một số khoá có `%s` (vd `distTpl`, `nameTpl`, `progTpl`) → thay bằng giá trị lúc chạy.
 - Gợi ý Unity: `LocalizationManager` (đọc CSV từ `Resources`/`StreamingAssets`, sự kiện `OnLanguageChanged`) + component `LocalizedText` (gắn vào TMP, ô nhập `key`). Hoặc dùng package chính thức `com.unity.localization` nếu nhóm muốn.
 
@@ -315,11 +316,11 @@ Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cà
   - Khối người gửi: avatar + cột tự co giãn gồm tên người gửi (được xuống dòng) và dòng 「收件者：臨時校園偵探」. Nhãn màu Sub, giá trị màu Ink, cách nhau 4 px.
   - Tên dài làm cả khối cao lên, không đè chữ.
 - `BalancedWrap` (`Scripts/Case/UI/`) xuống dòng cân bằng cho tiêu đề, tên người gửi và người nhận, giống CSS `text-wrap: balance`:
-  - nếu có khoảng trắng hợp lý thì ngắt ở đó, nên chữ Nhật/Hàn không bị cắt giữa từ;
+  - nếu có khoảng trắng hợp lý thì ngắt ở đó, nên câu có khoảng trắng không bị cắt giữa từ;
   - nếu không thì thu hẹp lề phải để dòng cuối không còn 1–2 chữ lẻ.
 
-  Đã đo cả 6 ngôn ngữ với thẻ thư rộng 350 px (màn 390) và 300 px: không đè, không tràn.
-- Màn khởi động (splash): dòng phụ dưới "First Light" đổi từ "PERSPECTIVE PUZZLE" thành khoá `caseSplashTagline` ("CAMPUS MYSTERY · 紅樓失竊案", 6 ngôn ngữ, Pixelify, chữ Hán/Hàn dùng font Noto qua fallback, tự thu nhỏ tới 9 pt).
+  Đã đo cả 3 ngôn ngữ với thẻ thư rộng 350 px (màn 390) và 300 px: không đè, không tràn.
+- Màn khởi động (splash): dòng phụ dưới "First Light" đổi từ "PERSPECTIVE PUZZLE" thành khoá `caseSplashTagline` ("CAMPUS MYSTERY · 紅樓失竊案", 3 ngôn ngữ, Pixelify, chữ Hán dùng font Noto qua fallback, tự thu nhỏ tới 9 pt).
   - Object vẫn tên `Perspective Puzzle` vì `TestScene_UI_Integration` có override màu chữ trỏ vào nó.
 - Màn Bắt đầu: nhãn trên "First Light" cũng dùng khoá `caseSplashTagline` (thay "PERSPECTIVE PUZZLE"). Object vẫn tên `Label Pill`; khung tự ôm chữ theo ngôn ngữ.
 
@@ -328,7 +329,7 @@ Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cà
 | --- | --- |
 | `Assets/Data/Case/RedHouseCase.asset` (`CaseScenario`) | email, 5 địa điểm + luật mở khoá, 3 nghi phạm + lời khai, manh mối / vật phẩm, ghép (`CombineRecipe`), dùng (`UseRule`), khoá mật mã, mâu thuẫn, 指認, ô báo cáo, hồ sơ bí ẩn, 6 mục tiêu |
 | `Assets/Data/Case/CaseSpots.asset` (`CampusSpots`) | 5 ghim bản đồ của vụ án (toạ độ TẠM, sửa lại sau khảo sát) |
-| `Document/Case_Localization.csv` | toàn bộ chữ vụ án, 6 ngôn ngữ (gốc: 繁體中文; 5 ngôn ngữ còn lại là bản dịch tạm) |
+| `Document/Case_Localization.csv` | toàn bộ chữ vụ án, 3 ngôn ngữ (gốc: 繁體中文; English và Tiếng Việt là bản dịch tạm) |
 
 - Tạo dữ liệu mẫu: **AnamorphAR → Case → Create Sample Case Data** (asset đã có thì không ghi đè; muốn tạo lại từ đầu thì xoá asset). Builder cũng tự tạo nếu thiếu.
 - Kiểm tra: nút **Kiểm tra dữ liệu** trong Inspector của asset, hoặc **AnamorphAR → Case → Validate Case Data**. Lệnh này báo ID trùng, tham chiếu tới ID không có, và khoá chữ chưa có trong CSV.

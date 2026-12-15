@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 
 /// <summary>
-/// Bảng chữ đọc từ UI_Localization.csv: dòng đầu là "key, zh-Hant, en, vi, ja, ko, zh-Hans",
+/// Bảng chữ đọc từ UI_Localization.csv: dòng đầu là "key, zh-Hant, en, vi",
 /// mỗi dòng sau là một khoá. Hỗ trợ ô có ngoặc kép, dấu phẩy, xuống dòng và BOM UTF-8.
 /// </summary>
 public sealed class LocalizationTable
