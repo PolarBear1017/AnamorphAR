@@ -50,6 +50,35 @@ public sealed class LocalizationTable
         return sb.ToString();
     }
 
+    public bool ContainsKey(string key) => key != null && _rows.ContainsKey(key);
+
+    /// <summary>
+    /// Thêm các khoá của <paramref name="other"/> (khớp cột theo mã ngôn ngữ). Khoá đã có thì GIỮ bản này,
+    /// trả về danh sách khoá trùng để báo.
+    /// </summary>
+    public List<string> Merge(LocalizationTable other)
+    {
+        var duplicates = new List<string>();
+        if (other == null)
+            return duplicates;
+        foreach (KeyValuePair<string, string[]> row in other._rows)
+        {
+            if (_rows.ContainsKey(row.Key))
+            {
+                duplicates.Add(row.Key);
+                continue;
+            }
+            var cells = new string[_languages.Count];
+            for (int c = 0; c < cells.Length; c++)
+            {
+                int src = other._languages.IndexOf(_languages[c]);
+                cells[c] = src >= 0 && src < row.Value.Length ? row.Value[src] : string.Empty;
+            }
+            _rows[row.Key] = cells;
+        }
+        return duplicates;
+    }
+
     public static LocalizationTable Parse(string csv)
     {
         var table = new LocalizationTable();

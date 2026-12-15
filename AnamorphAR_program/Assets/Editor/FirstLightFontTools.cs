@@ -9,7 +9,7 @@ using UnityEngine;
 
 /// <summary>
 /// Công cụ cho font + bảng chữ (menu AnamorphAR):
-///  - Sync Localization CSV: chép Document/UI_Localization.csv vào Assets/Resources/Localization/.
+///  - Sync Localization CSV: chép Document/UI_Localization.csv + Case_Localization.csv vào Assets/Resources/Localization/.
 ///  - Setup Fonts: nối font dự phòng (Noto Sans KR cho tiếng Hàn), font đậm, multi atlas.
 ///  - Check Font Coverage: liệt kê ký tự trong CSV mà font chưa vẽ được.
 ///  - Clear Font Dynamic Data: xoá chữ đã vẽ tạm trong Font Asset (làm trước khi commit).
@@ -51,25 +51,51 @@ public static class FirstLightFontTools
 
     // ---------- Sync CSV ----------
 
+    /// <summary>Bảng chữ phụ của Phần D (nội dung vụ án) — gốc ở Document/, bản trong game ở Resources/Localization/.</summary>
+    public const string CaseCsvAssetPath = "Assets/Resources/Localization/Case_Localization.csv";
+    private const string CaseCsvSourceRelative = "../Document/Case_Localization.csv";
+
     [MenuItem("AnamorphAR/Sync Localization CSV")]
     public static void SyncCsv()
     {
         string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-        string source = Path.GetFullPath(Path.Combine(projectRoot, CsvSourceRelative));
-        string target = Path.Combine(projectRoot, CsvAssetPath);
-
-        if (!File.Exists(source))
+        var copied = new List<string>();
+        var missing = new List<string>();
+        foreach ((string sourceRelative, string assetPath) in new[]
+                 {
+                     (CsvSourceRelative, CsvAssetPath),
+                     (CaseCsvSourceRelative, CaseCsvAssetPath),
+                 })
         {
-            EditorUtility.DisplayDialog("Localization", $"Không tìm thấy file gốc:\n{source}", "OK");
-            return;
+            string source = Path.GetFullPath(Path.Combine(projectRoot, sourceRelative));
+            string target = Path.Combine(projectRoot, assetPath);
+            if (!File.Exists(source))
+            {
+                missing.Add(source);
+                continue;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.Copy(source, target, overwrite: true);
+            AssetDatabase.ImportAsset(assetPath);
+            copied.Add(Path.GetFileName(assetPath));
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(target));
-        File.Copy(source, target, overwrite: true);
-        AssetDatabase.ImportAsset(CsvAssetPath);
         if (Application.isPlaying)
             LocalizationManager.Reload();
-        EditorUtility.DisplayDialog("Localization", "Đã chép bảng chữ mới nhất từ Document/ vào game.", "OK");
+        EditorUtility.DisplayDialog("Localization",
+            (copied.Count > 0 ? "Đã chép bảng chữ mới nhất từ Document/ vào game:\n" + string.Join("\n", copied) : "") +
+            (missing.Count > 0 ? "\n\nKhông tìm thấy file gốc:\n" + string.Join("\n", missing) : ""), "OK");
+    }
+
+    /// <summary>Bảng chữ dùng trong Editor: bảng chính + bảng vụ án (giống lúc chạy game).</summary>
+    public static LocalizationTable LoadEditorTable()
+    {
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(CsvAssetPath);
+        LocalizationTable table = LocalizationTable.Parse(csv != null ? csv.text : "key");
+        var caseCsv = AssetDatabase.LoadAssetAtPath<TextAsset>(CaseCsvAssetPath);
+        if (caseCsv != null)
+            table.Merge(LocalizationTable.Parse(caseCsv.text));
+        return table;
     }
 
     // ---------- Setup fonts ----------
@@ -129,14 +155,13 @@ public static class FirstLightFontTools
             return;
         }
 
-        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(CsvAssetPath);
-        if (csv == null)
+        if (AssetDatabase.LoadAssetAtPath<TextAsset>(CsvAssetPath) == null)
         {
             EditorUtility.DisplayDialog("Font Coverage", $"Không thấy {CsvAssetPath}. Chạy Sync Localization CSV.", "OK");
             return;
         }
 
-        LocalizationTable table = LocalizationTable.Parse(csv.text);
+        LocalizationTable table = LoadEditorTable(); // bảng chính + bảng vụ án
         string nativeNames = string.Join("", LocalizationManager.NativeNames);
         bool allOk = true;
         var report = new StringBuilder("[Fonts] Kết quả kiểm tra font:\n");

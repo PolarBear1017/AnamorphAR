@@ -53,7 +53,21 @@ public sealed class LocalizationManager : MonoBehaviour
         }
         _table = LocalizationTable.Parse(asset.text);
         _warnedKeys.Clear();
+
+        // Phần D: nội dung vụ án nằm ở bảng riêng (Case_Localization.csv), gộp vào bảng chính.
+        foreach (string extraPath in ExtraResourcePaths)
+        {
+            var extra = Resources.Load<TextAsset>(extraPath);
+            if (extra == null)
+                continue;
+            List<string> duplicates = _table.Merge(LocalizationTable.Parse(extra.text));
+            if (duplicates.Count > 0)
+                Debug.LogWarning($"[Localization] {extraPath}.csv có khoá trùng với bảng chính (giữ bảng chính): {string.Join(", ", duplicates)}");
+        }
     }
+
+    /// <summary>Các bảng chữ phụ gộp vào bảng chính (khoá trùng → bảng chính thắng).</summary>
+    public static readonly string[] ExtraResourcePaths = { "Localization/Case_Localization" };
 
     /// <summary>Chữ của khoá <paramref name="key"/> theo ngôn ngữ hiện tại (thiếu thì lấy tiếng Anh, rồi "#key").</summary>
     public static string Get(string key)

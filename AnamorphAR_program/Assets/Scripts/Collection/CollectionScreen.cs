@@ -19,6 +19,7 @@ public sealed class CollectionScreen : MonoBehaviour
     {
         ArtNames.OnChanged += Refresh;
         SpotProgress.OnChanged += Refresh;
+        CaseService.OnChanged += Refresh;
         LocalizationManager.OnLanguageChanged += Refresh;
         if (renameDialog != null)
             renameDialog.Hide();
@@ -29,6 +30,7 @@ public sealed class CollectionScreen : MonoBehaviour
     {
         ArtNames.OnChanged -= Refresh;
         SpotProgress.OnChanged -= Refresh;
+        CaseService.OnChanged -= Refresh;
         LocalizationManager.OnLanguageChanged -= Refresh;
     }
 
@@ -51,7 +53,7 @@ public sealed class CollectionScreen : MonoBehaviour
                 card.Refresh(spots);
 
         if (countText != null)
-            countText.text = SpotProgress.SolvedCount + " / " + spots.Count;
+            countText.text = CaseSpotStates.SolvedCount(spots) + " / " + spots.Count;
         if (subLine != null)
             subLine.text = LocalizationManager.Get("ntutShort") + " · " + LocalizationManager.Get("tapRename");
     }

@@ -69,6 +69,7 @@ public sealed class CampusMapScreen : MonoBehaviour
     private void OnEnable()
     {
         SpotProgress.OnChanged += Refresh;
+        CaseService.OnChanged += Refresh; // Phần D: trạng thái vụ án đổi → vẽ lại ghim
         if (Location != null)
             Location.OnLocationChanged += OnLocationChanged;
         if (tileLayer != null)
@@ -94,6 +95,7 @@ public sealed class CampusMapScreen : MonoBehaviour
     private void OnDisable()
     {
         SpotProgress.OnChanged -= Refresh;
+        CaseService.OnChanged -= Refresh;
         if (Location != null)
             Location.OnLocationChanged -= OnLocationChanged;
         if (tileLayer != null)
@@ -134,7 +136,7 @@ public sealed class CampusMapScreen : MonoBehaviour
             _states = new SpotState[count];
         for (int i = 0; i < count; i++)
         {
-            _states[i] = SpotProgress.GetState(spots, i, Location);
+            _states[i] = CaseSpotStates.GetState(spots, i, Location);
             pins[i].SetState(_states[i], spots[i]);
         }
 
@@ -180,7 +182,7 @@ public sealed class CampusMapScreen : MonoBehaviour
             return;
         _openIndex = index;
         SpotData spot = spots[index];
-        SpotState state = SpotProgress.GetState(spots, index, Location);
+        SpotState state = CaseSpotStates.GetState(spots, index, Location);
         // Chưa có vị trí → -1: sheet ẩn khoảng cách.
         float distance = Location != null && Location.HasFix ? Location.DistanceTo(spot) : -1f;
         bool canSimulate = Geo != null && Geo.CanSimulateArrive; // chỉ Editor + Development Build
@@ -193,11 +195,17 @@ public sealed class CampusMapScreen : MonoBehaviour
         if (_openIndex < 0 || spots == null)
             return;
         SpotData spot = spots[_openIndex];
-        switch (SpotProgress.GetState(spots, _openIndex, Location))
+        bool isCase = CaseSpotStates.FindLocation(spot) != null;
+        switch (CaseSpotStates.GetState(spots, _openIndex, Location))
         {
             case SpotState.Solved:
                 CloseSheet();
-                if (flow != null) flow.ShowCollection();
+                // Vụ án: địa điểm đã xong vẫn vào lại được ("再次調查"). Không có vụ án: xem bộ sưu tập như cũ.
+                if (flow != null)
+                {
+                    if (isCase) flow.StartPuzzle(spot.id);
+                    else flow.ShowCollection();
+                }
                 break;
             case SpotState.Here:
                 CloseSheet();
@@ -253,7 +261,9 @@ public sealed class CampusMapScreen : MonoBehaviour
         if (hasPath)
         {
             Vector2 to = SpotPosition(spots[target]);
-            if (target > 0)
+            // Vụ án: địa điểm mở theo thứ tự tự do → vẽ từ người chơi (nếu có vị trí) thay vì từ ghim trước.
+            bool fromPlayer = CaseSpotStates.FindLocation(spots[target]) != null && TryPlayerPosition(out from);
+            if (target > 0 && !fromPlayer)
                 from = SpotPosition(spots[target - 1]);
 
             Rect area = mapArea.rect;

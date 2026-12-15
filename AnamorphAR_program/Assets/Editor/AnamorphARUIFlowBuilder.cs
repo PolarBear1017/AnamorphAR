@@ -23,8 +23,9 @@ using UnityEngine.UI;
 /// Font: Noto Sans TC cho chữ thường (Bold cho tiêu đề), Pixelify Sans cho nhãn số / tiếng Anh nhỏ (FirstLightFontTools).
 /// Ảnh bo góc / tròn / ánh toả / icon: FirstLightSpriteGenerator (Assets/UI/Sprites).
 /// Bước 5: màn Bắt đầu, Xin quyền, Đăng nhập dựng theo prototype; mọi nút có bóng 4 px.
+/// Phần D (紅樓失竊案): email, thanh mục tiêu, danh sách địa điểm — xem AnamorphARUIFlowBuilder.Case.cs.
 /// </summary>
-public static class AnamorphARUIFlowBuilder
+public static partial class AnamorphARUIFlowBuilder
 {
     private const string SceneName = "A_UI_Test";
     private const string RootName = "FirstLight_UI";
@@ -194,6 +195,9 @@ public static class AnamorphARUIFlowBuilder
 
     private static TextSpec Px(string text) => new TextSpec { literal = text, font = FontKind.Pixel };
 
+    /// <summary>Chữ theo khoá localization nhưng dùng font Pixelify.</summary>
+    private static TextSpec PxK(string key) => new TextSpec { key = key, font = FontKind.Pixel };
+
     private struct ButtonDef
     {
         public TextSpec text;
@@ -268,6 +272,7 @@ public static class AnamorphARUIFlowBuilder
         }
 
         PrepareData();
+        int caseErrors = PrepareCaseData(out CaseScenario caseScenario, out CampusSpots caseSpots);
 
         ThemePalette light = LoadOrCreatePalette(LightPalettePath, dark: false);
         ThemePalette dark = LoadOrCreatePalette(DarkPalettePath, dark: true);
@@ -283,9 +288,17 @@ public static class AnamorphARUIFlowBuilder
 
         var flow = root.AddComponent<AnamorphARUIFlow>();
 
+        // Phần D: trạng thái vụ án giả (B/C thay bằng bản thật qua CaseService.Register).
+        var mockCase = root.AddComponent<MockCaseState>();
+        mockCase.scenario = caseScenario;
+        mockCase.resetOnPlay = false;
+
         // Dữ liệu 5 điểm + nguồn vị trí (bước 10.1): một LocationRouter chọn
         // GPS thật (điện thoại) hoặc giả lập (Editor). Các màn chỉ nối vào router.
-        CampusSpots spots = LoadOrCreateSpots();
+        // Phần D: bản đồ / Play / Bộ sưu tập dùng 5 địa điểm vụ án (CaseSpots.asset, id 1–5 giữ ánh xạ câu đố cũ).
+        // CampusSpots.asset cũ vẫn được giữ (LoadOrCreateSpots) nhưng không còn nối vào UI.
+        LoadOrCreateSpots();
+        CampusSpots spots = caseSpots;
         var location = root.AddComponent<LocationRouter>();
         var gpsSource = root.AddComponent<GpsLocationSource>();
         gpsSource.spots = spots;
@@ -296,6 +309,8 @@ public static class AnamorphARUIFlowBuilder
         location.editorSource = editorSource;
 
         Transform screensParent = CreateRect("Screens", root.transform).transform;
+        // Danh sách địa điểm vụ án dựng trước để thanh mục tiêu (bản đồ, Play) nối vào; tự nằm trên mọi màn (Canvas riêng).
+        _caseList = BuildCaseLocationList(root.transform, flow);
         Stretch((RectTransform)screensParent);
 
         var entries = new List<AnamorphARUIFlow.ScreenEntry>();
@@ -318,6 +333,7 @@ public static class AnamorphARUIFlowBuilder
         Add(UIScreen.Success, BuildSuccessScreen(screensParent, flow, spots));
         Add(UIScreen.Collection, BuildCollectionScreen(screensParent, spots));
         Add(UIScreen.Settings, BuildSettingsScreen(screensParent, flow));
+        Add(UIScreen.CaseEmail, BuildCaseEmailScreen(screensParent, flow));
 
         // Zoom qua ngưỡng → tự chuyển thành phố ↔ khuôn viên (lớp mờ nằm trên các màn, dưới thanh dưới).
         AddMapLevelSwitch(screensParent, flow, spots,
@@ -345,7 +361,8 @@ public static class AnamorphARUIFlowBuilder
             ? ""
             : "\n\n⚠ Chưa có font Noto Sans TC → tạm dùng LiberationSans (chữ Hán/Hàn/dấu tiếng Việt sẽ lỗi). Xem hướng dẫn tạo Font Asset.";
         EditorUtility.DisplayDialog("First Light UI",
-            $"Đã dựng xong 11 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.{fontNote}", "OK");
+            $"Đã dựng xong 12 màn và lưu prefab:\n{PrefabPath}\n\nNhớ Ctrl+S để lưu scene.{fontNote}" +
+            (caseErrors > 0 ? $"\n\n⚠ Dữ liệu vụ án có {caseErrors} lỗi — xem Console." : ""), "OK");
     }
 
     // ---------- Chuẩn bị dữ liệu ----------
@@ -355,7 +372,7 @@ public static class AnamorphARUIFlowBuilder
         var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(FirstLightFontTools.CsvAssetPath);
         if (csv == null)
             Debug.LogWarning($"[Builder] Không thấy {FirstLightFontTools.CsvAssetPath} — chạy AnamorphAR → Sync Localization CSV.");
-        _table = LocalizationTable.Parse(csv != null ? csv.text : "key");
+        _table = FirstLightFontTools.LoadEditorTable(); // bảng chính + bảng vụ án (Phần D)
 
         TMP_FontAsset fallback = TMP_Settings.defaultFontAsset != null
             ? TMP_Settings.defaultFontAsset
@@ -577,11 +594,15 @@ public static class AnamorphARUIFlowBuilder
         title.characterSpacing = LetterSpacing(1, 52);
         title.alignment = TextAlignmentOptions.Top;
         SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -412), new Vector2(0, 72));
-        TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", Px("PERSPECTIVE PUZZLE"), 13, FontStyles.Normal);
+        // Dòng phụ: khẩu hiệu vụ án (Pixelify, chữ Hán/Hàn rơi về Noto qua fallback), 1 dòng, tự thu nhỏ tới 9 pt nếu dài.
+        // Giữ tên object "Perspective Puzzle": scene tích hợp có override màu chữ trỏ vào object này.
+        TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", PxK("caseSplashTagline"), 13, FontStyles.Normal);
         sub.color = SplashSubtitle;
         sub.characterSpacing = LetterSpacing(4, 13);
         sub.alignment = TextAlignmentOptions.Top;
-        SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -514), new Vector2(0, 22));
+        sub.textWrappingMode = TextWrappingModes.NoWrap;
+        EnableAutoSize(sub, 9, 13);
+        SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -514), new Vector2(-32, 22));
 
         CanvasGroup tapGroup = AddFadeGroup(frame, "Tap");
         TextMeshProUGUI tap = AddText(tapGroup.transform, "Tap Hint", Px("TAP TO START · 輕觸開始"), 14, FontStyles.Normal);
@@ -842,10 +863,11 @@ public static class AnamorphARUIFlowBuilder
     {
         (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.Start);
 
-        // Nhãn "PERSPECTIVE PUZZLE" (prototype): Pixelify 13, letter-spacing 3, chữ Accent,
-        // nền Pale, padding 4 × 10, bo góc 6, khung ôm sát chữ.
+        // Nhãn trên tiêu đề: khẩu hiệu vụ án (khoá caseSplashTagline, giống splash; prototype là "PERSPECTIVE PUZZLE").
+        // Pixelify 13, letter-spacing 3, chữ Accent, nền Pale, padding 4 × 10, bo góc 6, khung ôm sát chữ (PillFit
+        // tự đo lại khi đổi ngôn ngữ). Chữ Hán/Hàn rơi về Noto qua fallback. Giữ tên object "Label Pill".
         const float pillTop = 44f, pillToTitle = 14f;
-        PillFit pill = AddLabelPill(safe, "Label Pill", Px("PERSPECTIVE PUZZLE"), ThemeToken.Pale, ThemeToken.Accent,
+        PillFit pill = AddLabelPill(safe, "Label Pill", PxK("caseSplashTagline"), ThemeToken.Pale, ThemeToken.Accent,
             13, bold: false, padding: new Vector2(10, 4), radius: 6,
             anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -pillTop));
         pill.text.characterSpacing = LetterSpacing(3, 13);
@@ -907,7 +929,7 @@ public static class AnamorphARUIFlowBuilder
         EnableAutoSize(hint, 10, 13);
 
         GameObject buttons = CreateButtonGroup(safe);
-        AddButton(buttons.transform, Primary(K("startBtn"), flow.ShowMapCity, height: 60));
+        AddButton(buttons.transform, Primary(K("startBtn"), flow.ContinueFromStart, height: 60)); // lần đầu → email vụ án
         return panel;
     }
 
@@ -1255,6 +1277,9 @@ public static class AnamorphARUIFlowBuilder
         AddEdgeLabel(sensLabels, K("slow"), TextAlignmentOptions.MidlineLeft);
         AddEdgeLabel(sensLabels, K("normal"), TextAlignmentOptions.Midline);
         AddEdgeLabel(sensLabels, K("fast"), TextAlignmentOptions.MidlineRight);
+
+        // Phần D: thư uỷ thác (mở lại email) + debug vụ án.
+        AddCaseSettings(column, flow);
 
         // 5. Giả lập mở app lần đầu (nút phụ nét đứt).
         BuildDashedButton(column, "Reset Button", 44, flow.SimulateFirstLaunch, K("reset"), out _);
@@ -1680,10 +1705,15 @@ public static class AnamorphARUIFlowBuilder
         EnableAutoSize(spotName, 13, 19);
         screen.spotName = spotName.GetComponent<LocalizedText>();
 
+        // Phần D: thanh mục tiêu ngay dưới hàng trên (con mới, không đổi tên con cũ); % và "Giữ yên" lùi xuống 52 px.
+        ObjectiveStrip playStrip = BuildObjectiveStrip(safe, "Objective Strip");
+        SetRect((RectTransform)playStrip.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
+            new Vector2(0, -72), new Vector2(-40, 44));
+
         // Số % (Pixelify 30 đậm, chữ kem trên nền tối mờ bo 14).
         PillFit percent = AddLabelPill(safe, "Percent", Px("0%"), ThemeToken.Pale, ThemeToken.Ink, 30, bold: false,
             padding: new Vector2(16, 2), radius: 14,
-            anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -80));
+            anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -132));
         FixedColor(percent.GetComponent<Image>(), HudPill);
         FixedColor(percent.text, HudText);
         percent.text.fontStyle = FontStyles.Bold;
@@ -1693,7 +1723,7 @@ public static class AnamorphARUIFlowBuilder
         // "Giữ yên…" + vòng xoay (chỉ hiện khi giữ ở 100%).
         Image hold = AddRoundedImage(safe, "Hold", ThemeToken.Warm, 14);
         SetRect(hold.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -140), Vector2.zero);
+            new Vector2(0, -192), Vector2.zero);
         Image spin = AddImage(hold.transform, "Spinner", _spinner, ThemeToken.OnWarm);
         SetRect(spin.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(12 + 9, 0), new Vector2(18, 18));
@@ -2265,37 +2295,14 @@ public static class AnamorphARUIFlowBuilder
         backLabel.textWrappingMode = TextWrappingModes.NoWrap;
         backLabel.rectTransform.sizeDelta = new Vector2(0, 30);
 
-        (Image cardBorder, Image cardFill) = Outlined(safe, "Progress Card", ThemeToken.Ink, ThemeToken.MapLand, 16, 1.5f);
-        RectTransform card = cardBorder.rectTransform;
+        // Phần D: chỗ thẻ tiến độ cũ giờ là thanh mục tiêu vụ án (chạm → danh sách địa điểm).
+        ObjectiveStrip campusStrip = BuildObjectiveStrip(safe, "Objective Strip");
+        RectTransform card = (RectTransform)campusStrip.transform;
         card.anchorMin = new Vector2(0, 1);
         card.anchorMax = new Vector2(1, 1);
         card.pivot = new Vector2(0.5f, 1);
         card.offsetMin = new Vector2(132, -16 - 48);
         card.offsetMax = new Vector2(-20, -16);
-
-        TextMeshProUGUI campusShort = UseBoldFont(AddText(cardFill.transform, "Campus", K("ntutShort"), 13, FontStyles.Normal));
-        Themed(campusShort, ThemeToken.Ink);
-        campusShort.alignment = TextAlignmentOptions.TopLeft;
-        SetRect(campusShort.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1),
-            new Vector2(14, -8), new Vector2(-112, 18));
-        EnableAutoSize(campusShort, 9, 13);
-        TextMeshProUGUI progress = AddText(cardFill.transform, "Progress", K("progTpl", "0"), 12, FontStyles.Normal);
-        Themed(progress, ThemeToken.Sub);
-        progress.alignment = TextAlignmentOptions.TopRight;
-        SetRect(progress.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-            new Vector2(-14, -8), new Vector2(96, 18));
-        EnableAutoSize(progress, 9, 12);
-        Image barBg = AddRoundedImage(cardFill.transform, "Bar", ThemeToken.Pale, 3);
-        SetRect(barBg.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0),
-            new Vector2(0, 9), new Vector2(-28, 6));
-        Image barFill = AddRoundedImage(barBg.transform, "Fill", ThemeToken.Accent, 3);
-        RectTransform fill = barFill.rectTransform;
-        fill.anchorMin = Vector2.zero;
-        fill.anchorMax = new Vector2(0f, 1f);
-        fill.offsetMin = fill.offsetMax = Vector2.zero;
-
-        screen.progressText = progress.GetComponent<LocalizedText>();
-        screen.progressFill = fill;
 
         // Khung khuôn viên.
         Image area = AddRoundedImage(safe, "Campus Map", ThemeToken.MapLawn, 26);

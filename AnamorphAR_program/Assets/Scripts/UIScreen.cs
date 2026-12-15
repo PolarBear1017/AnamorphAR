@@ -14,5 +14,8 @@ public enum UIScreen
     Play,
     Success,
     Collection,
-    Settings
+    Settings,
+
+    // Phần D — 紅樓失竊案
+    CaseEmail
 }

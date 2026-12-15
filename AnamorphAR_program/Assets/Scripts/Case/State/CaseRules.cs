@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+/// <summary>
+/// Luật của vụ án, thuần logic (không lưu gì): điều kiện mở khoá, trạng thái địa điểm, ghép / dùng,
+/// mật mã, mâu thuẫn, 指認, mục tiêu hiện tại, đếm manh mối.
+/// MockCaseState và bản thật của B/C cùng gọi lớp này để luật chỉ nằm một chỗ.
+/// </summary>
+public static class CaseRules
+{
+    // ---------- Điều kiện ----------
+
+    public static bool IsMet(ICaseState state, CaseRequirement r)
+    {
+        if (r == null)
+            return true;
+        switch (r.kind)
+        {
+            case CaseRequirementKind.LocationCompleted: return state.IsLocationCompleted(r.id);
+            case CaseRequirementKind.LocationsCompletedCount: return CountCompleted(state, r.ids) >= r.count;
+            case CaseRequirementKind.ClueCollected: return state.HasClue(r.id);
+            case CaseRequirementKind.ConfrontationDone: return state.ConfrontationDone;
+            case CaseRequirementKind.AccusationCorrect: return state.AccusationCorrect;
+            case CaseRequirementKind.LockOpened: return state.IsLockOpened(r.id);
+            case CaseRequirementKind.ReportSubmitted: return state.ReportSubmitted;
+            case CaseRequirementKind.EmailRead: return state.EmailRead;
+            default: return false;
+        }
+    }
+
+    /// <summary>Tất cả điều kiện đều đúng (danh sách rỗng / null = đúng).</summary>
+    public static bool AllMet(ICaseState state, IEnumerable<CaseRequirement> list) =>
+        list == null || list.All(r => IsMet(state, r));
+
+    public static int CountCompleted(ICaseState state, IEnumerable<string> locationIds) =>
+        locationIds == null ? 0 : locationIds.Count(state.IsLocationCompleted);
+
+    // ---------- Địa điểm ----------
+
+    /// <summary>Đã xong → Completed; điều kiện mở khoá đúng hết → Open; còn lại → Locked.</summary>
+    public static CaseLocationState LocationState(ICaseState state, CaseLocation location)
+    {
+        if (location == null)
+            return CaseLocationState.Locked;
+        if (state.IsLocationCompleted(location.id))
+            return CaseLocationState.Completed;
+        return AllMet(state, location.unlock) ? CaseLocationState.Open : CaseLocationState.Locked;
+    }
+
+    /// <summary>Các manh mối lấy được tại địa điểm (theo CaseClue.locationId).</summary>
+    public static IEnumerable<CaseClue> CluesAt(CaseScenario scenario, string locationId) =>
+        scenario.clues.Where(c => c.locationId == locationId);
+
+    /// <summary>Đã có đủ manh mối của địa điểm (dùng cho completeWhenAllCluesCollected).</summary>
+    public static bool HasAllCluesAt(ICaseState state, string locationId)
+    {
+        bool any = false;
+        foreach (CaseClue clue in CluesAt(state.Scenario, locationId))
+        {
+            any = true;
+            if (!state.HasClue(clue.id))
+                return false;
+        }
+        return any;
+    }
+
+    // ---------- Ghép / dùng / mật mã ----------
+
+    public static CombineRecipe FindRecipe(CaseScenario scenario, string a, string b) =>
+        scenario.recipes.Find(r => (r.a == a && r.b == b) || (r.a == b && r.b == a));
+
+    public static UseRule FindUseRule(CaseScenario scenario, string itemId, string targetId) =>
+        scenario.useRules.Find(r => r.itemId == itemId && r.targetId == targetId);
+
+    /// <summary>So mật mã: bỏ khoảng trắng hai đầu; chữ thì không phân biệt hoa thường.</summary>
+    public static bool CheckPassword(PasswordLock lockData, string input)
+    {
+        if (lockData == null || input == null)
+            return false;
+        string a = input.Trim();
+        string b = (lockData.answer ?? string.Empty).Trim();
+        return lockData.kind == PasswordKind.Text
+            ? string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
+            : a == b;
+    }
+
+    // ---------- Đối chất / 指認 ----------
+
+    public static Contradiction FindContradiction(CaseScenario scenario, string statementId, string evidenceId) =>
+        scenario.contradictions.Find(c => c.statementId == statementId && c.evidenceId == evidenceId);
+
+    /// <summary>Đúng người + có đủ mọi chứng cứ bắt buộc (thừa chứng cứ khác vẫn tính sai).</summary>
+    public static AccuseResult EvaluateAccusation(CaseScenario scenario, string suspectId, IList<string> evidenceIds)
+    {
+        CaseAccusation acc = scenario.accusation;
+        if (suspectId != acc.culpritId)
+            return AccuseResult.WrongPerson;
+        var given = new HashSet<string>(evidenceIds ?? Array.Empty<string>());
+        var needed = new HashSet<string>(acc.requiredEvidence);
+        return given.SetEquals(needed) ? AccuseResult.Correct : AccuseResult.WrongEvidence;
+    }
+
+    // ---------- Mục tiêu / đếm ----------
+
+    /// <summary>
+    /// Mục tiêu hiện tại = mục đầu tiên chưa xong. Hết mục tiêu → null.
+    /// <paramref name="args"/>: giá trị thay cho "%s" (vd "1/3" khi mục có progressLocationIds).
+    /// </summary>
+    public static CaseObjective CurrentObjective(ICaseState state, out string[] args)
+    {
+        args = Array.Empty<string>();
+        if (state?.Scenario == null)
+            return null;
+        foreach (CaseObjective o in state.Scenario.objectives)
+        {
+            if (AllMet(state, o.doneWhen))
+                continue;
+            if (o.progressLocationIds != null && o.progressLocationIds.Count > 0)
+                args = new[] { $"{CountCompleted(state, o.progressLocationIds)}/{o.progressLocationIds.Count}" };
+            return o;
+        }
+        return null;
+    }
+
+    /// <summary>Tổng số manh mối tính trên thanh mục tiêu (countsTowardTotal).</summary>
+    public static int TotalClues(CaseScenario scenario) =>
+        scenario == null ? 0 : scenario.clues.Count(c => c.countsTowardTotal);
+
+    public static int CollectedClueCount(ICaseState state) =>
+        state?.Scenario == null ? 0 : state.Scenario.clues.Count(c => c.countsTowardTotal && state.HasClue(c.id));
+}
