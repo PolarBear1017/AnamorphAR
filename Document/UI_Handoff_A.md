@@ -292,3 +292,132 @@ public interface ILevelController {
 ## 10. Câu mở đầu gợi ý để dán vào Claude Code
 
 > Tôi phụ trách phần A (giao diện + luồng thao tác) của game AR “First Light” trong dự án Unity `AnamorphAR_program`. Hãy đọc `Document/UI_Handoff_A.md` và `Document/UI_Localization.csv` trước. Làm theo mục 9, bắt đầu từ bước 1 và 2; mở rộng từ `Assets/Scripts/AnamorphARUIFlow.cs` có sẵn. Mỗi bước xong hãy dừng lại, nói tôi cần làm gì trong Unity Editor để kiểm tra, rồi mới làm bước tiếp theo. Không sửa phần của B, C, D.
+
+---
+
+## 11. Phần D – 紅樓失竊案 UI
+
+> Phần D = giao diện người chơi + thao tác điện thoại cho vụ án 「紅樓失竊案」 (giữ tên First Light, không đồng hồ, 1 màn).
+> Làm theo 4 đợt: **D1** dữ liệu + email + địa điểm + thanh mục tiêu · D2 HUD quét AR + thẻ manh mối + 偵探筆記本 · D3 bảng mật mã + màn 對質 · D4 指認 + tủ + 結案報告 + hồ sơ + màn kết.
+> Mục này mô tả những gì đã có sau **D1**.
+
+### 11.1 Luồng màn hình mới
+```
+Bắt đầu ── (lần đầu chơi vụ án: chưa đọc email) ─▶ Email mở đầu ── 「開始調查」 ─▶ Bản đồ khuôn viên
+        └─ (đã đọc email) ─────────────────────────▶ Bản đồ thành phố (như cũ)
+Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cài đặt → thẻ 紅樓失竊案 → 「重看委託信」 (nút chính thành 「返回」).
+```
+- `UIScreen.CaseEmail` (thêm cuối enum). `AnamorphARUIFlow.ContinueFromStart()` (nút Bắt đầu) và `ShowCaseEmail()`.
+- "Giả lập mở app lần đầu" cũng xoá tiến độ vụ án (bản giả), nên email hiện lại.
+- Bố cục thư (từ trên xuống):
+  - Hàng nhãn 「緊急」, thời gian ghim bên phải cùng hàng.
+  - Tiêu đề: không còn 【緊急】, tối đa 2 dòng, 19 → 16 pt.
+  - Khối người gửi: avatar + cột tự co giãn gồm tên người gửi (được xuống dòng) và dòng 「收件者：臨時校園偵探」. Nhãn màu Sub, giá trị màu Ink, cách nhau 4 px.
+  - Tên dài làm cả khối cao lên, không đè chữ.
+- `BalancedWrap` (`Scripts/Case/UI/`) xuống dòng cân bằng cho tiêu đề, tên người gửi và người nhận, giống CSS `text-wrap: balance`:
+  - nếu có khoảng trắng hợp lý thì ngắt ở đó, nên chữ Nhật/Hàn không bị cắt giữa từ;
+  - nếu không thì thu hẹp lề phải để dòng cuối không còn 1–2 chữ lẻ.
+
+  Đã đo cả 6 ngôn ngữ với thẻ thư rộng 350 px (màn 390) và 300 px: không đè, không tràn.
+- Màn khởi động (splash): dòng phụ dưới "First Light" đổi từ "PERSPECTIVE PUZZLE" thành khoá `caseSplashTagline` ("CAMPUS MYSTERY · 紅樓失竊案", 6 ngôn ngữ, Pixelify, chữ Hán/Hàn dùng font Noto qua fallback, tự thu nhỏ tới 9 pt).
+  - Object vẫn tên `Perspective Puzzle` vì `TestScene_UI_Integration` có override màu chữ trỏ vào nó.
+- Màn Bắt đầu: nhãn trên "First Light" cũng dùng khoá `caseSplashTagline` (thay "PERSPECTIVE PUZZLE"). Object vẫn tên `Label Pill`; khung tự ôm chữ theo ngôn ngữ.
+
+### 11.2 Dữ liệu vụ án (sửa nội dung không cần sửa code)
+| File | Nội dung |
+| --- | --- |
+| `Assets/Data/Case/RedHouseCase.asset` (`CaseScenario`) | email, 5 địa điểm + luật mở khoá, 3 nghi phạm + lời khai, manh mối / vật phẩm, ghép (`CombineRecipe`), dùng (`UseRule`), khoá mật mã, mâu thuẫn, 指認, ô báo cáo, hồ sơ bí ẩn, 6 mục tiêu |
+| `Assets/Data/Case/CaseSpots.asset` (`CampusSpots`) | 5 ghim bản đồ của vụ án (toạ độ TẠM, sửa lại sau khảo sát) |
+| `Document/Case_Localization.csv` | toàn bộ chữ vụ án, 6 ngôn ngữ (gốc: 繁體中文; 5 ngôn ngữ còn lại là bản dịch tạm) |
+
+- Tạo dữ liệu mẫu: **AnamorphAR → Case → Create Sample Case Data** (asset đã có thì không ghi đè; muốn tạo lại từ đầu thì xoá asset). Builder cũng tự tạo nếu thiếu.
+- Kiểm tra: nút **Kiểm tra dữ liệu** trong Inspector của asset, hoặc **AnamorphAR → Case → Validate Case Data**. Lệnh này báo ID trùng, tham chiếu tới ID không có, và khoá chữ chưa có trong CSV.
+- Sửa chữ: sửa `Document/Case_Localization.csv` → **AnamorphAR → Sync Localization CSV** (chép cả 2 file CSV vào `Resources/Localization/`). `LocalizationManager` gộp bảng vụ án vào bảng chính; khoá trùng thì bảng chính thắng và có cảnh báo.
+- Không dùng emoji trong chữ (font có thể thiếu). Biểu tượng là icon pixel (`BuildPixelIcon`) hoặc sprite của `FirstLightSpriteGenerator`.
+
+**Địa điểm, ghim bản đồ, luật mở khoá** — `spotId` giữ đúng ánh xạ câu đố cũ của `PuzzleUIBridge` (`puzzleList[spotId − 1]`):
+
+| id | Tên | spotId (câu đố hiện tại) | Mở khi |
+| --- | --- | --- | --- |
+| `loc_redhouse` | 紅樓檔案室 | 2 (TransparentMixed, trùng spot 紅樓 cũ) | từ đầu (bắt buộc đầu tiên) |
+| `loc_science` | 綜合科館 | 1 (FadingTexture) | 紅樓 xong |
+| `loc_teach2` | 第二教學大樓 | 3 (DualViewMixed) | 紅樓 xong |
+| `loc_teach1` | 第一教學大樓 | 4 (chưa có câu đố) | 紅樓 xong |
+| `loc_locker` | 學生置物櫃區 | 5 (chưa có câu đố) | đã 指認 đúng |
+
+- Luật mở khoá là danh sách `CaseRequirement` (tất cả phải đúng). Các loại: `LocationCompleted`, `LocationsCompletedCount`, `ClueCollected`, `ConfrontationDone`, `AccusationCorrect`, `LockOpened`, `ReportSubmitted`, `EmailRead`. Mục tiêu dùng cùng kiểu điều kiện.
+- Địa điểm bật `completeWhenAllCluesCollected` thì tự tính là xong khi đã có mọi manh mối có `locationId` là nó. B/C cũng có thể gọi `CompleteLocation` trực tiếp.
+
+**Manh mối chính** (id → cách lấy):
+- 紅樓: `clue_cabinet` quét · `clue_file27` xem · `clue_fingerprint` (dùng `item_powder` lên `clue_cabinet`) · `clue_footprint` quét.
+- 綜合科館: `clue_codenote` tìm · `clue_labbook` mở `lock_drawer`.
+- 第二教學大樓: `clue_access_a` + `clue_access_b` → `clue_access_full`.
+- 第一教學大樓: `clue_keylog`, `clue_charm`, `clue_patrol`, `clue_belongings` (dùng `item_powder` → `clue_print_sample`), `clue_sole`, `clue_safenote`.
+- So khớp (ghép trong sổ tay; mẫu so sánh là dữ liệu giám định trong game): `clue_fingerprint` + `clue_print_sample` → `clue_print_match`, `clue_footprint` + `clue_sole` → `clue_shoe_match`.
+- 學生置物櫃區: `clue_mystery` (mở `lock_locker`).
+- `item_powder` (指紋採集粉) có sẵn từ đầu (`startingItems`), không tính vào tổng manh mối.
+
+**Khoá mật mã**:
+- `lock_drawer`: 4 số, đáp án **`0412` là TẠM, chờ C** chốt theo nội dung 密碼紙條 (có ghi chú trong asset).
+- `lock_locker`: `190527` (離館時間 19:05 + 檔案編號 27).
+
+**Đối chất / 指認**:
+- Mâu thuẫn `con_left`: câu `st_chen_2` (「…沒有離開過」) bị bác bằng `clue_access_full`.
+- 指認 đúng = `sus_chen` + đúng 3 chứng cứ `clue_print_match`, `clue_shoe_match`, `clue_access_full` (指紋 / 鞋印 / 門禁紀錄). Sai người hoặc sai chứng cứ thì báo `acc_wrong_person` / `acc_wrong_evidence` và cho chọn lại, không phạt.
+
+### 11.3 Trạng thái — điểm nối cho B/C
+```csharp
+public interface ICaseState {                       // Assets/Scripts/Case/State/ICaseState.cs
+    CaseScenario Scenario { get; }
+    event Action OnChanged;                         // phát sau MỌI thay đổi
+    CaseLocationState GetLocationState(string id);  // Locked / Open / Completed
+    bool IsLocationCompleted(string id);
+    bool HasClue(string id); IReadOnlyCollection<string> CollectedClues { get; }
+    bool IsLockOpened(string id); bool IsContradictionRevealed(string id);
+    bool ConfrontationDone { get; } bool AccusationCorrect { get; } bool ReportSubmitted { get; } bool EmailRead { get; }
+    bool Collect(string clueId);
+    bool Combine(string a, string b, out string result);
+    bool Use(string itemId, string targetId, out string result);
+    bool TryUnlock(string lockId, string input);
+    bool RevealContradiction(string statementId, string evidenceId);
+    AccuseResult TryAccuse(string suspectId, IList<string> evidenceIds);
+    void CompleteLocation(string id); void MarkConfrontationDone(); void MarkReportSubmitted(); void MarkEmailRead();
+}
+```
+- Bản thật: cài `ICaseState`, rồi gọi `CaseService.Register(state)`. UI nghe `CaseService.OnChanged` nên tự vẽ lại.
+- Luật nằm ở `CaseRules` (static): `IsMet`, `LocationState`, `FindRecipe`, `FindUseRule`, `CheckPassword`, `FindContradiction`, `EvaluateAccusation`, `CurrentObjective`, `TotalClues`, `CollectedClueCount`. Hãy dùng lại lớp này, đừng viết lại luật.
+- Bản giả `MockCaseState` nằm trên root `FirstLight_UI`:
+  - lưu JSON trong PlayerPrefs `case_redhouse`; ô `resetOnPlay` mặc định **tắt**;
+  - tự đăng ký qua `CaseService.RegisterDefault`, nên không đè bản thật nếu bản thật đăng ký trước.
+- **Debug** (chỉ đổi được bản giả). Các mức: `Reset` · `Xong 紅樓` · `Xong 3 địa điểm` · `Có đủ manh mối` · `Đã đối chất` · `Đã chỉ đúng thủ phạm`; mỗi mức gồm các mức trước. Gọi bằng một trong 3 cách:
+  - menu **AnamorphAR → Case Debug → …** khi đang Play;
+  - chuột phải component `MockCaseState`;
+  - thẻ "Case Debug" trong màn Cài đặt (chỉ hiện ở Editor và Development Build).
+
+### 11.4 Bản đồ, thanh mục tiêu, danh sách địa điểm
+- **Ghim**: `CaseSpotStates.GetState` là lớp bọc phía UI. **`SpotProgress.cs` không bị sửa** (Zack có sửa file này, phần cờ test).
+  - Địa điểm vụ án: Completed → ghim đã xong; Locked → ghim khoá; Open → "ở đây" (trong bán kính) hoặc "?" (chưa tới).
+  - `SpotProgress.UnlockAllSpotsForTesting` (cờ test của `PuzzleUIBridge`) chỉ bỏ qua khoảng cách GPS. Luật khoá của vụ án luôn được áp dụng.
+  - Ghim không thuộc vụ án → `SpotProgress.GetState` như cũ.
+- **Bottom sheet** của địa điểm vụ án: luôn hiện tên địa điểm.
+
+  | Trạng thái | Nhãn | Nội dung / nút |
+  | --- | --- | --- |
+  | Khoá | 未開放 | điều kiện mở khoá |
+  | Đang mở, chưa tới | 調查中 | mô tả + khoảng cách |
+  | Ở đây | 你在這裡 | nút 「開始調查」 → `flow.StartPuzzle(spotId)` (giữ nguyên API) |
+  | Đã xong | 已完成 | nút 「再次調查」 |
+- **Thanh mục tiêu** (`ObjectiveStrip`):
+  - Bản đồ khuôn viên: thay thẻ tiến độ cũ. Màn Play: ngay dưới hàng trên; % và "Giữ yên" lùi xuống 52 px.
+  - Nội dung: mục tiêu hiện tại theo thứ tự 前往紅樓調查案發現場 → 調查其他地點（x/3）→ 回到第一教學大樓與陳宇翔對質 → 指認犯人 → 前往學生置物櫃區 → 完成結案報告 → 案件已結案, kèm số manh mối "đã có/tổng".
+- **Danh sách địa điểm** (`CaseLocationListSheet`, gắn trên root, Canvas riêng nằm trên thanh dưới):
+  - mở khi chạm thanh mục tiêu;
+  - các hàng nhân bản từ hàng mẫu theo dữ liệu, nên thêm/bớt địa điểm không cần dựng lại UI;
+  - có nút 「重看委託信」 và 「關閉」.
+- Builder: phần dựng mới nằm trong `Assets/Editor/AnamorphARUIFlowBuilder.Case.cs` (`AnamorphARUIFlowBuilder` giờ là `partial`). Bản đồ / Play / Bộ sưu tập dùng `CaseSpots.asset`; `CampusSpots.asset` cũ vẫn giữ.
+
+### 11.5 Việc nhóm cần chốt / báo
+- **C**: mật mã ngăn kéo 綜合科館 (tạm `0412`) và nội dung 密碼紙條.
+- Toạ độ GPS thật của 5 địa điểm (sửa trong `CaseSpots.asset`).
+- **Zack**: Phần D không sửa `SpotProgress.cs`. Trạng thái ghim vụ án nằm ở `CaseSpotStates` (phía UI), chỉ **đọc** `SpotProgress.UnlockAllSpotsForTesting`.
+- Dựng lại prefab: sau khi chạy **Build First Light UI**, kiểm tra trong `TestScene_UI_Integration` (không lưu) rằng `PlayScreen.onRestart → PuzzleUIBridge.RestartCurrentLevel` và các tham chiếu của bridge vẫn còn. Các object này giữ nguyên fileID qua các lần dựng trước.

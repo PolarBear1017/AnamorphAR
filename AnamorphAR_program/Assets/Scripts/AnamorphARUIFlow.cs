@@ -87,6 +87,17 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     public void ShowSuccess() => Show(UIScreen.Success);
     public void ShowCollection() => Show(UIScreen.Collection);
     public void ShowSettings() => Show(UIScreen.Settings);
+    public void ShowCaseEmail() => Show(UIScreen.CaseEmail);
+
+    /// <summary>
+    /// Nút Bắt đầu: lần đầu chơi vụ án (chưa đọc email mở đầu) → màn Email; đã đọc → bản đồ thành phố như cũ.
+    /// Không có vụ án (CaseService.Current == null) → bản đồ thành phố.
+    /// </summary>
+    public void ContinueFromStart()
+    {
+        ICaseState state = CaseService.Current;
+        Show(state != null && state.Scenario != null && !state.EmailRead ? UIScreen.CaseEmail : UIScreen.MapCity);
+    }
 
     /// <summary>Thanh dưới → Bản đồ: mở lại cấp bản đồ xem gần nhất (thành phố hoặc khuôn viên).</summary>
     public void ShowMap() => Show(_lastMap);
@@ -135,7 +146,7 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
 
     /// <summary>
     /// Chỉ cho bản thử: như mới cài app — quên ngôn ngữ, quyền, đăng nhập, cờ hướng dẫn lần đầu,
-    /// điểm phong cảnh đã giải và tên tranh đã đặt, rồi quay về Splash.
+    /// điểm phong cảnh đã giải, tên tranh đã đặt và tiến độ vụ án (bản giả), rồi quay về Splash.
     /// Giữ lại theme và cài đặt âm thanh / độ nhạy.
     /// </summary>
     public void SimulateFirstLaunch()
@@ -144,6 +155,8 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
         PlayerProgress.ResetAll();   // quyền, đăng nhập, tutorialSeen
         SpotProgress.ResetAll();     // điểm đã giải
         ArtNames.ResetAll();         // tên tranh đã đặt
+        if (CaseService.Current is MockCaseState mockCase)
+            mockCase.ResetProgress(); // tiến độ vụ án (kể cả cờ đã đọc email)
         CurrentSpotId = 1;
         _lastMap = UIScreen.MapCity;
         _history.Clear();

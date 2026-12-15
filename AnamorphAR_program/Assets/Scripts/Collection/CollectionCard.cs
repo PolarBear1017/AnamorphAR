@@ -24,7 +24,7 @@ public sealed class CollectionCard : MonoBehaviour
         if (spots == null || index < 0 || index >= spots.Count)
             return;
         SpotData spot = spots[index];
-        SpotState state = SpotProgress.GetState(spots, index, null); // chỉ cần biết đã giải / khoá
+        SpotState state = CaseSpotStates.GetState(spots, index, null); // chỉ cần biết đã giải / khoá
 
         IsSolved = state == SpotState.Solved;
         if (solvedVisual != null) solvedVisual.SetActive(IsSolved);
