@@ -49,6 +49,11 @@ public static class CaseScenarioSeeder
             FillSample(scenario);
             AssetDatabase.CreateAsset(scenario, ScenarioPath);
         }
+        else if (UpgradeD2(scenario))
+        {
+            EditorUtility.SetDirty(scenario);
+            Debug.Log("[Case] Đã nâng cấp " + ScenarioPath + " lên dữ liệu D2 (chỉ điền ô còn trống).");
+        }
 
         var spots = AssetDatabase.LoadAssetAtPath<CampusSpots>(SpotsPath);
         if (spots == null)
@@ -279,6 +284,82 @@ public static class CaseScenarioSeeder
             new CaseObjective { textKey = "obj_report",
                 doneWhen = new List<CaseRequirement> { Req(CaseRequirementKind.ReportSubmitted) } },
         };
+
+        s.dataVersion = 0;
+        UpgradeD2(s);
+    }
+
+    // ---------- D2: sổ tay, HUD quét ----------
+
+    // Nghi phạm liên quan của từng manh mối (hồ sơ nghi phạm trong sổ tay).
+    private static readonly (string clue, string[] suspects)[] ClueSuspects =
+    {
+        ("clue_codenote", new[] { "sus_lin" }),
+        ("clue_labbook", new[] { "sus_lin" }),
+        ("clue_access_a", new[] { "sus_chen" }),
+        ("clue_access_b", new[] { "sus_chen" }),
+        ("clue_access_full", new[] { "sus_chen" }),
+        ("clue_keylog", new[] { "sus_chen", "sus_zhang" }),
+        ("clue_charm", new[] { "sus_chen" }),
+        ("clue_patrol", new[] { "sus_zhang" }),
+        ("clue_belongings", new[] { "sus_chen" }),
+        ("clue_print_sample", new[] { "sus_chen" }),
+        ("clue_sole", new[] { "sus_chen" }),
+        ("clue_print_match", new[] { "sus_chen" }),
+        ("clue_shoe_match", new[] { "sus_chen" }),
+    };
+
+    // Nhãn trạng thái: 林 已排除 khi có 實驗室登記簿, 張 已排除 khi có 巡查紀錄, 陳 說詞矛盾 khi có 完整門禁紀錄.
+    private static readonly (string suspect, SuspectStatus status, string clue)[] SuspectRules =
+    {
+        ("sus_lin", SuspectStatus.Cleared, "clue_labbook"),
+        ("sus_zhang", SuspectStatus.Cleared, "clue_patrol"),
+        ("sus_chen", SuspectStatus.Contradicted, "clue_access_full"),
+    };
+
+    /// <summary>
+    /// Điền dữ liệu D2 vào asset có dataVersion &lt; 2 — CHỈ điền ô còn trống (không ghi đè chỉnh sửa của nhóm).
+    /// Trả về true nếu có thay đổi.
+    /// </summary>
+    public static bool UpgradeD2(CaseScenario s)
+    {
+        if (s == null || s.dataVersion >= 2)
+            return false;
+
+        foreach (CaseLocation l in s.locations)
+            if (string.IsNullOrEmpty(l.scanHintKey))
+                l.scanHintKey = "scan_hint_" + l.id.Replace("loc_", "");
+
+        foreach ((string clueId, string[] suspects) in ClueSuspects)
+        {
+            CaseClue c = s.FindClue(clueId);
+            if (c == null)
+                continue;
+            c.suspectIds ??= new List<string>();
+            if (c.suspectIds.Count == 0)
+                c.suspectIds.AddRange(suspects);
+        }
+
+        foreach ((string suspectId, SuspectStatus status, string clueId) in SuspectRules)
+        {
+            CaseSuspect sus = s.FindSuspect(suspectId);
+            if (sus == null || s.FindClue(clueId) == null)
+                continue;
+            sus.statusRules ??= new List<SuspectStatusRule>();
+            if (sus.statusRules.Count == 0)
+                sus.statusRules.Add(new SuspectStatusRule
+                {
+                    status = status,
+                    when = new List<CaseRequirement> { Req(CaseRequirementKind.ClueCollected, clueId) },
+                });
+        }
+
+        // 2 luật mẫu đều dùng bột lên vật trong cảnh AR (tủ hồ sơ, bình nước).
+        foreach (UseRule r in s.useRules)
+            r.targetInWorld = true;
+
+        s.dataVersion = 2;
+        return true;
     }
 }
 #endif

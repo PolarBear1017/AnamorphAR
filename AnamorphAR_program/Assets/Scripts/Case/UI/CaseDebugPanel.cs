@@ -19,6 +19,11 @@ public sealed class CaseDebugPanel : MonoBehaviour
     public void ApplyConfrontationDone() => Apply(CaseDebugPreset.ConfrontationDone);
     public void ApplyAccusationCorrect() => Apply(CaseDebugPreset.AccusationCorrect);
 
+    // D2 — giả lập lời gọi của B (AR).
+    public void SimulateFindNextClue() => CaseDebugActions.FindNextClue();
+    public void SimulateCycleFocus() => CaseDebugActions.CycleFocus();
+    public void SimulateUseHeld() => CaseDebugActions.UseHeldOnTarget();
+
     private static void Apply(CaseDebugPreset preset)
     {
         if (CaseService.Current is MockCaseState mock)

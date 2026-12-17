@@ -13,6 +13,8 @@ public sealed class CaseScenario : ScriptableObject
     [Tooltip("ID vụ án — cũng là khoá lưu tiến độ (PlayerPrefs \"case_{id}\").")]
     public string scenarioId = "redhouse";
     public string titleKey;
+    [Tooltip("Phiên bản dữ liệu (builder tự nâng cấp asset cũ, chỉ điền ô còn trống). 2 = có dữ liệu D2.")]
+    public int dataVersion; // asset cũ (D1) không có trường này → 0
 
     public CaseEmail email = new CaseEmail();
     public List<CaseLocation> locations = new List<CaseLocation>();
@@ -103,6 +105,7 @@ public sealed class CaseScenario : ScriptableObject
             Key(l.nameKey, where);
             Key(l.descKey, where, optional: true);
             Key(l.lockedHintKey, where, optional: l.unlock.Count == 0);
+            Key(l.scanHintKey, where + " (gợi ý quét)", optional: true);
             if (!spots.Add(l.spotId)) errors.Add($"{where}: spotId {l.spotId} trùng với địa điểm khác.");
             Requirements(l.unlock, where);
         }
@@ -120,6 +123,8 @@ public sealed class CaseScenario : ScriptableObject
                 Key(st.textKey, $"{where} câu {st.id}");
                 Key(st.pressKey, $"{where} câu {st.id} (追問)", optional: true);
             }
+            foreach (SuspectStatusRule rule in s.statusRules)
+                Requirements(rule.when, $"{where} nhãn {rule.status}");
         }
 
         foreach (CaseClue c in clues)
@@ -129,6 +134,7 @@ public sealed class CaseScenario : ScriptableObject
             Key(c.descKey, where);
             Key(c.provesKey, where, optional: true);
             Ref(locationIds, c.locationId, where, optional: true);
+            foreach (string id in c.suspectIds) Ref(suspectIds, id, where + " (nghi phạm liên quan)");
         }
 
         foreach (string id in startingItems) Ref(clueIds, id, "Vật phẩm ban đầu");

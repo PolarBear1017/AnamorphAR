@@ -172,3 +172,59 @@ caseInvestigate,開始調查,Investigate,Điều tra
 caseReinvestigate,再次調查,Investigate again,Điều tra lại
 caseGoThere,前往此地點後即可調查,Go to this location to investigate,Đến địa điểm này để điều tra
 caseObjective,目前目標,Objective,Mục tiêu
+navNotebook,筆記本,Notebook,Sổ tay
+nb_title,偵探筆記本,Detective's Notebook,Sổ tay thám tử
+nb_tab_evidence,證據,Evidence,Chứng cứ
+nb_tab_suspects,嫌疑人,Suspects,Nghi phạm
+nb_tab_locations,地點,Places,Địa điểm
+nb_filter_all,全部,All,Tất cả
+nb_filter_other,其他,Other,Khác
+nb_count,已蒐集 %s,Collected %s,Đã thu thập %s
+nb_use,使用,Use,Dùng
+nb_combine,合成,Combine,Ghép
+nb_combine_pick,選擇要與「%s」合成的線索,"Pick a clue to combine with ""%s""","Chọn manh mối để ghép với ""%s"""
+nb_use_pick,選擇要對「%s」使用的對象,"Pick what to use ""%s"" on","Chọn thứ để dùng ""%s"" lên"
+nb_cant_combine,無法合成,These can't be combined,Không ghép được
+nb_cant_use,這個東西現在用不上,You can't use this right now,Hiện chưa dùng được món này
+nb_no_reaction,這裡沒有反應,Nothing happens here,Không có phản ứng gì
+nb_holding,正在使用,Holding,Đang cầm
+nb_hold_hint,對準目標後點擊,Aim at the target and tap,Nhắm vào mục tiêu rồi chạm
+nb_cancel,取消,Cancel,Huỷ
+nb_proves,證明：%s,Proves: %s,Chứng minh: %s
+nb_found_at,發現地點：%s,Found at: %s,Nơi tìm thấy: %s
+nb_key_evidence,關鍵證據,Key evidence,Chứng cứ then chốt
+nb_item,道具,Tool,Dụng cụ
+nb_store,收入筆記本,Add to notebook,Cất vào sổ tay
+nb_clue_found,發現線索,New clue,Phát hiện manh mối
+nb_result,調查結果,Result,Kết quả
+nb_motive,動機,Motive,Động cơ
+nb_alibi,證詞,Statement,Lời khai
+nb_related,相關證據,Related evidence,Chứng cứ liên quan
+nb_none,尚未找到,None yet,Chưa có
+nb_go_scene,到調查現場，用相機對準目標使用,Go to the scene and aim the camera at the target to use it,"Đến hiện trường, đưa camera vào mục tiêu để dùng"
+nb_puzzle,視角謎題,Perspective puzzle,Câu đố góc nhìn
+nb_back,返回,Back,Quay lại
+nb_close,關閉,Close,Đóng
+nb_location_clues,線索 %s,Clues %s,Manh mối %s
+sus_status_investigating,調查中,Investigating,Đang điều tra
+sus_status_cleared,已排除,Cleared,Đã loại trừ
+sus_status_contradicted,說詞矛盾,Contradiction,Lời khai mâu thuẫn
+scan_hint_default,掃描周圍，尋找可疑的線索,Scan around for anything suspicious,Quét xung quanh để tìm manh mối khả nghi
+scan_hint_redhouse,檢查檔案櫃和地上的痕跡,Check the cabinet and the marks on the floor,Kiểm tra tủ hồ sơ và dấu vết trên sàn
+scan_hint_science,在實驗室裡找找密碼的線索,Look around the lab for a clue to the code,Tìm manh mối mật mã trong phòng thí nghiệm
+scan_hint_teach2,找出散落的門禁紀錄,Find the scattered access log pages,Tìm các trang nhật ký ra vào bị rơi
+scan_hint_teach1,搜查值班室裡的紀錄與物品,Search the duty room's records and belongings,Lục soát sổ sách và đồ vật trong phòng trực
+scan_hint_locker,找到藏著檔案的置物櫃,Find the locker hiding the file,Tìm tủ đồ đang giấu hồ sơ
+hud_tap_target,點擊查看,Tap to inspect,Chạm để xem
+hintDir_E,"往右移動","Move right","Di chuyển sang phải"
+hintDir_NE,"往右上移動","Move up and right","Di chuyển lên phía phải"
+hintDir_N,"往上移動","Move up","Di chuyển lên trên"
+hintDir_NW,"往左上移動","Move up and left","Di chuyển lên phía trái"
+hintDir_W,"往左移動","Move left","Di chuyển sang trái"
+hintDir_SW,"往左下移動","Move down and left","Di chuyển xuống phía trái"
+hintDir_S,"往下移動","Move down","Di chuyển xuống dưới"
+hintDir_SE,"往右下移動","Move down and right","Di chuyển xuống phía phải"
+hintTilt_up,"把手機稍微往上傾斜","Tilt your phone up slightly","Nghiêng điện thoại lên một chút"
+hintTilt_down,"把手機稍微往下傾斜","Tilt your phone down slightly","Nghiêng điện thoại xuống một chút"
+hintTurn_left,"把手機稍微往左轉","Turn your phone slightly left","Xoay điện thoại sang trái một chút"
+hintTurn_right,"把手機稍微往右轉","Turn your phone slightly right","Xoay điện thoại sang phải một chút"

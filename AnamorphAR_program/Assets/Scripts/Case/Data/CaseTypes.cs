@@ -62,6 +62,24 @@ public sealed class CaseLocation
     public string lockedHintKey;
     [Tooltip("Bật: lấy đủ mọi manh mối của địa điểm này thì tự tính là đã xong.")]
     public bool completeWhenAllCluesCollected = true;
+    [Tooltip("Câu gợi ý trên HUD quét AR (D2). Trống = scan_hint_default 「掃描周圍，尋找可疑的線索」.")]
+    public string scanHintKey;
+}
+
+/// <summary>Nhãn trạng thái nghi phạm trong sổ tay (D2).</summary>
+public enum SuspectStatus
+{
+    Investigating, // 調查中
+    Cleared,       // 已排除
+    Contradicted   // 說詞矛盾
+}
+
+/// <summary>Khi mọi điều kiện "when" đúng thì nghi phạm mang nhãn "status" (luật đứng sau thắng luật đứng trước).</summary>
+[Serializable]
+public sealed class SuspectStatusRule
+{
+    public SuspectStatus status;
+    public List<CaseRequirement> when = new List<CaseRequirement>();
 }
 
 /// <summary>Một câu khai chi tiết (dùng ở màn 對質, D3).</summary>
@@ -89,6 +107,8 @@ public sealed class CaseSuspect
     [Tooltip("Chân dung (để trống → D3 vẽ pixel art tạm bằng code).")]
     public Sprite portrait;
     public bool isCulprit;
+    [Tooltip("Nhãn trạng thái trong sổ tay (D2), vd 已排除 khi có 實驗室登記簿. Không luật nào đúng = 調查中.")]
+    public List<SuspectStatusRule> statusRules = new List<SuspectStatusRule>();
 }
 
 /// <summary>Cách lấy một manh mối / vật phẩm.</summary>
@@ -123,6 +143,8 @@ public sealed class CaseClue
     public bool isItem;
     [Tooltip("Tính vào tổng số manh mối trên thanh mục tiêu.")]
     public bool countsTowardTotal = true;
+    [Tooltip("Nghi phạm liên quan (id CaseSuspect) — hiện trong hồ sơ nghi phạm của sổ tay (D2).")]
+    public List<string> suspectIds = new List<string>();
     [Tooltip("Ghi chú cho nhóm (không hiện trong game).")]
     [TextArea] public string note;
 }
@@ -145,6 +167,9 @@ public sealed class UseRule
     public string targetId;
     public string resultClueId;
     public string messageKey;
+    [Tooltip("Bật: đích là vật AR trong cảnh (người chơi cầm vật phẩm, B gọi CaseUI.TryUseHeldOn khi chạm vật). " +
+             "Tắt: chọn đích ngay trong sổ tay.")]
+    public bool targetInWorld = true;
 }
 
 public enum PasswordKind

@@ -32,6 +32,8 @@ public static class FirstLightFontTools
     public static TMP_FontAsset BodyFont => FindFont(NotoTCFolder, "Regular");
     public static TMP_FontAsset BodyBoldFont => FindFont(NotoTCFolder, "Bold");
     public static TMP_FontAsset PixelFont => FindFont(PixelifyFolder, "Regular");
+    /// <summary>Chữ kiểu viết tay của 偵探筆記本 (Phần D2): LXGW WenKai TC Bold.</summary>
+    public static TMP_FontAsset HandwrittenFont => FindFont(WenKaiFolder, "Bold");
 
     /// <summary>Tìm Font Asset (TMP) trong thư mục, tên có chứa <paramref name="nameContains"/>.</summary>
     public static TMP_FontAsset FindFont(string folder, string nameContains)

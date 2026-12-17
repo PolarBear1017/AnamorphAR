@@ -14,12 +14,20 @@ public static class CaseDebugMenu
     [MenuItem(Root + "Đã đối chất")] private static void Confront() => Apply(CaseDebugPreset.ConfrontationDone);
     [MenuItem(Root + "Đã chỉ đúng thủ phạm")] private static void Accuse() => Apply(CaseDebugPreset.AccusationCorrect);
 
+    // D2 — giả lập lời gọi của B (AR).
+    [MenuItem(Root + "Giả lập B/Tìm manh mối tiếp theo ở địa điểm này")] private static void FindNext() => CaseDebugActions.FindNextClue();
+    [MenuItem(Root + "Giả lập B/Focus vật AR")] private static void Focus() => CaseDebugActions.CycleFocus();
+    [MenuItem(Root + "Giả lập B/Chạm vật AR với món đang cầm")] private static void UseHeld() => CaseDebugActions.UseHeldOnTarget();
+
     [MenuItem(Root + "Reset", true)]
     [MenuItem(Root + "Xong 紅樓", true)]
     [MenuItem(Root + "Xong 3 địa điểm", true)]
     [MenuItem(Root + "Có đủ manh mối", true)]
     [MenuItem(Root + "Đã đối chất", true)]
     [MenuItem(Root + "Đã chỉ đúng thủ phạm", true)]
+    [MenuItem(Root + "Giả lập B/Tìm manh mối tiếp theo ở địa điểm này", true)]
+    [MenuItem(Root + "Giả lập B/Focus vật AR", true)]
+    [MenuItem(Root + "Giả lập B/Chạm vật AR với món đang cầm", true)]
     private static bool CanApply() => Application.isPlaying;
 
     private static void Apply(CaseDebugPreset preset)

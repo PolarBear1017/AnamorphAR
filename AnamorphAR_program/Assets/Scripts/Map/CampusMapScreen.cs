@@ -90,6 +90,31 @@ public sealed class CampusMapScreen : MonoBehaviour
             sheet.HideImmediate();
         _openIndex = -1;
         Refresh();
+
+        // Phần D (sổ tay → 地點): mở sẵn bottom sheet của ghim được yêu cầu.
+        if (_pendingSpotIndex >= 0)
+        {
+            int index = _pendingSpotIndex;
+            _pendingSpotIndex = -1;
+            OnPinTapped(index);
+        }
+    }
+
+    private int _pendingSpotIndex = -1;
+
+    /// <summary>
+    /// Mở bottom sheet của ghim có id <paramref name="spotId"/>: ngay nếu màn đang bật, không thì lần bật màn kế tiếp
+    /// (gọi trước flow.ShowMapCampus()). Dùng bởi sổ tay vụ án (tab 地點).
+    /// </summary>
+    public void OpenSpotOnShow(int spotId)
+    {
+        int index = spots != null ? spots.spots.FindIndex(s => s.id == spotId) : -1;
+        if (index < 0)
+            return;
+        if (isActiveAndEnabled)
+            OnPinTapped(index);
+        else
+            _pendingSpotIndex = index;
     }
 
     private void OnDisable()
