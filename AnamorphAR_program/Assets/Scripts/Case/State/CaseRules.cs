@@ -101,6 +101,44 @@ public static class CaseRules
         return given.SetEquals(needed) ? AccuseResult.Correct : AccuseResult.WrongEvidence;
     }
 
+    // ---------- Khoá mật mã / 對質 (D3) ----------
+
+    /// <summary>Các khoá mật mã ở địa điểm (theo PasswordLock.locationId).</summary>
+    public static IEnumerable<PasswordLock> LocksAt(CaseScenario scenario, string locationId) =>
+        scenario == null ? Enumerable.Empty<PasswordLock>() : scenario.locks.Where(l => l.locationId == locationId);
+
+    public static CaseConfrontation FindConfrontation(CaseScenario scenario, string suspectId) =>
+        scenario?.FindConfrontation(suspectId);
+
+    /// <summary>Màn đối chất đặt ở địa điểm này (null nếu không có).</summary>
+    public static CaseConfrontation ConfrontationAt(CaseScenario scenario, string locationId) =>
+        scenario == null || string.IsNullOrEmpty(locationId) ? null : scenario.confrontations.Find(c => c.locationId == locationId);
+
+    /// <summary>Đủ điều kiện mở màn đối chất (theo dữ liệu; không xét GPS — xem requireAtLocation).</summary>
+    public static bool CanConfront(ICaseState state, CaseConfrontation confrontation) =>
+        state != null && confrontation != null && AllMet(state, confrontation.unlock);
+
+    /// <summary>Chứng cứ có thể 出示: manh mối đã có, không phải vật phẩm / dụng cụ.</summary>
+    public static IEnumerable<CaseClue> PresentableEvidence(ICaseState state) =>
+        state?.Scenario == null ? Enumerable.Empty<CaseClue>()
+            : state.Scenario.clues.Where(c => !c.isItem && state.HasClue(c.id));
+
+    /// <summary>Mâu thuẫn của câu khai này (bất kể chứng cứ) — null nếu câu này không bác được.</summary>
+    public static Contradiction ContradictionOf(CaseScenario scenario, string statementId) =>
+        scenario?.contradictions.Find(c => c.statementId == statementId);
+
+    /// <summary>Tách chữ nhiều dòng (xuống dòng trong CSV) thành từng câu thoại; bỏ dòng trống.</summary>
+    public static List<string> SplitLines(string text)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrEmpty(text))
+            return list;
+        foreach (string line in text.Replace("\r", string.Empty).Split('\n'))
+            if (!string.IsNullOrWhiteSpace(line))
+                list.Add(line.Trim());
+        return list;
+    }
+
     /// <summary>Các luật dùng của vật phẩm (theo thứ tự trong dữ liệu).</summary>
     public static IEnumerable<UseRule> UseRulesForItem(CaseScenario scenario, string itemId) =>
         scenario == null ? Enumerable.Empty<UseRule>() : scenario.useRules.Where(r => r.itemId == itemId);

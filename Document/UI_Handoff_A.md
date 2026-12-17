@@ -186,7 +186,8 @@ Gợi ý Unity: `ThemePalette` (ScriptableObject) × 2 + component `ThemeColor` 
 
 ### 5.2 Font
 - Toàn bộ chữ: **LXGW WenKai TC** (霞鶩文楷, kiểu chữ Khải, giấy phép OFL). Tiêu đề in đậm.
-- Nhãn số / tiếng Anh nhỏ kiểu pixel: **Pixelify Sans** (OFL).
+- Nhãn viết hoa / số (CAMPUS MYSTERY, TAP TO START, COLLECTION, `%`, `0 / 5`, `100% · COMPLETE!`, mật mã D3): **Noto Sans TC Bold**, giữ viết hoa và giãn chữ, **tắt kerning** (`fontFeatures` rỗng). Lý do tắt: khi có giãn chữ, TextMeshPro bỏ phần giãn ở cặp có kerning (C-O, T-I…) nên khoảng cách lệch. Trong builder dùng `Lbl(...)` / `LblK(key)`.
+- **Pixelify Sans đã bỏ (D3)**: file font (cả bản tải lại từ Google Fonts, cùng MD5, và bản Variable) vẽ ngược 1 / 2 / 4 / 5 / 7 và chữ S / Z / C. Đã xoá `Assets/Fonts/PixelifySans` (khoảng 2,4 MB trong repo, phần lớn là SDF 2,36 MB) và gỡ khỏi `FirstLightFontTools`. Đừng thêm lại font pixel cho chữ số khi chưa render thử từng chữ.
 - Không còn tiếng Hàn nên đã bỏ font dự phòng Noto Sans KR. Noto Sans TC tự vẽ đủ chữ của cả 3 ngôn ngữ (kiểm tra bằng **AnamorphAR → Check Font Coverage**).
 - Chữ Hán rất nhiều → TMP font asset nên dùng **Dynamic** (hoặc tạo static với bộ ký tự lấy từ `UI_Localization.csv`).
 
@@ -300,7 +301,7 @@ public interface ILevelController {
 
 > Phần D = giao diện người chơi + thao tác điện thoại cho vụ án 「紅樓失竊案」 (giữ tên First Light, không đồng hồ, 1 màn).
 > Làm theo 4 đợt: **D1** dữ liệu + email + địa điểm + thanh mục tiêu · D2 HUD quét AR + thẻ manh mối + 偵探筆記本 · D3 bảng mật mã + màn 對質 · D4 指認 + tủ + 結案報告 + hồ sơ + màn kết.
-> Mục này mô tả những gì đã có sau **D2** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý).
+> Mục này mô tả những gì đã có sau **D3** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý; 11.8: D3 bảng mật mã + 對質 + phản hồi 保持不動 / 完成！).
 
 ### 11.1 Luồng màn hình mới
 ```
@@ -320,7 +321,7 @@ Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cà
   - nếu không thì thu hẹp lề phải để dòng cuối không còn 1–2 chữ lẻ.
 
   Đã đo cả 3 ngôn ngữ với thẻ thư rộng 350 px (màn 390) và 300 px: không đè, không tràn.
-- Màn khởi động (splash): dòng phụ dưới "First Light" đổi từ "PERSPECTIVE PUZZLE" thành khoá `caseSplashTagline` ("CAMPUS MYSTERY · 紅樓失竊案", 3 ngôn ngữ, Pixelify, chữ Hán dùng font Noto qua fallback, tự thu nhỏ tới 9 pt).
+- Màn khởi động (splash): dòng phụ dưới "First Light" đổi từ "PERSPECTIVE PUZZLE" thành khoá `caseSplashTagline` ("CAMPUS MYSTERY · 紅樓失竊案", 3 ngôn ngữ, Noto Sans TC Bold (trước D3 là Pixelify), tự thu nhỏ tới 9 pt).
   - Object vẫn tên `Perspective Puzzle` vì `TestScene_UI_Integration` có override màu chữ trỏ vào nó.
 - Màn Bắt đầu: nhãn trên "First Light" cũng dùng khoá `caseSplashTagline` (thay "PERSPECTIVE PUZZLE"). Object vẫn tên `Label Pill`; khung tự ôm chữ theo ngôn ngữ.
 
@@ -344,7 +345,7 @@ Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cà
 | `loc_science` | 綜合科館 | 1 (FadingTexture) | 紅樓 xong |
 | `loc_teach2` | 第二教學大樓 | 3 (DualViewMixed) | 紅樓 xong |
 | `loc_teach1` | 第一教學大樓 | 4 (chưa có câu đố) | 紅樓 xong |
-| `loc_locker` | 學生置物櫃區 | 5 (chưa có câu đố) | đã 指認 đúng |
+| `loc_locker` | 校史館 (臺北科技大學校史館; trước là 學生置物櫃區, id giữ nguyên) | 5 (chưa có câu đố) | đã 指認 đúng |
 
 - Luật mở khoá là danh sách `CaseRequirement` (tất cả phải đúng). Các loại: `LocationCompleted`, `LocationsCompletedCount`, `ClueCollected`, `ConfrontationDone`, `AccusationCorrect`, `LockOpened`, `ReportSubmitted`, `EmailRead`. Mục tiêu dùng cùng kiểu điều kiện.
 - Địa điểm bật `completeWhenAllCluesCollected` thì tự tính là xong khi đã có mọi manh mối có `locationId` là nó. B/C cũng có thể gọi `CompleteLocation` trực tiếp.
@@ -355,12 +356,12 @@ Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cà
 - 第二教學大樓: `clue_access_a` + `clue_access_b` → `clue_access_full`.
 - 第一教學大樓: `clue_keylog`, `clue_charm`, `clue_patrol`, `clue_belongings` (dùng `item_powder` → `clue_print_sample`), `clue_sole`, `clue_safenote`.
 - So khớp (ghép trong sổ tay; mẫu so sánh là dữ liệu giám định trong game): `clue_fingerprint` + `clue_print_sample` → `clue_print_match`, `clue_footprint` + `clue_sole` → `clue_shoe_match`.
-- 學生置物櫃區: `clue_mystery` (mở `lock_locker`).
+- 校史館: `clue_mystery` (mở `lock_locker` = 展示櫃).
 - `item_powder` (指紋採集粉) có sẵn từ đầu (`startingItems`), không tính vào tổng manh mối.
 
 **Khoá mật mã**:
-- `lock_drawer`: 4 số, đáp án **`0412` là TẠM, chờ C** chốt theo nội dung 密碼紙條 (có ghi chú trong asset).
-- `lock_locker`: `190527` (離館時間 19:05 + 檔案編號 27).
+- `lock_drawer`: 4 số, đáp án **`1921`** (đã chốt): 密碼紙條 ghi 「抽屜密碼：我進實驗室的時間＋離開的時間（只寫幾點）」, lời khai 林子謙 「19:00 到 21:00…」 → 19 + 21. Gợi ý 「提示」: 「林助教說他幾點到幾點在實驗室？」.
+- `lock_locker` (校史館展示櫃): `190527` (離館時間 19:05 + 檔案編號 27; 提示紙條 ở 第一教學大樓: 「展示櫃密碼：離館時間＋檔案編號」).
 
 **Đối chất / 指認**:
 - Mâu thuẫn `con_left`: câu `st_chen_2` (「…沒有離開過」) bị bác bằng `clue_access_full`.
@@ -410,7 +411,7 @@ public interface ICaseState {                       // Assets/Scripts/Case/State
   | Đã xong | 已完成 | nút 「再次調查」 |
 - **Thanh mục tiêu** (`ObjectiveStrip`):
   - Bản đồ khuôn viên: thay thẻ tiến độ cũ. Màn Play: ngay dưới hàng trên; % và "Giữ yên" lùi xuống 52 px.
-  - Nội dung: mục tiêu hiện tại theo thứ tự 前往紅樓調查案發現場 → 調查其他地點（x/3）→ 回到第一教學大樓與陳宇翔對質 → 指認犯人 → 前往學生置物櫃區 → 完成結案報告 → 案件已結案, kèm số manh mối "đã có/tổng".
+  - Nội dung: mục tiêu hiện tại theo thứ tự 前往紅樓調查案發現場 → 調查其他地點（x/3）→ 回到第一教學大樓與陳宇翔對質 → 指認犯人 → 前往校史館 → 完成結案報告 → 案件已結案, kèm số manh mối "đã có/tổng".
 - **Danh sách địa điểm** (`CaseLocationListSheet`, gắn trên root, Canvas riêng nằm trên thanh dưới):
   - mở khi chạm thanh mục tiêu;
   - các hàng nhân bản từ hàng mẫu theo dữ liệu, nên thêm/bớt địa điểm không cần dựng lại UI;
@@ -418,7 +419,7 @@ public interface ICaseState {                       // Assets/Scripts/Case/State
 - Builder: phần dựng mới nằm trong `Assets/Editor/AnamorphARUIFlowBuilder.Case.cs` (`AnamorphARUIFlowBuilder` giờ là `partial`). Bản đồ / Play / Bộ sưu tập dùng `CaseSpots.asset`; `CampusSpots.asset` cũ vẫn giữ.
 
 ### 11.5 Việc nhóm cần chốt / báo
-- **C**: mật mã ngăn kéo 綜合科館 (tạm `0412`) và nội dung 密碼紙條.
+- **C**: mật mã ngăn kéo 綜合科館 và nội dung 密碼紙條 — **đã chốt** `1921` (xem 11.2, 11.8).
 - Toạ độ GPS thật của 5 địa điểm (sửa trong `CaseSpots.asset`).
 - **Zack**: Phần D không sửa `SpotProgress.cs`. Trạng thái ghim vụ án nằm ở `CaseSpotStates` (phía UI), chỉ **đọc** `SpotProgress.UnlockAllSpotsForTesting`.
 - Dựng lại prefab: sau khi chạy **Build First Light UI**, kiểm tra trong `TestScene_UI_Integration` (không lưu) rằng `PlayScreen.onRestart → PuzzleUIBridge.RestartCurrentLevel` và các tham chiếu của bridge vẫn còn. Các object này giữ nguyên fileID qua các lần dựng trước.
@@ -532,3 +533,103 @@ private static string DirKey(Vector2 d)
 ```
 
 **Vị trí mũi tên** (phần D, sửa trong builder + script mới `Scripts/Play/HintArrowLayout.cs` gắn trên lớp `Hint`): trước đây mũi tên đặt cố định ở tâm + (40, 70). Trên màn thấp (chiều cao vùng an toàn < ~565), nó đè "%" hoặc "Giữ yên". Giờ `HintArrowLayout` đặt mũi tên ở **giữa theo chiều ngang**, ngay trên câu gợi ý (tâm mũi tên = đỉnh câu + 8 + 46). Nó tự hạ xuống để luôn cách đáy "%" / "Giữ yên" (nếu đang hiện) **≥ 8 px**, tính theo bán kính bao 46 khi xoay. Không đủ chỗ thì câu gợi ý cũng lùi xuống theo. Ở khung 390 × 844: mũi tên chiếm y ~302–394 tính từ trên, "%" ở 132–180. `HintArrowLayout` chỉ đổi `anchoredPosition`, góc xoay vẫn do presenter đặt.
+
+### 11.8 D3 — Bảng mật mã + màn 對質
+
+> **Sắp thay nội dung kịch bản:** nghi phạm, địa điểm, lời khai, manh mối và mật mã trong mục này (và 11.2) là của kịch bản hiện tại, sắp được thay bằng **kịch bản v2**. Cơ chế giữ nguyên: dữ liệu `CaseScenario` (khoá, đối chất, lời khai, mâu thuẫn), API cho B, bảng mật mã Dial / Keypad, màn 對質, picker chứng cứ, phản hồi 保持不動 / 完成！. Khi đổi sang v2 chỉ cần sửa asset + `Case_Localization.csv` (và sprite chân dung / hình khoá nếu cần), không phải dựng lại cơ chế.
+
+**API cho B (AR)** — gọi tĩnh như D2:
+
+| Lời gọi | Khi nào | Kết quả |
+| --- | --- | --- |
+| `CaseUI.OpenLock(string lockId)` | người chơi chạm ngăn kéo (實驗室) / tủ trưng bày 展示櫃 (校史館) trong AR | mở overlay mật mã (`lock_drawer` = khoá xoay, `lock_locker` = bàn phím). Id sai → cảnh báo + `false`. Khoá đã mở → toast 「已經打開了」 |
+| `CaseUI.OnLockOpened` (event `Action<string>`) | muốn chạy animation ngăn kéo / cửa tủ trong AR | phát sau khi nhập đúng (đã `TryUnlock` + nhận thưởng) |
+| `CaseUI.StartConfrontation(string suspectId)` | muốn mở 對質 từ chỗ khác (vd vật AR) | chưa đủ luật → toast 「還不能對質…」 + `false`; đã xong → chế độ xem lại |
+| `CaseUI.CanConfront(string suspectId)` | trước khi hiện gợi ý / nút riêng | `ConfrontationDone` hoặc đủ `CaseConfrontation.unlock` |
+| `CaseUI.OnConfrontationFinished` (event `Action<string>`) | sau khi đối chất thành công lần đầu | phát sau `RevealContradiction` + `MarkConfrontationDone` |
+
+```csharp
+// Ví dụ phía B
+void OnDrawerTapped()  => CaseUI.OpenLock("lock_drawer");
+void OnShowcaseTapped() => CaseUI.OpenLock("lock_locker"); // 展示櫃 ở 校史館
+void Awake() => CaseUI.OnLockOpened += id => { if (id == "lock_drawer") drawerAnimator.SetTrigger("Open"); };
+```
+- Cả hai overlay đều là **lớp phủ** (Canvas riêng), không gọi `flow.Show`, nên mở trên màn Play thì AR vẫn chạy.
+- Thứ tự Canvas: thanh dưới / danh sách địa điểm 30 → **khoá 35** → **對質 36** → **sổ tay khi chọn chứng cứ 37** → thẻ manh mối / toast 40.
+
+**Bảng mật mã** (`Case Lock Overlay`, script `CaseLockOverlay` + `LockDialWheel`):
+- **Dial** (ngăn kéo 實驗室): mỗi chữ số là một bánh xe. Vuốt lên = tăng, vuốt xuống = giảm; có quán tính khi vuốt nhanh, thả tay thì bật về số gần nhất (nảy nhẹ), qua mỗi bậc số nảy một chút. Có mũi tên ▲▼ ±1, nút 「開鎖」. Hình tủ gỗ pixel, ngăn kéo trượt ra khi đúng.
+- **Keypad** (展示櫃 ở 臺北科技大學校史館): màn LCD điện tử (ô trống `_`), phím 0–9, 「刪除」, 「確認」; đủ số thì không nhận thêm. Hình pixel: tủ trưng bày gỗ + kính (kệ trên: khung ảnh cũ, huy chương; kệ dưới: tập hồ sơ có dấu đỏ), ổ khoá số và đèn LED ở chân đế. Đúng mã thì cửa kính mở quanh bản lề trái (scale.x 1 → 0,14, luôn dương), đèn LED chuyển xanh.
+- **Đổi địa điểm 5** (sau D3): 學生置物櫃區 → 校史館, 置物櫃 → 展示櫃. **Id không đổi** (`loc_locker`, `lock_locker`, `obj_locker`, `scan_hint_locker`), tên object prefab không đổi (`Locker Art`, `Body`, `Door`). Chỉ đổi chữ trong `Case_Localization.csv` (tên, mô tả có tên đầy đủ 臺北科技大學校史館, mục tiêu 「前往校史館」, scanHint, tên khoá, gợi ý, 提示紙條, mô tả 神秘檔案) và sprite (`showcase_body`, `showcase_door` thay `locker_*`). Asset chỉ lưu khoá chữ nên không cần nâng `dataVersion`. Thư uỷ thác và gợi ý khoá địa điểm (「指認犯人後開放」) không nhắc tên nơi này nên giữ nguyên.
+- **Chữ số dùng Noto Sans TC Bold**: font Pixelify Sans cũ vẽ ngược chữ số (xem mục 5.2), nên D3 đã bỏ hẳn font này ở mọi màn. LCD, phím, bánh xe và bộ đếm `0/0` dùng `AddDigitText` (nhãn Noto Bold, tắt kerning).
+- Mỗi bánh xe là bản sao của cả `Wheel Template` (▲ · cửa sổ số · ▼; `CaseLockOverlay.wheelTemplateRoot`), nên bánh nào cũng có mũi tên riêng.
+- **Sai**: `Handheld.Vibrate()` khi bật ô `vibrate` (chỉ chạy trên máy thật), khung lắc + 「密碼錯誤」, bàn phím xoá số đã nhập. Thử lại không giới hạn. Từ lần sai thứ 3 (`wrongBeforeHint`) hiện nút 「提示」 (góc trên trái) mở tờ giấy ghi `PasswordLock.hintKey`. Đếm sai reset khi đóng overlay.
+- **Đúng**: animation mở (~0,6 giây) → `ICaseState.TryUnlock` → `OnLockOpened` → thẻ 「發現線索」 với `rewardClueId` + 「鎖打開了！」.
+- **Mật mã ngăn kéo = `1921`** (đã chốt; 林子謙 vào 19 giờ + ra 21 giờ theo 密碼紙條). Asset cũ còn `0412` được tự đổi khi nâng cấp `dataVersion` 3 → 4 (đã sửa tay thành giá trị khác thì giữ nguyên). Đổi tay: `RedHouseCase.asset` → Locks → `answer` (validator báo lỗi nếu không phải số).
+
+**Màn 對質** (`Case Confrontation`, script `CaseConfrontationScreen`; luật thuần ở `Scripts/Case/State/ConfrontationSession.cs`):
+- **Nút mở**:
+  - Bản đồ: bottom sheet của 第一教學大樓 có nút 「開始對質」 (con mới `Confront Action`) khi đủ luật `CaseConfrontation.unlock` (= xong 3 nơi). **Không cần GPS.**
+  - Play: tại 第一教學大樓, HUD có nút trái dưới `Confront Button` (đáy 114, ẩn khi đang cầm vật phẩm vì thanh 「正在使用」 ở cùng chỗ).
+  - Đối chất xong thì cả hai nút đổi thành 「重看對質」.
+- **Bố cục**:
+  - nền phòng học pixel (bản sáng / tối theo theme);
+  - chân dung 陳 giữa màn;
+  - hàng trên: 「對質」 + tên, 5 nấc 「可信度」, nhãn 「重看」 khi xem lại, nút đóng;
+  - thanh 「證詞 1/5」 với ◀ ▶;
+  - hộp thoại dưới: thẻ tên người nói, chữ chạy ~32 ký tự/giây. Chạm lần 1 hiện hết câu, lần 2 sang câu tiếp;
+  - nút 「追問」 / 「出示證據」.
+- **追問**: thám tử hỏi 「可以說得更詳細一點嗎？」 → các dòng của `pressKey` (xuống dòng trong CSV = một lần chạm).
+- **出示證據**: mở 偵探筆記本 ở chế độ chọn (`CaseNotebook.OpenPicker`): chỉ tab 證據, ẩn vật phẩm, tắt kéo thả, chi tiết có nút 「出示」 thay 使用 / 合成, 取消 để quay lại.
+- **Đúng** (khớp `Contradiction` của câu đang xem):
+  - chữ 「異議！」 / "Objection!" / "Phản đối!" (`confront_objection`) nổ to, chớp trắng, rung màn;
+  - 陳 bối rối → thám tử đọc `rebuttalKey` → 陳 sụp đổ + `breakdown`;
+  - `RevealContradiction` + `MarkConfrontationDone` → `outro` → thẻ kết quả 「對質成功」 (câu bị bác, chứng cứ, 「下一步：指認犯人」);
+  - mục tiêu tự chuyển sang 指認犯人 (`obj_accuse`).
+- **Sai**: 陳 đáp một câu trong `wrongKeys` (xoay vòng) và mất 1 nấc. Hết nấc → banner 「重新整理思緒……」 → nấc đầy lại, nghe lại từ câu 1. Không thua, không mất chứng cứ. **Xem lại**: sai không trừ nấc, đúng không ghi lại trạng thái.
+
+**Dữ liệu mới** (asset tự nâng cấp `dataVersion` 2 → 3 → 4 khi chạy builder: v3 chỉ điền ô trống / thêm id chưa có; v4 chỉ thay mật mã tạm `0412` của `lock_drawer` bằng `1921`):
+- `PasswordLock.style`: `LockStyle.Dial` / `Keypad`.
+- `CaseScenario.confrontations: List<CaseConfrontation>` + `FindConfrontation(suspectId)`. Mỗi `CaseConfrontation` có:
+  - `id`, `suspectId`, `locationId` (nơi đặt nút), `unlock` (điều kiện);
+  - `requireAtLocation`, `credibility` (5);
+  - `intro`, `breakdown`, `outro` (`List<CaseDialogLine { speaker, textKey }>`, `speaker` trống = thám tử);
+  - `wrongKeys`, `resultKey`, `restartKey`;
+  - `portraitConfused`, `portraitBroken` (bản bình thường = `CaseSuspect.portrait`).
+- **`requireAtLocation`** (mặc định `false`): bật thì nút 「開始對質」 trong sheet chỉ hiện khi người chơi đang ở trong bán kính GPS của 第一教學大樓 (trạng thái Here). HUD Play không đổi (vốn đã ở tại chỗ).
+- `CaseRules` thêm: `LocksAt`, `FindConfrontation`, `ConfrontationAt`, `CanConfront`, `PresentableEvidence`, `ContradictionOf`, `SplitLines`. Validator kiểm tra thêm: mỗi nghi phạm tối đa 1 đối chất, có `Contradiction`, đủ khoá chữ, mật mã chỉ gồm số.
+- Khoá chữ mới trong `Case_Localization.csv`: `lock_*`, `confront_*`, `st_chen_3..5(_press)`, `nb_present*`.
+
+**Lời khai 陳宇翔 — ĐÃ CHỐT** (`CaseSuspect.statements` của `sus_chen`; sửa chữ trong `Case_Localization.csv`, không cần sửa code):
+
+| Câu | Lời khai (`textKey`) | 追問 (`pressKey`) | Mâu thuẫn |
+| --- | --- | --- | --- |
+| `st_chen_1` | 那天晚上，我去第二教學大樓的教室讀書。 | 期末考快到了，那棟樓晚上的教室比較安靜。 | — |
+| `st_chen_2` | 19:00 到 20:00 這段時間，我一直待在教室，沒有離開過。 | 不信的話，你可以去問啊。我真的一直都在。 | **`clue_access_full`** (門禁紀錄: 19:05 離開) |
+| `st_chen_3` | 教室裡只有我一個人，所以沒有人看到我。 | 晚上大家都回宿舍了。一個人讀書比較專心。 | — |
+| `st_chen_4` | 我在準備演算法的期末考，讀得太專心，根本沒注意時間。 | 最近壓力很大…… / 能專心的時候，我不想被任何人打擾。 | — |
+| `st_chen_5` | 讀書的時候我習慣把手機關機，所以那天沒人聯絡得到我。 | 考試前我都這樣。這有什麼奇怪的？ | — |
+
+- Đã rà: **chỉ câu 2** mâu thuẫn với chứng cứ hiện có. Các câu khác không nói tới 紅樓 / 檔案室, chìa khoá, vân tay, giày hay giờ giấc cụ thể, nên đưa 鞋印 / 指紋 / 備用鑰匙紀錄 vào đó là sai hợp lệ. `st_chen_1` cũ (có giờ 19:00–20:00) đã viết lại để giờ chỉ còn ở câu 2. Batchmode đã thử mọi chứng cứ × mọi câu: chỉ `st_chen_2 + clue_access_full` đúng.
+- Chỉ có 1 `Contradiction` (`con_left`), không thêm. Nếu sau này muốn thêm mâu thuẫn: thêm `Contradiction { suspectId, statementId, evidenceId, rebuttalKey }` tương ứng trong `RedHouseCase.asset` (không có dòng này thì đưa chứng cứ đó bị tính sai và trừ nấc). Màn đối chất kết thúc ở mâu thuẫn đúng đầu tiên.
+- Thoại khác (đã chốt cùng lời khai): mở đầu `confront_intro_1..3`, câu đáp sai `confront_wrong_1..3`, sụp đổ `confront_break_1..2`, kết `confront_outro_1..2`, kết quả `confront_result`. Câu phản bác vẫn là `con_left_rebuttal` (có sẵn).
+
+**Sprite pixel mới** (AnamorphAR → Case → **Generate D3 Sprites**, builder cũng gọi; không ghi đè PNG có sẵn, chỉ gán vào ô trống):
+- `Assets/Sprites/Case/Portraits/`: `sus_chen.png` (bình thường), `sus_chen_confused.png`, `sus_chen_broken.png`, `sus_lin.png`, `sus_zhang.png` → gán vào `CaseSuspect.portrait` (sổ tay D2 cũng dùng) và `portraitConfused` / `portraitBroken` của `conf_chen`.
+- `Assets/Sprites/Case/Confront/classroom_light.png`, `classroom_dark.png`.
+- `Assets/Sprites/Case/Locks/`: `drawer_cabinet`, `drawer_front`, `showcase_body` (tủ trưng bày 40 × 56), `showcase_door` (cửa kính 32 × 30, kính bán trong suốt).
+- Thay hình thật: kéo sprite vào ô tương ứng trong asset / component, hoặc vẽ đè PNG cùng tên.
+
+**Phản hồi 保持不動 / 完成！ trên màn Play** (script `Scripts/Play/AlignFeedback.cs` trên con mới `Play Screen/Align Feedback`, con cuối của màn Play; chỉ **đọc** trạng thái, không sửa code của Zack):
+- **Vòng giữ**: con mới `Hold/Hold Ring` nằm trong viên 「保持不動…」 có sẵn, đúng chỗ vòng xoay cũ. Vòng đầy theo `IAlignmentSource.HoldProgress`. Vòng xoay `Hold/Spinner` chỉ bị ẩn lúc chạy, giữ tên. Chạy với cả bản giả lẫn PuzzleEvaluator.
+- **「完成！」** (`align_done`: 完成！ / Complete! / Hoàn thành!): chữ lớn phóng ra rồi nảy về, màn chớp sáng, khung 4 cạnh vàng + quầng nhấp nháy.
+  - Bật khi `PuzzleEvaluator.IsSnappingToTarget` = true; khi căn camera bị tắt thì bật theo `IsSolved`.
+  - `PuzzleEvaluator` lấy bằng cách ép kiểu `PlayScreen.alignmentSource` (`PuzzleUIBridge` đã gán sẵn), không thêm tham chiếu scene. Là bản giả (`MockPuzzleProgress`) thì chỉ có vòng giữ.
+  - **Nhiều góc nhìn**: căn xong một góc mà `IsSolved` vẫn false → hiệu ứng mờ dần (0,3 giây), chờ góc tiếp theo. `IsSolved` = true → giữ tới khi sang màn thành công (màn Play tắt).
+  - Ẩn khi menu tạm dừng / hướng dẫn đang mở. Thông số trong Inspector: `punchSeconds`, `flashSeconds`, `fadeOutSeconds`, `pulsePerSecond`.
+- Nếu Zack muốn bỏ ép kiểu: thêm `bool IsSnappingToTarget { get; }` và `bool IsSolved { get; }` vào `IAlignmentSource` rồi đổi `AlignFeedback.Evaluator` sang đọc interface.
+
+**Debug**:
+- Thẻ "Case Debug" ở Cài đặt có thêm: 「Mở khoá ngăn kéo lab」, 「Mở tủ trưng bày」, 「Bắt đầu đối chất 陳宇翔」.
+- Menu **AnamorphAR → Case Debug → D3/…** (khi đang Play).
+- Debug mở overlay **kể cả khi chưa đủ luật** (khoá đã mở thì vẫn mở để thử). Muốn thử đúng luật: preset 「Xong 3 địa điểm」 rồi mở sheet 第一教學大樓. Chú ý: preset này chưa có `clue_access_full` (manh mối ghép), nên phải ghép 門禁紀錄 trong sổ trước thì mới đưa đúng được.

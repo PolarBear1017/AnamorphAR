@@ -19,6 +19,14 @@ public static class CaseDebugMenu
     [MenuItem(Root + "Giả lập B/Focus vật AR")] private static void Focus() => CaseDebugActions.CycleFocus();
     [MenuItem(Root + "Giả lập B/Chạm vật AR với món đang cầm")] private static void UseHeld() => CaseDebugActions.UseHeldOnTarget();
 
+    // D3 — bảng mật mã, 對質.
+    [MenuItem(Root + "D3/Mở khoá ngăn kéo lab")] private static void Drawer() => CaseDebugActions.OpenLock("lock_drawer");
+    [MenuItem(Root + "D3/Mở tủ trưng bày")] private static void Locker() => CaseDebugActions.OpenLock("lock_locker");
+    [MenuItem(Root + "D3/Bắt đầu đối chất 陳宇翔")] private static void Chen() => CaseDebugActions.StartConfrontation("sus_chen");
+
+    [MenuItem(Root + "D3/Mở khoá ngăn kéo lab", true)]
+    [MenuItem(Root + "D3/Mở tủ trưng bày", true)]
+    [MenuItem(Root + "D3/Bắt đầu đối chất 陳宇翔", true)]
     [MenuItem(Root + "Reset", true)]
     [MenuItem(Root + "Xong 紅樓", true)]
     [MenuItem(Root + "Xong 3 địa điểm", true)]

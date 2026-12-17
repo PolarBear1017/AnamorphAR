@@ -49,10 +49,16 @@ public static class CaseScenarioSeeder
             FillSample(scenario);
             AssetDatabase.CreateAsset(scenario, ScenarioPath);
         }
-        else if (UpgradeD2(scenario))
+        else
         {
-            EditorUtility.SetDirty(scenario);
-            Debug.Log("[Case] Đã nâng cấp " + ScenarioPath + " lên dữ liệu D2 (chỉ điền ô còn trống).");
+            bool d2 = UpgradeD2(scenario);
+            bool d3 = UpgradeD3(scenario);
+            bool d4 = UpgradeD4(scenario);
+            if (d2 || d3 || d4)
+            {
+                EditorUtility.SetDirty(scenario);
+                Debug.Log("[Case] Đã nâng cấp " + ScenarioPath + " lên dataVersion " + scenario.dataVersion + " (chỉ điền ô trống / thay giá trị tạm).");
+            }
         }
 
         var spots = AssetDatabase.LoadAssetAtPath<CampusSpots>(SpotsPath);
@@ -140,7 +146,7 @@ public static class CaseScenarioSeeder
             bodyKey = "case_email_body",
         };
 
-        // 紅樓 bắt buộc đầu tiên → 3 nơi thứ tự tự do → 置物櫃 mở sau khi 指認 đúng.
+        // 紅樓 bắt buộc đầu tiên → 3 nơi thứ tự tự do → 校史館 (展示櫃) mở sau khi 指認 đúng.
         var afterRedHouse = new List<CaseRequirement> { Req(CaseRequirementKind.LocationCompleted, RedHouse) };
         s.locations = new List<CaseLocation>
         {
@@ -206,7 +212,7 @@ public static class CaseScenarioSeeder
             // So khớp (ghép trong sổ tay, không thuộc địa điểm nào). Mẫu so sánh là dữ liệu giám định trong game.
             Clue("clue_print_match", null, ClueAcquire.Combine, proves: true, required: true),
             Clue("clue_shoe_match", null, ClueAcquire.Combine, proves: true, required: true),
-            // 學生置物櫃區
+            // 臺北科技大學校史館 (id loc_locker giữ nguyên)
             Clue("clue_mystery", Locker, ClueAcquire.Password),
         };
         s.startingItems = new List<string> { "item_powder" };
@@ -228,8 +234,8 @@ public static class CaseScenarioSeeder
             new PasswordLock
             {
                 id = "lock_drawer", nameKey = "lock_drawer", locationId = Science, kind = PasswordKind.Digits,
-                length = 4, answer = "0412", hintKey = "lock_drawer_hint", rewardClueId = "clue_labbook",
-                note = "Đáp án 0412 là TẠM — chờ C (nội dung 密碼紙條) chốt mật mã thật.",
+                length = 4, answer = DrawerAnswer, hintKey = "lock_drawer_hint", rewardClueId = "clue_labbook",
+                note = DrawerNote,
             },
             new PasswordLock
             {
@@ -287,6 +293,8 @@ public static class CaseScenarioSeeder
 
         s.dataVersion = 0;
         UpgradeD2(s);
+        UpgradeD3(s);
+        UpgradeD4(s);
     }
 
     // ---------- D2: sổ tay, HUD quét ----------
@@ -359,6 +367,111 @@ public static class CaseScenarioSeeder
             r.targetInWorld = true;
 
         s.dataVersion = 2;
+        return true;
+    }
+
+    // ---------- D3: bảng mật mã, 對質 ----------
+
+    // Lời khai chi tiết của 陳宇翔 (đã chốt). Chỉ st_chen_2 mâu thuẫn với chứng cứ đã có
+    // (con_left: bị clue_access_full bác). Các câu khác cố ý không nhắc 紅樓 / 檔案室 / chìa khoá / vân tay / giày,
+    // để đưa chứng cứ khác không thành "đúng mà bị trừ nấc".
+    private static readonly string[] ChenStatements = { "st_chen_1", "st_chen_2", "st_chen_3", "st_chen_4", "st_chen_5" };
+
+    /// <summary>
+    /// Điền dữ liệu D3 vào asset có dataVersion &lt; 3 — chỉ điền ô trống / thêm mục chưa có id
+    /// (không ghi đè chỉnh sửa của nhóm). Trả về true nếu có thay đổi.
+    /// </summary>
+    public static bool UpgradeD3(CaseScenario s)
+    {
+        if (s == null || s.dataVersion >= 3)
+            return false;
+
+        // Kiểu bảng nhập: ngăn kéo lab = khoá xoay, 展示櫃 ở 校史館 = bàn phím (trước D3 chưa có trường này).
+        PasswordLock drawer = s.FindLock("lock_drawer");
+        if (drawer != null) drawer.style = LockStyle.Dial;
+        PasswordLock locker = s.FindLock("lock_locker");
+        if (locker != null) locker.style = LockStyle.Keypad;
+
+        // Lời khai 陳宇翔: thêm câu chưa có id (giữ st_chen_1/2 và chữ nhóm đã sửa), sắp lại theo thứ tự đã chốt.
+        CaseSuspect chen = s.FindSuspect("sus_chen");
+        if (chen != null)
+        {
+            chen.statements ??= new List<CaseStatement>();
+            foreach (string id in ChenStatements)
+            {
+                CaseStatement st = chen.statements.Find(x => x.id == id);
+                if (st == null)
+                    chen.statements.Add(new CaseStatement { id = id, textKey = id, pressKey = id + "_press" });
+                else if (string.IsNullOrEmpty(st.pressKey))
+                    st.pressKey = id + "_press";
+            }
+            chen.statements.Sort((a, b) =>
+            {
+                int ia = System.Array.IndexOf(ChenStatements, a.id), ib = System.Array.IndexOf(ChenStatements, b.id);
+                return (ia < 0 ? int.MaxValue : ia).CompareTo(ib < 0 ? int.MaxValue : ib);
+            });
+        }
+
+        s.confrontations ??= new List<CaseConfrontation>();
+        if (chen != null && s.FindConfrontation("sus_chen") == null)
+            s.confrontations.Add(new CaseConfrontation
+            {
+                id = "conf_chen",
+                suspectId = "sus_chen",
+                locationId = Teach1,
+                unlock = new List<CaseRequirement> { CaseRequirement.Count(3, Science, Teach2, Teach1) },
+                requireAtLocation = false,
+                credibility = 5,
+                intro = new List<CaseDialogLine>
+                {
+                    CaseDialogLine.Of(null, "confront_intro_1"),
+                    CaseDialogLine.Of("sus_chen", "confront_intro_2"),
+                    CaseDialogLine.Of(null, "confront_intro_3"),
+                },
+                wrongKeys = new List<string> { "confront_wrong_1", "confront_wrong_2", "confront_wrong_3" },
+                breakdown = new List<CaseDialogLine>
+                {
+                    CaseDialogLine.Of("sus_chen", "confront_break_1"),
+                    CaseDialogLine.Of("sus_chen", "confront_break_2"),
+                },
+                outro = new List<CaseDialogLine>
+                {
+                    CaseDialogLine.Of(null, "confront_outro_1"),
+                    CaseDialogLine.Of("sus_chen", "confront_outro_2"),
+                },
+                resultKey = "confront_result",
+                restartKey = "confront_reset",
+            });
+
+        s.dataVersion = 3;
+        return true;
+    }
+
+    // ---------- D4 dữ liệu: chốt mật mã ngăn kéo lab ----------
+
+    // 密碼紙條: 「我進實驗室的時間＋離開的時間（只寫幾點）」 — 林子謙 khai 19:00 到 21:00 → 19 + 21.
+    private const string DrawerAnswer = "1921";
+    private const string DrawerNote = "林子謙 vào phòng thí nghiệm 19 giờ + rời 21 giờ (密碼紙條 + lời khai 19:00–21:00).";
+    private const string DrawerOldAnswer = "0412";
+
+    /// <summary>
+    /// dataVersion 3 → 4: thay mật mã tạm 0412 của lock_drawer bằng 1921. Chỉ đổi khi asset vẫn là giá trị tạm
+    /// (nhóm đã tự sửa thì giữ nguyên). Trả về true nếu có thay đổi.
+    /// </summary>
+    public static bool UpgradeD4(CaseScenario s)
+    {
+        if (s == null || s.dataVersion >= 4)
+            return false;
+
+        PasswordLock drawer = s.FindLock("lock_drawer");
+        if (drawer != null && drawer.answer == DrawerOldAnswer)
+        {
+            drawer.answer = DrawerAnswer;
+            if (string.IsNullOrEmpty(drawer.note) || drawer.note.Contains(DrawerOldAnswer))
+                drawer.note = DrawerNote;
+        }
+
+        s.dataVersion = 4;
         return true;
     }
 }

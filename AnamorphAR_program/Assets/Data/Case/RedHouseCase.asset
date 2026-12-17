@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CaseScenario
   scenarioId: redhouse
   titleKey: case_title
-  dataVersion: 2
+  dataVersion: 4
   email:
     senderKey: case_email_sender
     senderAddressKey: 
@@ -90,7 +90,7 @@ MonoBehaviour:
     - id: st_lin_1
       textKey: sus_lin_alibi
       pressKey: 
-    portrait: {fileID: 0}
+    portrait: {fileID: 21300000, guid: 3c5dddb3ff96a65428f2a83bf50b3290, type: 3}
     isCulprit: 0
     statusRules:
     - status: 1
@@ -111,7 +111,16 @@ MonoBehaviour:
     - id: st_chen_2
       textKey: st_chen_2
       pressKey: st_chen_2_press
-    portrait: {fileID: 0}
+    - id: st_chen_3
+      textKey: st_chen_3
+      pressKey: st_chen_3_press
+    - id: st_chen_4
+      textKey: st_chen_4
+      pressKey: st_chen_4_press
+    - id: st_chen_5
+      textKey: st_chen_5
+      pressKey: st_chen_5_press
+    portrait: {fileID: 21300000, guid: e6b7813b9e667fa44b36d676188ff12f, type: 3}
     isCulprit: 1
     statusRules:
     - status: 2
@@ -129,7 +138,7 @@ MonoBehaviour:
     - id: st_zhang_1
       textKey: sus_zhang_alibi
       pressKey: 
-    portrait: {fileID: 0}
+    portrait: {fileID: 21300000, guid: 1c66a4f8222c84443a165a6846a193cc, type: 3}
     isCulprit: 0
     statusRules:
     - status: 1
@@ -424,15 +433,17 @@ MonoBehaviour:
     nameKey: lock_drawer
     locationId: loc_science
     kind: 0
+    style: 0
     length: 4
-    answer: 0412
+    answer: 1921
     hintKey: lock_drawer_hint
     rewardClueId: clue_labbook
-    note: "\u0110\xE1p \xE1n 0412 l\xE0 T\u1EA0M \u2014 ch\u1EDD C (n\u1ED9i dung \u5BC6\u78BC\u7D19\u689D) ch\u1ED1t m\u1EADt m\xE3 th\u1EADt."
+    note: "\u6797\u5B50\u8B19 v\xE0o ph\xF2ng th\xED nghi\u1EC7m 19 gi\u1EDD + r\u1EDDi 21 gi\u1EDD (\u5BC6\u78BC\u7D19\u689D + l\u1EDDi khai 19:00\u201321:00)."
   - id: lock_locker
     nameKey: lock_locker
     locationId: loc_locker
     kind: 0
+    style: 1
     length: 6
     answer: 190527
     hintKey: lock_locker_hint
@@ -444,6 +455,45 @@ MonoBehaviour:
     statementId: st_chen_2
     evidenceId: clue_access_full
     rebuttalKey: con_left_rebuttal
+  confrontations:
+  - id: conf_chen
+    suspectId: sus_chen
+    locationId: loc_teach1
+    unlock:
+    - kind: 1
+      id: 
+      ids:
+      - loc_science
+      - loc_teach2
+      - loc_teach1
+      count: 3
+    requireAtLocation: 0
+    credibility: 5
+    intro:
+    - speaker: 
+      textKey: confront_intro_1
+    - speaker: sus_chen
+      textKey: confront_intro_2
+    - speaker: 
+      textKey: confront_intro_3
+    wrongKeys:
+    - confront_wrong_1
+    - confront_wrong_2
+    - confront_wrong_3
+    breakdown:
+    - speaker: sus_chen
+      textKey: confront_break_1
+    - speaker: sus_chen
+      textKey: confront_break_2
+    outro:
+    - speaker: 
+      textKey: confront_outro_1
+    - speaker: sus_chen
+      textKey: confront_outro_2
+    resultKey: confront_result
+    restartKey: confront_reset
+    portraitConfused: {fileID: 21300000, guid: 75c94e3c7affcaf40a06dc04a64be944, type: 3}
+    portraitBroken: {fileID: 21300000, guid: d1d1644e2135629418a75b92bf59820a, type: 3}
   accusation:
     culpritId: sus_chen
     requiredEvidence:

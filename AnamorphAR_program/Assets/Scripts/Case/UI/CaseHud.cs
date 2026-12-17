@@ -48,7 +48,14 @@ public sealed class CaseHud : MonoBehaviour
     public GameObject heldIconFallback;
     public LocalizedText heldName;
 
-    private float _lock; // 0 = rảnh, 1 = khoá
+    [Header("Đối chất (D3)")]
+    [Tooltip("Nút 「開始對質」 / 「重看對質」 — hiện ở địa điểm có màn đối chất khi đủ điều kiện; ẩn khi đang cầm vật phẩm.")]
+    public GameObject confrontButton;
+    public LocalizedText confrontLabel;
+    public PillFit confrontFit;
+
+    private float _lock;
+    private string _confrontSuspect; // 0 = rảnh, 1 = khoá
 
     /// <summary>Vật AR đang được ngắm (null = không có).</summary>
     public static string Focus => _focus;
@@ -136,6 +143,28 @@ public sealed class CaseHud : MonoBehaviour
 
         RefreshTexts();
         RefreshHeld(state);
+        RefreshConfront(state, location);
+    }
+
+    private void RefreshConfront(ICaseState state, CaseLocation location)
+    {
+        CaseConfrontation c = CaseRules.ConfrontationAt(state.Scenario, location.id);
+        bool show = c != null && CaseUI.HeldItem == null && (state.ConfrontationDone || CaseRules.CanConfront(state, c));
+        _confrontSuspect = show ? c.suspectId : null;
+        if (confrontButton == null)
+            return;
+        confrontButton.SetActive(show);
+        if (!show)
+            return;
+        if (confrontLabel != null) confrontLabel.SetKey(state.ConfrontationDone ? "confront_replay" : "confront_start");
+        if (confrontFit != null) confrontFit.Fit();
+    }
+
+    /// <summary>Nút đối chất trên HUD.</summary>
+    public void StartConfrontation()
+    {
+        if (!string.IsNullOrEmpty(_confrontSuspect))
+            CaseUI.StartConfrontation(_confrontSuspect);
     }
 
     private void RefreshTexts()

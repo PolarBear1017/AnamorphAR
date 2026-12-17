@@ -178,6 +178,13 @@ public enum PasswordKind
     Text
 }
 
+/// <summary>Kiểu bảng nhập mật mã (D3).</summary>
+public enum LockStyle
+{
+    Dial,   // khoá xoay: các bánh xe số vuốt lên / xuống
+    Keypad  // bàn phím két điện tử: màn số + phím 0–9
+}
+
 /// <summary>Một khoá mật mã (ngăn kéo, tủ…).</summary>
 [Serializable]
 public sealed class PasswordLock
@@ -186,6 +193,8 @@ public sealed class PasswordLock
     public string nameKey;
     public string locationId;
     public PasswordKind kind;
+    [Tooltip("Kiểu bảng nhập (D3): Dial = khoá xoay, Keypad = bàn phím két. Chỉ dùng cho mật mã số.")]
+    public LockStyle style;
     public int length = 4;
     public string answer;
     public string hintKey;
@@ -205,6 +214,53 @@ public sealed class Contradiction
     public string evidenceId;
     [Tooltip("Câu thoại phản bác khi 出示證據 đúng.")]
     public string rebuttalKey;
+}
+
+/// <summary>Một câu thoại trong màn 對質 (D3). speaker rỗng = thám tử (người chơi), còn lại = id nghi phạm.</summary>
+[Serializable]
+public sealed class CaseDialogLine
+{
+    public string speaker;
+    public string textKey;
+
+    public static CaseDialogLine Of(string speaker, string textKey) =>
+        new CaseDialogLine { speaker = speaker, textKey = textKey };
+}
+
+/// <summary>
+/// Một màn 對質 (D3): mở ở địa điểm locationId khi đủ điều kiện unlock. Lời khai = CaseSuspect.statements,
+/// mâu thuẫn = Contradiction có cùng suspectId. Chữ trong một khoá có thể nhiều dòng (xuống dòng trong CSV) —
+/// mỗi dòng là một lần chạm.
+/// </summary>
+[Serializable]
+public sealed class CaseConfrontation
+{
+    public string id;
+    public string suspectId;
+    [Tooltip("Địa điểm có nút 「開始對質」 (bottom sheet + HUD màn Play).")]
+    public string locationId;
+    [Tooltip("Điều kiện mở — tất cả phải đúng.")]
+    public List<CaseRequirement> unlock = new List<CaseRequirement>();
+    [Tooltip("Bật: nút trong bottom sheet chỉ hiện khi người chơi đang trong bán kính GPS của địa điểm. " +
+             "Tắt (mặc định): đủ điều kiện là hiện. HUD màn Play vốn đã ở tại chỗ.")]
+    public bool requireAtLocation;
+    [Tooltip("Số nấc 「可信度」. Hết nấc → nghe lại lời khai từ câu 1, nấc hồi đầy (không thua).")]
+    public int credibility = 5;
+    [Tooltip("Câu mở đầu trước lời khai.")]
+    public List<CaseDialogLine> intro = new List<CaseDialogLine>();
+    [Tooltip("Câu nghi phạm đáp khi 出示證據 sai (xoay vòng).")]
+    public List<string> wrongKeys = new List<string>();
+    [Tooltip("Sau câu phản bác (rebuttalKey của Contradiction): nghi phạm sụp đổ.")]
+    public List<CaseDialogLine> breakdown = new List<CaseDialogLine>();
+    [Tooltip("Câu kết thúc trước thẻ kết quả.")]
+    public List<CaseDialogLine> outro = new List<CaseDialogLine>();
+    [Tooltip("Nội dung thẻ kết quả.")]
+    public string resultKey;
+    [Tooltip("Thông báo khi hết nấc, vd 「重新整理思緒」.")]
+    public string restartKey;
+    [Tooltip("Chân dung bối rối / sụp đổ (bình thường = CaseSuspect.portrait). Trống → UI giữ chân dung bình thường.")]
+    public Sprite portraitConfused;
+    public Sprite portraitBroken;
 }
 
 /// <summary>Chỉ định thủ phạm (D4).</summary>

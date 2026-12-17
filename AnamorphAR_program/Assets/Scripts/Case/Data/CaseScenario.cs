@@ -13,7 +13,7 @@ public sealed class CaseScenario : ScriptableObject
     [Tooltip("ID vụ án — cũng là khoá lưu tiến độ (PlayerPrefs \"case_{id}\").")]
     public string scenarioId = "redhouse";
     public string titleKey;
-    [Tooltip("Phiên bản dữ liệu (builder tự nâng cấp asset cũ, chỉ điền ô còn trống). 2 = có dữ liệu D2.")]
+    [Tooltip("Phiên bản dữ liệu (builder tự nâng cấp asset cũ, chỉ điền ô còn trống). 2 = có dữ liệu D2, 3 = D3 (khoá xoay / bàn phím, 對質), 4 = chốt mật mã ngăn kéo lab 1921.")]
     public int dataVersion; // asset cũ (D1) không có trường này → 0
 
     public CaseEmail email = new CaseEmail();
@@ -26,6 +26,8 @@ public sealed class CaseScenario : ScriptableObject
     public List<UseRule> useRules = new List<UseRule>();
     public List<PasswordLock> locks = new List<PasswordLock>();
     public List<Contradiction> contradictions = new List<Contradiction>();
+    [Tooltip("Màn 對質 (D3).")]
+    public List<CaseConfrontation> confrontations = new List<CaseConfrontation>();
     public CaseAccusation accusation = new CaseAccusation();
     public List<CaseReportField> reportFields = new List<CaseReportField>();
     public MysteryFile mysteryFile = new MysteryFile();
@@ -38,6 +40,7 @@ public sealed class CaseScenario : ScriptableObject
     public CaseSuspect FindSuspect(string id) => suspects.Find(s => s.id == id);
     public CaseClue FindClue(string id) => clues.Find(c => c.id == id);
     public PasswordLock FindLock(string id) => locks.Find(l => l.id == id);
+    public CaseConfrontation FindConfrontation(string suspectId) => confrontations.Find(c => c.suspectId == suspectId);
 
     // ---------- Kiểm tra dữ liệu ----------
 
@@ -166,6 +169,9 @@ public sealed class CaseScenario : ScriptableObject
             Ref(clueIds, l.rewardClueId, where, optional: true);
             if (string.IsNullOrEmpty(l.answer)) errors.Add($"{where}: thiếu đáp án.");
             else if (l.answer.Length != l.length) errors.Add($"{where}: đáp án dài {l.answer.Length}, khác length {l.length}.");
+            if (l.kind != PasswordKind.Digits) errors.Add($"{where}: bảng nhập D3 (khoá xoay / bàn phím) chỉ nhận mật mã số.");
+            else if (!string.IsNullOrEmpty(l.answer) && !System.Text.RegularExpressions.Regex.IsMatch(l.answer, "^[0-9]+$"))
+                errors.Add($"{where}: đáp án \"{l.answer}\" có ký tự không phải số.");
         }
 
         foreach (Contradiction c in contradictions)
@@ -177,6 +183,38 @@ public sealed class CaseScenario : ScriptableObject
             if (s != null && s.statements.Find(st => st.id == c.statementId) == null)
                 errors.Add($"{where}: nghi phạm {c.suspectId} không có câu khai \"{c.statementId}\".");
             Key(c.rebuttalKey, where);
+        }
+
+        CheckIds(errors, "đối chất", confrontations, c => c.id);
+        var confrontedSuspects = new HashSet<string>();
+        foreach (CaseConfrontation c in confrontations)
+        {
+            string where = $"Đối chất {c.id}";
+            Ref(suspectIds, c.suspectId, where);
+            if (!string.IsNullOrEmpty(c.suspectId) && !confrontedSuspects.Add(c.suspectId))
+                errors.Add($"{where}: nghi phạm {c.suspectId} đã có màn đối chất khác.");
+            Ref(locationIds, c.locationId, where);
+            Requirements(c.unlock, where);
+            if (c.credibility <= 0) errors.Add($"{where}: credibility = {c.credibility} không hợp lệ.");
+            CaseSuspect s = FindSuspect(c.suspectId);
+            if (s != null && s.statements.Count == 0) errors.Add($"{where}: nghi phạm {c.suspectId} chưa có câu khai nào.");
+            if (!contradictions.Exists(x => x.suspectId == c.suspectId))
+                errors.Add($"{where}: chưa có mâu thuẫn (Contradiction) nào cho {c.suspectId}.");
+            void Lines(List<CaseDialogLine> lines, string part)
+            {
+                foreach (CaseDialogLine line in lines)
+                {
+                    if (!string.IsNullOrEmpty(line.speaker)) Ref(suspectIds, line.speaker, $"{where} {part}");
+                    Key(line.textKey, $"{where} {part}");
+                }
+            }
+            Lines(c.intro, "mở đầu");
+            Lines(c.breakdown, "sụp đổ");
+            Lines(c.outro, "kết thúc");
+            foreach (string k in c.wrongKeys) Key(k, $"{where} câu đáp sai");
+            if (c.wrongKeys.Count == 0) errors.Add($"{where}: thiếu câu đáp khi đưa sai chứng cứ (wrongKeys).");
+            Key(c.resultKey, where + " kết quả", optional: true);
+            Key(c.restartKey, where + " hết nấc", optional: true);
         }
 
         Ref(suspectIds, accusation.culpritId, "指認 thủ phạm");
