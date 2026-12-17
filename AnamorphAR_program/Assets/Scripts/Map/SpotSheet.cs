@@ -97,6 +97,16 @@ public sealed class SpotSheet : MonoBehaviour
 
         // distanceMeters < 0: chưa có vị trí → không hiện khoảng cách.
         string distance = distanceMeters >= 0f ? Mathf.RoundToInt(distanceMeters) + " m" : null;
+
+        // Phần D: ghim là một địa điểm vụ án → chữ theo vụ án.
+        description.gameObject.SetActive(true); // FillCase có thể đã ẩn dòng mô tả
+        CaseLocation caseLocation = CaseSpotStates.FindLocation(spot);
+        if (caseLocation != null)
+        {
+            FillCase(caseLocation, state, distance, canSimulateArrive);
+            return;
+        }
+
         string spotName = LocalizationManager.Get(spot.nameKey);
 
         switch (state)
@@ -144,6 +154,60 @@ public sealed class SpotSheet : MonoBehaviour
                 SetAction("close", ActionStyle.Outline);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Bottom sheet cho địa điểm vụ án: luôn hiện tên địa điểm.
+    /// Đã xong → "已完成" + "再次調查"; ở đây → "你在這裡" + "開始調查";
+    /// đang mở, chưa tới → "調查中" + mô tả + khoảng cách; khoá → "未開放" + điều kiện mở khoá.
+    /// </summary>
+    private void FillCase(CaseLocation location, SpotState state, string distance, bool canSimulateArrive)
+    {
+        title.SetArgs();
+        title.SetKey(location.nameKey);
+        description.SetArgs();
+
+        switch (state)
+        {
+            case SpotState.Solved:
+                SetTag("caseStateDone", ThemeToken.Accent, ThemeToken.Card);
+                SetDistance(null);
+                SetDescription(location.descKey);
+                SetAction("caseReinvestigate", ActionStyle.Outline);
+                break;
+
+            case SpotState.Here:
+                SetTag("caseTagHere", ThemeToken.Warm, ThemeToken.OnWarm);
+                SetDistance(distance);
+                SetDescription(location.descKey);
+                SetAction("caseInvestigate", ActionStyle.Primary);
+                break;
+
+            case SpotState.Clue:
+                SetTag("caseStateOpen", ThemeToken.Warm, ThemeToken.OnWarm);
+                SetDistance(distance == null ? null : LocalizationTable.ApplyArgs(LocalizationManager.Get("distTpl"), new[] { distance }));
+                SetDescription(location.descKey, fallback: "caseGoThere");
+                if (canSimulateArrive)
+                    SetAction("simArrive", ActionStyle.Dashed);
+                else
+                    SetAction("close", ActionStyle.Outline);
+                break;
+
+            default: // Locked
+                SetTag("caseStateLocked", ThemeToken.Pale, ThemeToken.Sub);
+                SetDistance(null);
+                SetDescription(location.lockedHintKey, fallback: "lockedDesc");
+                SetAction("close", ActionStyle.Outline);
+                break;
+        }
+    }
+
+    private void SetDescription(string key, string fallback = null)
+    {
+        string k = string.IsNullOrEmpty(key) ? fallback : key;
+        description.gameObject.SetActive(!string.IsNullOrEmpty(k));
+        if (!string.IsNullOrEmpty(k))
+            description.SetKey(k);
     }
 
     private void SetTag(string key, ThemeToken background, ThemeToken text)

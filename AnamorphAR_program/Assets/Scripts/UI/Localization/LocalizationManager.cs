@@ -11,13 +11,17 @@ using UnityEngine;
 public sealed class LocalizationManager : MonoBehaviour
 {
     public const string ResourcePath = "Localization/UI_Localization";
+    /// <summary>Ngôn ngữ dự phòng khi thiếu khoá chữ (và chữ builder ghi sẵn vào prefab).</summary>
     public const string DefaultLanguage = "en";
 
+    /// <summary>Ngôn ngữ mặc định của app: máy không phải vi/en, hoặc đã lưu ngôn ngữ nay không còn hỗ trợ.</summary>
+    public const string StartupLanguage = "zh-Hant";
+
     /// <summary>Mã ngôn ngữ (UI_Handoff_A.md mục 4), đúng thứ tự hiện trên màn Chọn ngôn ngữ.</summary>
-    public static readonly string[] Codes = { "zh-Hant", "en", "vi", "ja", "ko", "zh-Hans" };
+    public static readonly string[] Codes = { "zh-Hant", "en", "vi" };
 
     /// <summary>Tên gốc của từng ngôn ngữ (không dịch).</summary>
-    public static readonly string[] NativeNames = { "繁體中文", "English", "Tiếng Việt", "日本語", "한국어", "简体中文" };
+    public static readonly string[] NativeNames = { "繁體中文", "English", "Tiếng Việt" };
 
     private const string LangPrefKey = "lang";
     private const string FirstLaunchPrefKey = "firstLaunchDone";
@@ -38,7 +42,12 @@ public sealed class LocalizationManager : MonoBehaviour
     {
         Reload();
         string saved = PlayerPrefs.GetString(LangPrefKey, string.Empty);
-        Apply(IsSupported(saved) ? saved : DetectSystemLanguage(), save: false);
+        if (IsSupported(saved))
+            Apply(saved, save: false);
+        else if (!string.IsNullOrEmpty(saved))
+            Apply(StartupLanguage, save: true); // ngôn ngữ đã bỏ (ja, ko, zh-Hans…) → 繁體中文
+        else
+            Apply(DetectSystemLanguage(), save: false);
     }
 
     /// <summary>Đọc lại file CSV (dùng khi vừa sửa bảng chữ).</summary>
@@ -53,7 +62,21 @@ public sealed class LocalizationManager : MonoBehaviour
         }
         _table = LocalizationTable.Parse(asset.text);
         _warnedKeys.Clear();
+
+        // Phần D: nội dung vụ án nằm ở bảng riêng (Case_Localization.csv), gộp vào bảng chính.
+        foreach (string extraPath in ExtraResourcePaths)
+        {
+            var extra = Resources.Load<TextAsset>(extraPath);
+            if (extra == null)
+                continue;
+            List<string> duplicates = _table.Merge(LocalizationTable.Parse(extra.text));
+            if (duplicates.Count > 0)
+                Debug.LogWarning($"[Localization] {extraPath}.csv có khoá trùng với bảng chính (giữ bảng chính): {string.Join(", ", duplicates)}");
+        }
     }
+
+    /// <summary>Các bảng chữ phụ gộp vào bảng chính (khoá trùng → bảng chính thắng).</summary>
+    public static readonly string[] ExtraResourcePaths = { "Localization/Case_Localization" };
 
     /// <summary>Chữ của khoá <paramref name="key"/> theo ngôn ngữ hiện tại (thiếu thì lấy tiếng Anh, rồi "#key").</summary>
     public static string Get(string key)
@@ -104,24 +127,17 @@ public sealed class LocalizationManager : MonoBehaviour
         Apply(DetectSystemLanguage(), save: false);
     }
 
-    /// <summary>Ngôn ngữ của điện thoại; không thuộc 6 ngôn ngữ → English.</summary>
+    /// <summary>Ngôn ngữ của điện thoại: Tiếng Việt / English nếu khớp, còn lại → 繁體中文.</summary>
     public static string DetectSystemLanguage()
     {
         switch (Application.systemLanguage)
         {
-            case SystemLanguage.ChineseTraditional:
-            case SystemLanguage.Chinese:
-                return "zh-Hant";
-            case SystemLanguage.ChineseSimplified:
-                return "zh-Hans";
             case SystemLanguage.Vietnamese:
                 return "vi";
-            case SystemLanguage.Japanese:
-                return "ja";
-            case SystemLanguage.Korean:
-                return "ko";
+            case SystemLanguage.English:
+                return "en";
             default:
-                return DefaultLanguage;
+                return StartupLanguage;
         }
     }
 

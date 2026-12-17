@@ -57,6 +57,7 @@ public sealed class CityMapScreen : MonoBehaviour
     private void OnEnable()
     {
         SpotProgress.OnChanged += Refresh;
+        CaseService.OnChanged += Refresh;
         if (Geo != null)
             Geo.OnLocationChanged += RefreshLocation;
         if (tileLayer != null)
@@ -80,6 +81,7 @@ public sealed class CityMapScreen : MonoBehaviour
     private void OnDisable()
     {
         SpotProgress.OnChanged -= Refresh;
+        CaseService.OnChanged -= Refresh;
         if (Geo != null)
             Geo.OnLocationChanged -= RefreshLocation;
         if (tileLayer != null)
@@ -98,7 +100,7 @@ public sealed class CityMapScreen : MonoBehaviour
     private void Refresh()
     {
         if (progressText != null)
-            progressText.SetArgs(SpotProgress.SolvedCount.ToString());
+            progressText.SetArgs(CaseSpotStates.SolvedCount(spots).ToString());
     }
 
     private void RefreshLocation()

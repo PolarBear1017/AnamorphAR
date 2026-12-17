@@ -2,7 +2,7 @@
 
 > Dành cho người làm phần A (介面與操作流程) và cho Claude Code khi dựng giao diện trong Unity.
 > Prototype bấm thử được: https://claude.ai/artifact/BPt2KGBAAQTBoR5y22AM91 (trang **Prototype**, bấm Play)
-> Toàn bộ chữ 6 ngôn ngữ: `UI_Localization.csv` (cùng thư mục với file này).
+> Toàn bộ chữ 3 ngôn ngữ (繁體中文, English, Tiếng Việt): `UI_Localization.csv` (cùng thư mục với file này).
 
 ---
 
@@ -76,8 +76,8 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 - Unity: mỗi viên là một `Image` nhỏ; điều khiển vị trí bằng script (Update) hoặc DOTween. Công thức quỹ đạo có trong prototype (hàm `tileAt`).
 
 ### 3.2 Chọn ngôn ngữ (chỉ lần đầu)
-- 6 nút xếp dọc: 繁體中文, English, Tiếng Việt, 日本語, 한국어, 简体中文.
-- **Chọn sẵn theo ngôn ngữ máy** (`Application.systemLanguage`); không có trong 6 → English.
+- 3 nút xếp dọc (cao 60, cách nhau 14): 繁體中文, English, Tiếng Việt.
+- **Chọn sẵn theo ngôn ngữ máy** (`Application.systemLanguage`): máy tiếng Việt → Tiếng Việt, máy tiếng Anh → English, mọi máy khác → 繁體中文 (mặc định).
 - Chạm 1 ngôn ngữ → đánh dấu ✓ và **tiêu đề + nút đổi ngay** sang ngôn ngữ đó. Bấm nút (確定 / Continue…) → sang màn tiếp.
 - Lưu lựa chọn (`PlayerPrefs`). Về sau đổi trong **Cài đặt**.
 
@@ -143,7 +143,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 
 ### 3.10 Cài đặt
 - Hàng tài khoản: **ảnh đại diện Google** + tên + “Đã đăng nhập bằng Google” + Đăng xuất (→ màn đăng nhập).
-- Giao diện: Sáng / Tối. Ngôn ngữ: 6 nút. Âm thanh: nhạc nền, hiệu ứng (0–100). Độ nhạy chuyển động (1–5).
+- Giao diện: Sáng / Tối. Ngôn ngữ: 3 viên thuốc trên một hàng. Âm thanh: nhạc nền, hiệu ứng (0–100). Độ nhạy chuyển động (1–5).
 - (Chỉ bản thử) nút “Giả lập mở app lần đầu” để demo lại Splash + chọn ngôn ngữ.
 
 ### 3.11 Thanh dưới
@@ -155,7 +155,7 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 
 | Khoá | Kiểu | Ghi chú |
 | --- | --- | --- |
-| `lang` | string | `zh-Hant`, `en`, `vi`, `ja`, `ko`, `zh-Hans` |
+| `lang` | string | `zh-Hant`, `en`, `vi`. Mã cũ đã bỏ (`ja`, `ko`, `zh-Hans`) → tự chuyển về `zh-Hant` lúc mở app |
 | `theme` | string | `light` / `dark` |
 | `firstLaunchDone` | bool | đã qua chọn ngôn ngữ |
 | `solved` | int[] | các phong cảnh đã giải |
@@ -187,7 +187,7 @@ Gợi ý Unity: `ThemePalette` (ScriptableObject) × 2 + component `ThemeColor` 
 ### 5.2 Font
 - Toàn bộ chữ: **LXGW WenKai TC** (霞鶩文楷, kiểu chữ Khải, giấy phép OFL). Tiêu đề in đậm.
 - Nhãn số / tiếng Anh nhỏ kiểu pixel: **Pixelify Sans** (OFL).
-- **Tiếng Hàn**: WenKai không có chữ Hàn → thêm font dự phòng (vd Noto Sans KR) vào *Fallback Font Assets* của TMP.
+- Không còn tiếng Hàn nên đã bỏ font dự phòng Noto Sans KR. Noto Sans TC tự vẽ đủ chữ của cả 3 ngôn ngữ (kiểm tra bằng **AnamorphAR → Check Font Coverage**).
 - Chữ Hán rất nhiều → TMP font asset nên dùng **Dynamic** (hoặc tạo static với bộ ký tự lấy từ `UI_Localization.csv`).
 
 ### 5.3 Kích thước
@@ -216,7 +216,8 @@ Khoảng 96 viên gạch; đặt giữa màn hình (x bắt đầu 120, y bắt 
 ---
 
 ## 6. Đa ngôn ngữ
-- File `UI_Localization.csv` (UTF-8): cột `key, zh-Hant, en, vi, ja, ko, zh-Hans`, 90 khoá — gồm toàn bộ chữ trong prototype + tên 5 phong cảnh + 3 câu gợi ý hướng.
+- File `UI_Localization.csv` (UTF-8): cột `key, zh-Hant, en, vi`, 90 khoá — gồm toàn bộ chữ trong prototype + tên 5 phong cảnh + 3 câu gợi ý hướng.
+- Đã rút từ 6 xuống 3 ngôn ngữ: bỏ 日本語 (`ja`), 한국어 (`ko`), 简体中文 (`zh-Hans`) khỏi cả `UI_Localization.csv` và `Case_Localization.csv`. Chữ dự phòng khi thiếu khoá vẫn là English.
 - Một số khoá có `%s` (vd `distTpl`, `nameTpl`, `progTpl`) → thay bằng giá trị lúc chạy.
 - Gợi ý Unity: `LocalizationManager` (đọc CSV từ `Resources`/`StreamingAssets`, sự kiện `OnLanguageChanged`) + component `LocalizedText` (gắn vào TMP, ô nhập `key`). Hoặc dùng package chính thức `com.unity.localization` nếu nhóm muốn.
 
@@ -292,3 +293,242 @@ public interface ILevelController {
 ## 10. Câu mở đầu gợi ý để dán vào Claude Code
 
 > Tôi phụ trách phần A (giao diện + luồng thao tác) của game AR “First Light” trong dự án Unity `AnamorphAR_program`. Hãy đọc `Document/UI_Handoff_A.md` và `Document/UI_Localization.csv` trước. Làm theo mục 9, bắt đầu từ bước 1 và 2; mở rộng từ `Assets/Scripts/AnamorphARUIFlow.cs` có sẵn. Mỗi bước xong hãy dừng lại, nói tôi cần làm gì trong Unity Editor để kiểm tra, rồi mới làm bước tiếp theo. Không sửa phần của B, C, D.
+
+---
+
+## 11. Phần D – 紅樓失竊案 UI
+
+> Phần D = giao diện người chơi + thao tác điện thoại cho vụ án 「紅樓失竊案」 (giữ tên First Light, không đồng hồ, 1 màn).
+> Làm theo 4 đợt: **D1** dữ liệu + email + địa điểm + thanh mục tiêu · D2 HUD quét AR + thẻ manh mối + 偵探筆記本 · D3 bảng mật mã + màn 對質 · D4 指認 + tủ + 結案報告 + hồ sơ + màn kết.
+> Mục này mô tả những gì đã có sau **D2** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý).
+
+### 11.1 Luồng màn hình mới
+```
+Bắt đầu ── (lần đầu chơi vụ án: chưa đọc email) ─▶ Email mở đầu ── 「開始調查」 ─▶ Bản đồ khuôn viên
+        └─ (đã đọc email) ─────────────────────────▶ Bản đồ thành phố (như cũ)
+Mở lại email: chạm thanh mục tiêu → 「重看委託信」, hoặc Cài đặt → thẻ 紅樓失竊案 → 「重看委託信」 (nút chính thành 「返回」).
+```
+- `UIScreen.CaseEmail` (thêm cuối enum). `AnamorphARUIFlow.ContinueFromStart()` (nút Bắt đầu) và `ShowCaseEmail()`.
+- "Giả lập mở app lần đầu" cũng xoá tiến độ vụ án (bản giả), nên email hiện lại.
+- Bố cục thư (từ trên xuống):
+  - Hàng nhãn 「緊急」, thời gian ghim bên phải cùng hàng.
+  - Tiêu đề: không còn 【緊急】, tối đa 2 dòng, 19 → 16 pt.
+  - Khối người gửi: avatar + cột tự co giãn gồm tên người gửi (được xuống dòng) và dòng 「收件者：臨時校園偵探」. Nhãn màu Sub, giá trị màu Ink, cách nhau 4 px.
+  - Tên dài làm cả khối cao lên, không đè chữ.
+- `BalancedWrap` (`Scripts/Case/UI/`) xuống dòng cân bằng cho tiêu đề, tên người gửi và người nhận, giống CSS `text-wrap: balance`:
+  - nếu có khoảng trắng hợp lý thì ngắt ở đó, nên câu có khoảng trắng không bị cắt giữa từ;
+  - nếu không thì thu hẹp lề phải để dòng cuối không còn 1–2 chữ lẻ.
+
+  Đã đo cả 3 ngôn ngữ với thẻ thư rộng 350 px (màn 390) và 300 px: không đè, không tràn.
+- Màn khởi động (splash): dòng phụ dưới "First Light" đổi từ "PERSPECTIVE PUZZLE" thành khoá `caseSplashTagline` ("CAMPUS MYSTERY · 紅樓失竊案", 3 ngôn ngữ, Pixelify, chữ Hán dùng font Noto qua fallback, tự thu nhỏ tới 9 pt).
+  - Object vẫn tên `Perspective Puzzle` vì `TestScene_UI_Integration` có override màu chữ trỏ vào nó.
+- Màn Bắt đầu: nhãn trên "First Light" cũng dùng khoá `caseSplashTagline` (thay "PERSPECTIVE PUZZLE"). Object vẫn tên `Label Pill`; khung tự ôm chữ theo ngôn ngữ.
+
+### 11.2 Dữ liệu vụ án (sửa nội dung không cần sửa code)
+| File | Nội dung |
+| --- | --- |
+| `Assets/Data/Case/RedHouseCase.asset` (`CaseScenario`) | email, 5 địa điểm + luật mở khoá, 3 nghi phạm + lời khai, manh mối / vật phẩm, ghép (`CombineRecipe`), dùng (`UseRule`), khoá mật mã, mâu thuẫn, 指認, ô báo cáo, hồ sơ bí ẩn, 6 mục tiêu |
+| `Assets/Data/Case/CaseSpots.asset` (`CampusSpots`) | 5 ghim bản đồ của vụ án (toạ độ TẠM, sửa lại sau khảo sát) |
+| `Document/Case_Localization.csv` | toàn bộ chữ vụ án, 3 ngôn ngữ (gốc: 繁體中文; English và Tiếng Việt là bản dịch tạm) |
+
+- Tạo dữ liệu mẫu: **AnamorphAR → Case → Create Sample Case Data** (asset đã có thì không ghi đè; muốn tạo lại từ đầu thì xoá asset). Builder cũng tự tạo nếu thiếu.
+- Kiểm tra: nút **Kiểm tra dữ liệu** trong Inspector của asset, hoặc **AnamorphAR → Case → Validate Case Data**. Lệnh này báo ID trùng, tham chiếu tới ID không có, và khoá chữ chưa có trong CSV.
+- Sửa chữ: sửa `Document/Case_Localization.csv` → **AnamorphAR → Sync Localization CSV** (chép cả 2 file CSV vào `Resources/Localization/`). `LocalizationManager` gộp bảng vụ án vào bảng chính; khoá trùng thì bảng chính thắng và có cảnh báo.
+- Không dùng emoji trong chữ (font có thể thiếu). Biểu tượng là icon pixel (`BuildPixelIcon`) hoặc sprite của `FirstLightSpriteGenerator`.
+
+**Địa điểm, ghim bản đồ, luật mở khoá** — `spotId` giữ đúng ánh xạ câu đố cũ của `PuzzleUIBridge` (`puzzleList[spotId − 1]`):
+
+| id | Tên | spotId (câu đố hiện tại) | Mở khi |
+| --- | --- | --- | --- |
+| `loc_redhouse` | 紅樓檔案室 | 2 (TransparentMixed, trùng spot 紅樓 cũ) | từ đầu (bắt buộc đầu tiên) |
+| `loc_science` | 綜合科館 | 1 (FadingTexture) | 紅樓 xong |
+| `loc_teach2` | 第二教學大樓 | 3 (DualViewMixed) | 紅樓 xong |
+| `loc_teach1` | 第一教學大樓 | 4 (chưa có câu đố) | 紅樓 xong |
+| `loc_locker` | 學生置物櫃區 | 5 (chưa có câu đố) | đã 指認 đúng |
+
+- Luật mở khoá là danh sách `CaseRequirement` (tất cả phải đúng). Các loại: `LocationCompleted`, `LocationsCompletedCount`, `ClueCollected`, `ConfrontationDone`, `AccusationCorrect`, `LockOpened`, `ReportSubmitted`, `EmailRead`. Mục tiêu dùng cùng kiểu điều kiện.
+- Địa điểm bật `completeWhenAllCluesCollected` thì tự tính là xong khi đã có mọi manh mối có `locationId` là nó. B/C cũng có thể gọi `CompleteLocation` trực tiếp.
+
+**Manh mối chính** (id → cách lấy):
+- 紅樓: `clue_cabinet` quét · `clue_file27` xem · `clue_fingerprint` (dùng `item_powder` lên `clue_cabinet`) · `clue_footprint` quét.
+- 綜合科館: `clue_codenote` tìm · `clue_labbook` mở `lock_drawer`.
+- 第二教學大樓: `clue_access_a` + `clue_access_b` → `clue_access_full`.
+- 第一教學大樓: `clue_keylog`, `clue_charm`, `clue_patrol`, `clue_belongings` (dùng `item_powder` → `clue_print_sample`), `clue_sole`, `clue_safenote`.
+- So khớp (ghép trong sổ tay; mẫu so sánh là dữ liệu giám định trong game): `clue_fingerprint` + `clue_print_sample` → `clue_print_match`, `clue_footprint` + `clue_sole` → `clue_shoe_match`.
+- 學生置物櫃區: `clue_mystery` (mở `lock_locker`).
+- `item_powder` (指紋採集粉) có sẵn từ đầu (`startingItems`), không tính vào tổng manh mối.
+
+**Khoá mật mã**:
+- `lock_drawer`: 4 số, đáp án **`0412` là TẠM, chờ C** chốt theo nội dung 密碼紙條 (có ghi chú trong asset).
+- `lock_locker`: `190527` (離館時間 19:05 + 檔案編號 27).
+
+**Đối chất / 指認**:
+- Mâu thuẫn `con_left`: câu `st_chen_2` (「…沒有離開過」) bị bác bằng `clue_access_full`.
+- 指認 đúng = `sus_chen` + đúng 3 chứng cứ `clue_print_match`, `clue_shoe_match`, `clue_access_full` (指紋 / 鞋印 / 門禁紀錄). Sai người hoặc sai chứng cứ thì báo `acc_wrong_person` / `acc_wrong_evidence` và cho chọn lại, không phạt.
+
+### 11.3 Trạng thái — điểm nối cho B/C
+```csharp
+public interface ICaseState {                       // Assets/Scripts/Case/State/ICaseState.cs
+    CaseScenario Scenario { get; }
+    event Action OnChanged;                         // phát sau MỌI thay đổi
+    CaseLocationState GetLocationState(string id);  // Locked / Open / Completed
+    bool IsLocationCompleted(string id);
+    bool HasClue(string id); IReadOnlyCollection<string> CollectedClues { get; }
+    bool IsLockOpened(string id); bool IsContradictionRevealed(string id);
+    bool ConfrontationDone { get; } bool AccusationCorrect { get; } bool ReportSubmitted { get; } bool EmailRead { get; }
+    bool Collect(string clueId);
+    bool Combine(string a, string b, out string result);
+    bool Use(string itemId, string targetId, out string result);
+    bool TryUnlock(string lockId, string input);
+    bool RevealContradiction(string statementId, string evidenceId);
+    AccuseResult TryAccuse(string suspectId, IList<string> evidenceIds);
+    void CompleteLocation(string id); void MarkConfrontationDone(); void MarkReportSubmitted(); void MarkEmailRead();
+}
+```
+- Bản thật: cài `ICaseState`, rồi gọi `CaseService.Register(state)`. UI nghe `CaseService.OnChanged` nên tự vẽ lại.
+- Luật nằm ở `CaseRules` (static): `IsMet`, `LocationState`, `FindRecipe`, `FindUseRule`, `CheckPassword`, `FindContradiction`, `EvaluateAccusation`, `CurrentObjective`, `TotalClues`, `CollectedClueCount`. Hãy dùng lại lớp này, đừng viết lại luật.
+- Bản giả `MockCaseState` nằm trên root `FirstLight_UI`:
+  - lưu JSON trong PlayerPrefs `case_redhouse`; ô `resetOnPlay` mặc định **tắt**;
+  - tự đăng ký qua `CaseService.RegisterDefault`, nên không đè bản thật nếu bản thật đăng ký trước.
+- **Debug** (chỉ đổi được bản giả). Các mức: `Reset` · `Xong 紅樓` · `Xong 3 địa điểm` · `Có đủ manh mối` · `Đã đối chất` · `Đã chỉ đúng thủ phạm`; mỗi mức gồm các mức trước. Gọi bằng một trong 3 cách:
+  - menu **AnamorphAR → Case Debug → …** khi đang Play;
+  - chuột phải component `MockCaseState`;
+  - thẻ "Case Debug" trong màn Cài đặt (chỉ hiện ở Editor và Development Build).
+
+### 11.4 Bản đồ, thanh mục tiêu, danh sách địa điểm
+- **Ghim**: `CaseSpotStates.GetState` là lớp bọc phía UI. **`SpotProgress.cs` không bị sửa** (Zack có sửa file này, phần cờ test).
+  - Địa điểm vụ án: Completed → ghim đã xong; Locked → ghim khoá; Open → "ở đây" (trong bán kính) hoặc "?" (chưa tới).
+  - `SpotProgress.UnlockAllSpotsForTesting` (cờ test của `PuzzleUIBridge`) chỉ bỏ qua khoảng cách GPS. Luật khoá của vụ án luôn được áp dụng.
+  - Ghim không thuộc vụ án → `SpotProgress.GetState` như cũ.
+- **Bottom sheet** của địa điểm vụ án: luôn hiện tên địa điểm.
+
+  | Trạng thái | Nhãn | Nội dung / nút |
+  | --- | --- | --- |
+  | Khoá | 未開放 | điều kiện mở khoá |
+  | Đang mở, chưa tới | 調查中 | mô tả + khoảng cách |
+  | Ở đây | 你在這裡 | nút 「開始調查」 → `flow.StartPuzzle(spotId)` (giữ nguyên API) |
+  | Đã xong | 已完成 | nút 「再次調查」 |
+- **Thanh mục tiêu** (`ObjectiveStrip`):
+  - Bản đồ khuôn viên: thay thẻ tiến độ cũ. Màn Play: ngay dưới hàng trên; % và "Giữ yên" lùi xuống 52 px.
+  - Nội dung: mục tiêu hiện tại theo thứ tự 前往紅樓調查案發現場 → 調查其他地點（x/3）→ 回到第一教學大樓與陳宇翔對質 → 指認犯人 → 前往學生置物櫃區 → 完成結案報告 → 案件已結案, kèm số manh mối "đã có/tổng".
+- **Danh sách địa điểm** (`CaseLocationListSheet`, gắn trên root, Canvas riêng nằm trên thanh dưới):
+  - mở khi chạm thanh mục tiêu;
+  - các hàng nhân bản từ hàng mẫu theo dữ liệu, nên thêm/bớt địa điểm không cần dựng lại UI;
+  - có nút 「重看委託信」 và 「關閉」.
+- Builder: phần dựng mới nằm trong `Assets/Editor/AnamorphARUIFlowBuilder.Case.cs` (`AnamorphARUIFlowBuilder` giờ là `partial`). Bản đồ / Play / Bộ sưu tập dùng `CaseSpots.asset`; `CampusSpots.asset` cũ vẫn giữ.
+
+### 11.5 Việc nhóm cần chốt / báo
+- **C**: mật mã ngăn kéo 綜合科館 (tạm `0412`) và nội dung 密碼紙條.
+- Toạ độ GPS thật của 5 địa điểm (sửa trong `CaseSpots.asset`).
+- **Zack**: Phần D không sửa `SpotProgress.cs`. Trạng thái ghim vụ án nằm ở `CaseSpotStates` (phía UI), chỉ **đọc** `SpotProgress.UnlockAllSpotsForTesting`.
+- Dựng lại prefab: sau khi chạy **Build First Light UI**, kiểm tra trong `TestScene_UI_Integration` (không lưu) rằng `PlayScreen.onRestart → PuzzleUIBridge.RestartCurrentLevel` và các tham chiếu của bridge vẫn còn. Các object này giữ nguyên fileID qua các lần dựng trước.
+
+### 11.6 D2 — HUD quét AR, thẻ manh mối, 偵探筆記本
+
+**API cho B (AR)** — gọi tĩnh, không cần tham chiếu UI. **ID vật AR = ID manh mối** của vật đó trong `RedHouseCase.asset` (vd vật "tủ hồ sơ" = `clue_cabinet`).
+
+| Lời gọi | Khi nào | Kết quả |
+| --- | --- | --- |
+| `CaseHud.SetFocus(string targetId)` | camera đang ngắm vật AR; `null` khi bỏ ngắm | khung 4 góc co lại + đổi màu Warm, hiện tên vật thay câu gợi ý |
+| `CaseUI.ShowClueFound(string clueId)` | người chơi quét / nhặt / xem được manh mối | `ICaseState.Collect` + thẻ 「發現線索」; trả `false` nếu id sai hoặc đã có (không hiện thẻ) |
+| `CaseUI.HeldItem` (string, null = không cầm) | trước khi xử lý chạm vào vật AR | id vật phẩm đang cầm (vd `item_powder`) |
+| `CaseUI.OnHeldItemChanged` (event `Action<string>`) | muốn đổi con trỏ / hiệu ứng khi cầm | phát mỗi lần cầm / bỏ |
+| `CaseUI.TryUseHeldOn(string targetId)` | đang cầm vật phẩm và người chơi chạm vật AR | `ICaseState.Use` → đúng: bỏ cầm + thẻ kết quả; sai: 「這裡沒有反應」 (vẫn cầm) |
+| `CaseUI.ShowResult(clueId, messageKey)` | B tự tạo ra kết quả khác | thẻ 「調查結果」 cho manh mối đã có |
+| `CaseUI.CurrentLocationId` | cần biết địa điểm vụ án đang chơi | id địa điểm của `flow.CurrentSpotId` khi đang ở màn Play, ngoài Play = `null` |
+| `CaseUI.OnClueAdded` (event `Action<string>`) | muốn bật hiệu ứng AR khi có manh mối mới | phát sau ShowClueFound / ghép / dùng thành công |
+
+```csharp
+// Ví dụ phía B
+void OnArObjectAimed(string id) => CaseHud.SetFocus(id);       // null khi rời vật
+void OnArObjectTapped(string id)
+{
+    if (CaseUI.HeldItem != null) CaseUI.TryUseHeldOn(id);       // vd đang cầm 指紋採集粉 → chạm 檔案櫃
+    else CaseUI.ShowClueFound(id);                              // nhặt / quét manh mối
+}
+```
+- `MockCaseState.Use` chỉ chạy khi đã có cả vật phẩm và đích (vd phải quét `clue_cabinet` trước rồi mới rắc bột lên được). Bản thật của B/C nên giữ cùng luật (`CaseRules.FindUseRule`).
+- Sổ tay mở từ màn Play là **lớp phủ**, không đổi màn: `PuzzleUIBridge` tắt cảnh AR khi rời `UIScreen.Play`, nên sổ không gọi `flow.Show(...)` khi đang chơi. Chỉ hàng địa điểm trong tab 地點 mới chuyển sang bản đồ (người chơi chủ động).
+
+**HUD quét trên màn Play** (con mới `Play Screen/SafeArea/Case Scan HUD`, chỉ hiện khi ghim đang chơi là địa điểm vụ án; con cũ của PlayScreen không đổi). Toạ độ trong khung 390 × 844, đã đo từ prefab để không đè phần có sẵn:
+
+| Phần | Vị trí | Né |
+| --- | --- | --- |
+| Viên đếm manh mối của địa điểm (**ghim** + `2/4`) | trái, cách trên **124**, cao 32 (x 20 – ~100), ngay dưới viên mục tiêu (xem 11.7) | thanh mục tiêu đầy đủ (đáy 116, cách 8) · "%" ở giữa x 155–235 |
+| Khung ngắm 4 góc | giữa màn, lệch xuống 20, 220 × 220 (khoá: 168) | **tự ẩn khi lớp gợi ý hướng (mũi tên + câu) bật**, vì mũi tên nằm giữa màn (11.7) |
+| Câu gợi ý / tên vật | giữa, đỉnh ở tâm − 140 | cũng ẩn khi lớp gợi ý hướng bật |
+| Nút sổ tay | phải dưới, 52 × 52, đáy 114 (x 318–370) | Prototype Slider đáy 24–102 |
+| Thanh 「正在使用」 (icon + tên + 取消) | đáy 114, cao 52, x 20 → 308 | nút sổ tay + Slider |
+- Câu gợi ý lấy từ `CaseLocation.scanHintKey` (trống = `scan_hint_default` 「掃描周圍，尋找可疑的線索」); khi đang cầm vật phẩm thì đổi thành 「對準目標後點擊」.
+
+**Thẻ manh mối** (`Case Clue Card`, Canvas riêng sort 40): thẻ giấy dán băng dính — 「發現線索」 / 「調查結果」, ảnh polaroid icon to, tên, nhãn 關鍵證據 (`isRequiredEvidence`) / 道具 (`isItem`), mô tả, 「證明：…」 (`provesKey`), câu message của luật ghép / dùng (vd 「比對完成：指紋一致！」). Nút 「收入筆記本」 → bản thu nhỏ bay vào nút sổ (màn Play) hoặc mục 筆記本 trên thanh dưới. Nhiều thẻ liên tiếp được xếp hàng. Thông báo ngắn (「無法合成」, 「這裡沒有反應」…) hiện cùng Canvas này.
+
+**偵探筆記本** (`Case Notebook`, con root nằm trước `Bottom Nav`):
+- Thay tab Bộ sưu tập: object vẫn là `Collection Tab` / `Collection Screen` / `UIScreen.Collection` (không override nào của `TestScene_UI_Integration` trỏ vào chúng); chỉ đổi icon (sprite sổ tay) và chữ (`navNotebook` 筆記本). Có vụ án thì `CollectionScreen` mở sổ và ẩn lưới cũ; không có vụ án thì lưới cũ chạy như trước.
+- Giấy sổ tay: nền giấy kẻ dòng + lề đỏ, ảnh polaroid ghim, băng dính; chữ tiêu đề / tên dùng **LXGW WenKai TC Bold** (đã kiểm tra đủ chữ cả 3 ngôn ngữ, kể cả dấu tiếng Việt, không cần fallback). Màu giấy riêng (`NotebookColor`, 2 bộ: kem sáng / giấy ngả màu cũ khi theme tối), không thêm màu vào `ThemePalette` dùng chung.
+- **證據**: lọc 全部 / 5 địa điểm / 其他; lưới 3 cột (chưa có = ô nét đứt "?"); chạm → chi tiết (icon to, 發現地點, mô tả, 證明) + 使用 / 合成.
+  - 合成: chọn món → 合成 → chạm món thứ hai → `CaseUI.TryCombine` → thẻ kết quả hoặc 「無法合成」. Kéo thả: **giữ ~0,25 giây** rồi kéo lên ô khác (kéo nhanh = cuộn).
+  - 使用: luật `UseRule.targetInWorld = false` → chọn đích ngay trong sổ; `true` → cầm vật phẩm, đóng sổ, thanh 「正在使用」 hiện trên màn Play (ngoài Play thì báo 「到調查現場，用相機對準目標使用」).
+- **嫌疑人**: chân dung (`CaseSuspect.portrait`, trống = pixel tạm), tên, thân phận, 證詞, con dấu trạng thái theo `CaseSuspect.statusRules` (林 已排除 khi có 實驗室登記簿, 張 已排除 khi có 巡查紀錄, 陳 說詞矛盾 khi có 完整門禁紀錄), chip chứng cứ liên quan (`CaseClue.suspectIds`) đã có — chạm → chi tiết. 動機 chỉ hiện sau `AccusationCorrect`.
+- **地點**: 5 hàng (已完成 / 調查中 / 未開放 + điều kiện mở), 「線索 x/y」, thẻ nhỏ câu đố góc nhìn đã giải (`SpotProgress.IsSolved`, chỉ đọc; chạm → hộp đổi tên cũ, ở chế độ tab). Chạm hàng → bản đồ khuôn viên mở sẵn bottom sheet đúng ghim (`CampusMapScreen.OpenSpotOnShow`). Nút 「重看委託信」.
+
+**Dữ liệu mới** (asset cũ tự nâng cấp khi chạy builder: `dataVersion` 0 → 2, chỉ điền ô còn trống):
+- `CaseLocation.scanHintKey`, `CaseClue.suspectIds`, `CaseSuspect.statusRules` (`SuspectStatusRule { status, when }`, luật sau thắng luật trước), `UseRule.targetInWorld`.
+- `CaseRules` thêm: `SuspectStatusOf`, `CluesForSuspect`, `UseRulesForItem`, `LocationClueCount`, `NextFindableClueAt`, `WorldTargetsAt`, `LocationOfSpot`, `IsFoundInWorld`.
+- 44 khoá chữ mới trong `Case_Localization.csv` (`navNotebook`, `nb_*`, `sus_status_*`, `scan_hint_*`, `hud_tap_target`).
+
+**Icon manh mối** (tạm, pixel 12 × 12): `Assets/Sprites/Case/Clues/<id>.png`, tạo bởi **AnamorphAR → Case → Generate Clue Icons** (builder cũng gọi). Generator chỉ gán vào ô `Icon` còn trống và không ghi đè PNG đã có.
+- Thay sprite thật: kéo sprite vào ô **Icon** của manh mối trong `RedHouseCase.asset` (hoặc vẽ đè file PNG cùng tên). Thêm manh mối mới: thêm lưới vào `CaseIconGenerator.Icons` hoặc gán sprite tay; chưa có icon thì UI hiện kính lúp pixel.
+- Icon sổ tay (thanh dưới + nút HUD): `Assets/Sprites/Case/notebook.png` (mặt nạ trắng, tô theo theme). Giấy kẻ dòng: `lined_paper.png`.
+
+**Debug giả lập B** (menu **AnamorphAR → Case Debug → Giả lập B/…** khi đang Play, và 3 nút cuối thẻ "Case Debug" ở Cài đặt):
+- *Tìm manh mối tiếp theo ở địa điểm này* → `CaseUI.ShowClueFound` (manh mối quét / tìm / xem kế tiếp chưa có).
+- *Focus vật AR* → lần lượt `CaseHud.SetFocus` các vật AR của địa điểm, hết vòng thì bỏ focus.
+- *Chạm vật AR với món đang cầm* → chưa cầm gì thì cầm vật phẩm đầu tiên có luật dùng; đang cầm thì `CaseUI.TryUseHeldOn` (đích = vật đang focus, không có thì đích của luật).
+- Địa điểm: ghim đang chơi (màn Play); ngoài Play = địa điểm đầu tiên đang mở. Menu dùng được trong lúc ở màn Play (thanh dưới / Cài đặt không mở được khi đang Play).
+
+### 11.7 Thanh mục tiêu thu nhỏ + mũi tên gợi ý
+
+**Thanh mục tiêu** (`Objective Strip` ở bản đồ khuôn viên và màn Play, giữ tên và các con cũ):
+- 2 trạng thái: **đầy đủ** (như D1) và **thu nhỏ** = viên nhỏ chỉ gồm chấm Warm + kính lúp + `n/N`, nằm ở đầu trái chỗ thanh cũ, cao 34, căn giữa theo chiều dọc chỗ cũ. Play: thu nhỏ ở y 77–111, x 20 – ~120 (thanh đầy đủ 72–116 cả bề ngang). Bản đồ: thu nhỏ ở y 23–57 từ x 132, cạnh nút ‹ 台北.
+- Lần đầu xuất hiện trong phiên và **mỗi khi mục tiêu đổi** (khoá chữ + tham số): đầy đủ 3 giây rồi thu nhỏ. Co / giãn 0,25 giây (smoothstep), chữ mục tiêu mờ dần (`CanvasGroup` trên cột `Text`, có `RectMask2D` nên chữ không tràn khi thanh hẹp).
+- Chạm viên nhỏ → mở rộng (lại tự thu sau 3 giây); chạm khi đầy đủ → danh sách địa điểm (nút gọi `ObjectiveStrip.OnTapped`; `OpenLocationList` vẫn giữ).
+- Nhặt manh mối: không mở rộng, chỉ số `n/N` nảy nhẹ (0,3 giây).
+- Mục tiêu "đã giới thiệu" lưu tĩnh trong phiên (dùng chung cho cả 2 thanh), nên chuyển qua lại bản đồ / Play không bật lại 3 giây. Thông số trong Inspector: `announceSeconds`, `animSeconds`, `collapsedHeight`.
+- HUD D2: viên đếm của địa điểm dời lên cách trên 124 và đổi icon thành ghim để không lẫn với tổng của cả vụ (kính lúp).
+
+**Mũi tên gợi ý** (`Play Screen/SafeArea/Hint/Arrow`, giữ tên vì `PuzzleHintPresenter` tìm theo tên):
+- Quy ước: sprite `HintArrowPixels` vẽ hướng **45° (lên-phải)**. Góc tính như `Mathf.Atan2`: 0° = sang phải, tăng ngược chiều kim đồng hồ. `PuzzleHintPresenter` xoay `Arrow` theo `atan2(dir.y, dir.x) − arrowBaseAngleDeg` (= 45, scene cũng để 45), nên **mũi tên luôn chỉ đúng hướng `screenGuideDir`**. Đã kiểm tra bằng batchmode: trọng tâm điểm ảnh của sprite nằm ở 45°.
+- **Lỗi chữ không khớp hướng nằm ở `PuzzleHintPresenter` (Zack), phần D không sửa.** Chữ không được chọn theo góc. Ở nhánh vị trí, `x < −0.25` và `|x| ≥ |y|` → `hintWalk` 「往左走幾步」, mọi hướng còn lại → `turnHint` 「往右上移動」. Ở nhánh góc nhìn thì luôn là `hintTilt` 「把手機稍微往上傾斜」. Bảng kiểm tra (nhánh vị trí):
+
+| Hướng | Góc | Chữ hiện tại | Mũi tên | Khớp |
+| --- | --- | --- | --- | --- |
+| Phải | 0° | 往右上移動 | → | sai |
+| Lên-phải | 45° | 往右上移動 | ↗ | đúng |
+| Lên | 90° | 往右上移動 | ↑ | sai |
+| Lên-trái | 135° | 往左走幾步 | ↖ | sai |
+| Trái | 180° | 往左走幾步 | ← | đúng |
+| Xuống-trái | 225° | 往左走幾步 | ↙ | sai |
+| Xuống | 270° | 往右上移動 | ↓ | sai |
+| Xuống-phải | 315° | 往右上移動 | ↘ | sai (lỗi đã gặp) |
+
+**Ghi chú cho Zack** — `Assets/Scripts/PuzzleHintPresenter.cs`:
+- Dòng 79–90 (chọn `nextKey` ở nhánh vị trí): chọn khoá theo góc 8 hướng của `screenGuideDir`, giữ `hintBack` khi mục tiêu ở sau lưng. Chữ đã có sẵn trong `Case_Localization.csv`: `hintDir_E / NE / N / NW / W / SW / S / SE` 「往右／右上／上／左上／左／左下／下／右下移動」.
+- Dòng 95–96 (nhánh góc nhìn): đang luôn là 「往上傾斜」. Đề xuất chọn theo trục lớn hơn của `localTargetForward`: `y > 0` → `hintTilt_up`, `y < 0` → `hintTilt_down`, `x < 0` → `hintTurn_left`, `x > 0` → `hintTurn_right` (đã có trong `Case_Localization.csv`).
+- Đề xuất code (không cần đổi field hay prefab):
+```csharp
+private static readonly string[] DirKeys =
+    { "hintDir_E", "hintDir_NE", "hintDir_N", "hintDir_NW", "hintDir_W", "hintDir_SW", "hintDir_S", "hintDir_SE" };
+
+private static string DirKey(Vector2 d)
+{
+    float deg = Mathf.Repeat(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, 360f);
+    return DirKeys[Mathf.RoundToInt(deg / 45f) % 8]; // cùng góc với ApplyArrowRotation → chữ luôn khớp mũi tên (sai ±22,5°)
+}
+// nhánh vị trí:   nextKey = localPosOffset.z < -backHintThreshold ? KeyHintBack : DirKey(screenGuideDir);
+// nhánh góc nhìn: nextKey = Mathf.Abs(screenGuideDir.y) >= Mathf.Abs(screenGuideDir.x)
+//                     ? (screenGuideDir.y >= 0 ? "hintTilt_up" : "hintTilt_down")
+//                     : (screenGuideDir.x < 0 ? "hintTurn_left" : "hintTurn_right");
+```
+
+**Vị trí mũi tên** (phần D, sửa trong builder + script mới `Scripts/Play/HintArrowLayout.cs` gắn trên lớp `Hint`): trước đây mũi tên đặt cố định ở tâm + (40, 70). Trên màn thấp (chiều cao vùng an toàn < ~565), nó đè "%" hoặc "Giữ yên". Giờ `HintArrowLayout` đặt mũi tên ở **giữa theo chiều ngang**, ngay trên câu gợi ý (tâm mũi tên = đỉnh câu + 8 + 46). Nó tự hạ xuống để luôn cách đáy "%" / "Giữ yên" (nếu đang hiện) **≥ 8 px**, tính theo bán kính bao 46 khi xoay. Không đủ chỗ thì câu gợi ý cũng lùi xuống theo. Ở khung 390 × 844: mũi tên chiếm y ~302–394 tính từ trên, "%" ở 132–180. `HintArrowLayout` chỉ đổi `anchoredPosition`, góc xoay vẫn do presenter đặt.

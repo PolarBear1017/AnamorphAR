@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Màn Chọn ngôn ngữ (UI_Handoff_A.md mục 3.2): 6 nút, nút đang chọn có ✓ và màu nổi bật.
+/// Màn Chọn ngôn ngữ (UI_Handoff_A.md mục 3.2): 3 nút, nút đang chọn có ✓ và màu nổi bật.
 /// Chạm → đổi ngôn ngữ ngay. Continue → lần đầu thì sang bước mở app tiếp theo (màn Quyền), còn lại quay về màn trước.
 /// </summary>
 public sealed class LanguagePicker : MonoBehaviour
@@ -31,7 +31,7 @@ public sealed class LanguagePicker : MonoBehaviour
         LocalizationManager.OnLanguageChanged -= RefreshSelection;
     }
 
-    /// <summary>Gắn vào từng nút ngôn ngữ (tham số: "vi", "ja"…).</summary>
+    /// <summary>Gắn vào từng nút ngôn ngữ (tham số: "zh-Hant", "en", "vi").</summary>
     public void Select(string code)
     {
         LocalizationManager.SetLanguage(code);

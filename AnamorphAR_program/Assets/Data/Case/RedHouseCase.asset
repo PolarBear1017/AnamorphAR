@@ -1,0 +1,524 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48f5f079e7387c848aa5d746e1fc0fca, type: 3}
+  m_Name: RedHouseCase
+  m_EditorClassIdentifier: Assembly-CSharp::CaseScenario
+  scenarioId: redhouse
+  titleKey: case_title
+  dataVersion: 2
+  email:
+    senderKey: case_email_sender
+    senderAddressKey: 
+    toKey: case_email_to
+    tagKey: case_email_tag
+    subjectKey: case_email_subject
+    timeKey: case_email_time
+    bodyKey: case_email_body
+  locations:
+  - id: loc_redhouse
+    nameKey: loc_redhouse
+    descKey: loc_redhouse_desc
+    spotId: 2
+    unlock: []
+    lockedHintKey: 
+    completeWhenAllCluesCollected: 1
+    scanHintKey: scan_hint_redhouse
+  - id: loc_science
+    nameKey: loc_science
+    descKey: loc_science_desc
+    spotId: 1
+    unlock:
+    - kind: 0
+      id: loc_redhouse
+      ids: []
+      count: 0
+    lockedHintKey: case_locked_after_redhouse
+    completeWhenAllCluesCollected: 1
+    scanHintKey: scan_hint_science
+  - id: loc_teach2
+    nameKey: loc_teach2
+    descKey: loc_teach2_desc
+    spotId: 3
+    unlock:
+    - kind: 0
+      id: loc_redhouse
+      ids: []
+      count: 0
+    lockedHintKey: case_locked_after_redhouse
+    completeWhenAllCluesCollected: 1
+    scanHintKey: scan_hint_teach2
+  - id: loc_teach1
+    nameKey: loc_teach1
+    descKey: loc_teach1_desc
+    spotId: 4
+    unlock:
+    - kind: 0
+      id: loc_redhouse
+      ids: []
+      count: 0
+    lockedHintKey: case_locked_after_redhouse
+    completeWhenAllCluesCollected: 1
+    scanHintKey: scan_hint_teach1
+  - id: loc_locker
+    nameKey: loc_locker
+    descKey: loc_locker_desc
+    spotId: 5
+    unlock:
+    - kind: 4
+      id: 
+      ids: []
+      count: 0
+    lockedHintKey: case_locked_after_accuse
+    completeWhenAllCluesCollected: 1
+    scanHintKey: scan_hint_locker
+  suspects:
+  - id: sus_lin
+    nameKey: sus_lin
+    roleKey: sus_lin_role
+    motiveKey: 
+    alibiKey: sus_lin_alibi
+    statements:
+    - id: st_lin_1
+      textKey: sus_lin_alibi
+      pressKey: 
+    portrait: {fileID: 0}
+    isCulprit: 0
+    statusRules:
+    - status: 1
+      when:
+      - kind: 2
+        id: clue_labbook
+        ids: []
+        count: 0
+  - id: sus_chen
+    nameKey: sus_chen
+    roleKey: sus_chen_role
+    motiveKey: sus_chen_motive
+    alibiKey: sus_chen_alibi
+    statements:
+    - id: st_chen_1
+      textKey: st_chen_1
+      pressKey: st_chen_1_press
+    - id: st_chen_2
+      textKey: st_chen_2
+      pressKey: st_chen_2_press
+    portrait: {fileID: 0}
+    isCulprit: 1
+    statusRules:
+    - status: 2
+      when:
+      - kind: 2
+        id: clue_access_full
+        ids: []
+        count: 0
+  - id: sus_zhang
+    nameKey: sus_zhang
+    roleKey: sus_zhang_role
+    motiveKey: 
+    alibiKey: sus_zhang_alibi
+    statements:
+    - id: st_zhang_1
+      textKey: sus_zhang_alibi
+      pressKey: 
+    portrait: {fileID: 0}
+    isCulprit: 0
+    statusRules:
+    - status: 1
+      when:
+      - kind: 2
+        id: clue_patrol
+        ids: []
+        count: 0
+  clues:
+  - id: item_powder
+    nameKey: item_powder
+    descKey: item_powder_desc
+    icon: {fileID: 21300000, guid: 5c796fca70c6f1c4eb4ef84ceaba4bb6, type: 3}
+    locationId: 
+    acquire: 6
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 1
+    countsTowardTotal: 0
+    suspectIds: []
+    note: 
+  - id: clue_cabinet
+    nameKey: clue_cabinet
+    descKey: clue_cabinet_desc
+    icon: {fileID: 21300000, guid: df6134c7cbe0a1c4699be5e111b690b0, type: 3}
+    locationId: loc_redhouse
+    acquire: 0
+    provesKey: clue_cabinet_proves
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds: []
+    note: 
+  - id: clue_file27
+    nameKey: clue_file27
+    descKey: clue_file27_desc
+    icon: {fileID: 21300000, guid: e173644e9abf25b4fb2f0e816405d3a6, type: 3}
+    locationId: loc_redhouse
+    acquire: 5
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds: []
+    note: 
+  - id: clue_fingerprint
+    nameKey: clue_fingerprint
+    descKey: clue_fingerprint_desc
+    icon: {fileID: 21300000, guid: 3f02e2fa35142e74c85891ff7e4e4828, type: 3}
+    locationId: loc_redhouse
+    acquire: 2
+    provesKey: clue_fingerprint_proves
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds: []
+    note: 
+  - id: clue_footprint
+    nameKey: clue_footprint
+    descKey: clue_footprint_desc
+    icon: {fileID: 21300000, guid: c4a85cc2da5a71a4cacdfc031e197d23, type: 3}
+    locationId: loc_redhouse
+    acquire: 0
+    provesKey: clue_footprint_proves
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds: []
+    note: 
+  - id: clue_codenote
+    nameKey: clue_codenote
+    descKey: clue_codenote_desc
+    icon: {fileID: 21300000, guid: 76eb61d5c34eb8f4db5b1e8c4fa9ef25, type: 3}
+    locationId: loc_science
+    acquire: 1
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_lin
+    note: 
+  - id: clue_labbook
+    nameKey: clue_labbook
+    descKey: clue_labbook_desc
+    icon: {fileID: 21300000, guid: 4d27e8cb730bd4b45801e47982ff6859, type: 3}
+    locationId: loc_science
+    acquire: 3
+    provesKey: clue_labbook_proves
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_lin
+    note: 
+  - id: clue_access_a
+    nameKey: clue_access_a
+    descKey: clue_access_a_desc
+    icon: {fileID: 21300000, guid: 8fce060f2ec9eb54eadf1ae5bfdb863f, type: 3}
+    locationId: loc_teach2
+    acquire: 1
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_access_b
+    nameKey: clue_access_b
+    descKey: clue_access_b_desc
+    icon: {fileID: 21300000, guid: daf6e255b1a24394096009df809f1414, type: 3}
+    locationId: loc_teach2
+    acquire: 1
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_access_full
+    nameKey: clue_access_full
+    descKey: clue_access_full_desc
+    icon: {fileID: 21300000, guid: 5de8f8273b39f074d9166c5afef3d38a, type: 3}
+    locationId: loc_teach2
+    acquire: 4
+    provesKey: clue_access_full_proves
+    isRequiredEvidence: 1
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_keylog
+    nameKey: clue_keylog
+    descKey: clue_keylog_desc
+    icon: {fileID: 21300000, guid: f7d6019956b7cb943a8b0e7c8872874d, type: 3}
+    locationId: loc_teach1
+    acquire: 5
+    provesKey: clue_keylog_proves
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    - sus_zhang
+    note: 
+  - id: clue_charm
+    nameKey: clue_charm
+    descKey: clue_charm_desc
+    icon: {fileID: 21300000, guid: 5373643f2ef341e4eb14fa0a851f543b, type: 3}
+    locationId: loc_teach1
+    acquire: 1
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_patrol
+    nameKey: clue_patrol
+    descKey: clue_patrol_desc
+    icon: {fileID: 21300000, guid: a749d39a3f8513f46be5ddce315a506d, type: 3}
+    locationId: loc_teach1
+    acquire: 5
+    provesKey: clue_patrol_proves
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_zhang
+    note: 
+  - id: clue_belongings
+    nameKey: clue_belongings
+    descKey: clue_belongings_desc
+    icon: {fileID: 21300000, guid: a41a947000d24c846a42885fddab67e0, type: 3}
+    locationId: loc_teach1
+    acquire: 1
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_print_sample
+    nameKey: clue_print_sample
+    descKey: clue_print_sample_desc
+    icon: {fileID: 21300000, guid: 2760345359308774790db48eeec4bca1, type: 3}
+    locationId: loc_teach1
+    acquire: 2
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_sole
+    nameKey: clue_sole
+    descKey: clue_sole_desc
+    icon: {fileID: 21300000, guid: e478af2e0231b1b4f9c9efd928e2c30e, type: 3}
+    locationId: loc_teach1
+    acquire: 5
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_safenote
+    nameKey: clue_safenote
+    descKey: clue_safenote_desc
+    icon: {fileID: 21300000, guid: 36f9113a80446894185db7948faac7a3, type: 3}
+    locationId: loc_teach1
+    acquire: 5
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds: []
+    note: 
+  - id: clue_print_match
+    nameKey: clue_print_match
+    descKey: clue_print_match_desc
+    icon: {fileID: 21300000, guid: 0d4c3f74730667d479ea91f79904e33b, type: 3}
+    locationId: 
+    acquire: 4
+    provesKey: clue_print_match_proves
+    isRequiredEvidence: 1
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_shoe_match
+    nameKey: clue_shoe_match
+    descKey: clue_shoe_match_desc
+    icon: {fileID: 21300000, guid: 28d64e268e6773c4ba9288d30a53108a, type: 3}
+    locationId: 
+    acquire: 4
+    provesKey: clue_shoe_match_proves
+    isRequiredEvidence: 1
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds:
+    - sus_chen
+    note: 
+  - id: clue_mystery
+    nameKey: clue_mystery
+    descKey: clue_mystery_desc
+    icon: {fileID: 21300000, guid: 66a27dc6bd417844c93b5ef2b77682ca, type: 3}
+    locationId: loc_locker
+    acquire: 3
+    provesKey: 
+    isRequiredEvidence: 0
+    isItem: 0
+    countsTowardTotal: 1
+    suspectIds: []
+    note: 
+  startingItems:
+  - item_powder
+  recipes:
+  - a: clue_access_a
+    b: clue_access_b
+    result: clue_access_full
+    messageKey: msg_access_full
+  - a: clue_fingerprint
+    b: clue_print_sample
+    result: clue_print_match
+    messageKey: msg_print_match
+  - a: clue_footprint
+    b: clue_sole
+    result: clue_shoe_match
+    messageKey: msg_shoe_match
+  useRules:
+  - itemId: item_powder
+    targetId: clue_cabinet
+    resultClueId: clue_fingerprint
+    messageKey: msg_lift_print
+    targetInWorld: 1
+  - itemId: item_powder
+    targetId: clue_belongings
+    resultClueId: clue_print_sample
+    messageKey: msg_lift_sample
+    targetInWorld: 1
+  locks:
+  - id: lock_drawer
+    nameKey: lock_drawer
+    locationId: loc_science
+    kind: 0
+    length: 4
+    answer: 0412
+    hintKey: lock_drawer_hint
+    rewardClueId: clue_labbook
+    note: "\u0110\xE1p \xE1n 0412 l\xE0 T\u1EA0M \u2014 ch\u1EDD C (n\u1ED9i dung \u5BC6\u78BC\u7D19\u689D) ch\u1ED1t m\u1EADt m\xE3 th\u1EADt."
+  - id: lock_locker
+    nameKey: lock_locker
+    locationId: loc_locker
+    kind: 0
+    length: 6
+    answer: 190527
+    hintKey: lock_locker_hint
+    rewardClueId: clue_mystery
+    note: "\u96E2\u9928\u6642\u9593 19:05 (\u9580\u7981\u7D00\u9304) + \u6A94\u6848\u7DE8\u865F 27."
+  contradictions:
+  - id: con_left
+    suspectId: sus_chen
+    statementId: st_chen_2
+    evidenceId: clue_access_full
+    rebuttalKey: con_left_rebuttal
+  accusation:
+    culpritId: sus_chen
+    requiredEvidence:
+    - clue_print_match
+    - clue_shoe_match
+    - clue_access_full
+    wrongPersonKey: acc_wrong_person
+    wrongEvidenceKey: acc_wrong_evidence
+    correctKey: acc_correct
+  reportFields:
+  - id: rep_culprit
+    labelKey: rep_culprit
+    kind: 0
+    expectedValue: sus_chen
+  - id: rep_motive
+    labelKey: rep_motive
+    kind: 0
+    expectedValue: rep_motive_answer
+  - id: rep_evidence
+    labelKey: rep_evidence
+    kind: 0
+    expectedValue: clue_print_match,clue_shoe_match,clue_access_full
+  - id: rep_sign
+    labelKey: rep_sign
+    kind: 2
+    expectedValue: 
+  mysteryFile:
+    titleKey: mystery_title
+    bodyKey: mystery_body
+  objectives:
+  - textKey: obj_redhouse
+    doneWhen:
+    - kind: 0
+      id: loc_redhouse
+      ids: []
+      count: 0
+    progressLocationIds: []
+  - textKey: obj_others
+    doneWhen:
+    - kind: 1
+      id: 
+      ids:
+      - loc_science
+      - loc_teach2
+      - loc_teach1
+      count: 3
+    progressLocationIds:
+    - loc_science
+    - loc_teach2
+    - loc_teach1
+  - textKey: obj_confront
+    doneWhen:
+    - kind: 3
+      id: 
+      ids: []
+      count: 0
+    progressLocationIds: []
+  - textKey: obj_accuse
+    doneWhen:
+    - kind: 4
+      id: 
+      ids: []
+      count: 0
+    progressLocationIds: []
+  - textKey: obj_locker
+    doneWhen:
+    - kind: 5
+      id: lock_locker
+      ids: []
+      count: 0
+    progressLocationIds: []
+  - textKey: obj_report
+    doneWhen:
+    - kind: 6
+      id: 
+      ids: []
+      count: 0
+    progressLocationIds: []

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Màn Cài đặt (UI_Handoff_A.md mục 3.10, prototype ảnh 11): giao diện sáng / tối, 6 ngôn ngữ,
+/// Màn Cài đặt (UI_Handoff_A.md mục 3.10, prototype ảnh 11): giao diện sáng / tối, 3 ngôn ngữ,
 /// nhạc nền / hiệu ứng / độ nhạy (GameSettings). Nút đang chọn được tô màu và tự cập nhật
 /// khi theme hoặc ngôn ngữ đổi từ màn khác.
 /// </summary>
@@ -63,7 +63,7 @@ public sealed class SettingsScreen : MonoBehaviour
 
     public void SetDark() => ThemeManager.Set(ThemeMode.Dark);
 
-    /// <summary>Gắn vào 6 nút ngôn ngữ (tham số: "vi", "ja"…).</summary>
+    /// <summary>Gắn vào 3 nút ngôn ngữ (tham số: "zh-Hant", "en", "vi").</summary>
     public void SelectLanguage(string code) => LocalizationManager.SetLanguage(code);
 
     public void OnMusicChanged(float value)

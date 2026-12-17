@@ -15,20 +15,32 @@ public sealed class CollectionScreen : MonoBehaviour
     public TMP_Text subLine;
     public RenameDialog renameDialog;
 
+    [Header("Phần D — 偵探筆記本")]
+    [Tooltip("Có vụ án: màn này mở sổ tay (chế độ tab) thay cho lưới cũ.")]
+    public CaseNotebook notebook;
+    [Tooltip("Lưới bộ sưu tập cũ (ẩn khi có vụ án).")]
+    public GameObject legacyContent;
+
     private void OnEnable()
     {
         ArtNames.OnChanged += Refresh;
         SpotProgress.OnChanged += Refresh;
+        CaseService.OnChanged += Refresh;
         LocalizationManager.OnLanguageChanged += Refresh;
         if (renameDialog != null)
             renameDialog.Hide();
         Refresh();
+        if (HasCase && notebook != null)
+            notebook.OpenTab();
     }
+
+    private static bool HasCase => CaseService.Current?.Scenario != null;
 
     private void OnDisable()
     {
         ArtNames.OnChanged -= Refresh;
         SpotProgress.OnChanged -= Refresh;
+        CaseService.OnChanged -= Refresh;
         LocalizationManager.OnLanguageChanged -= Refresh;
     }
 
@@ -44,6 +56,8 @@ public sealed class CollectionScreen : MonoBehaviour
 
     public void Refresh()
     {
+        if (legacyContent != null)
+            legacyContent.SetActive(!(HasCase && notebook != null));
         if (spots == null)
             return;
         foreach (CollectionCard card in cards)
@@ -51,7 +65,7 @@ public sealed class CollectionScreen : MonoBehaviour
                 card.Refresh(spots);
 
         if (countText != null)
-            countText.text = SpotProgress.SolvedCount + " / " + spots.Count;
+            countText.text = CaseSpotStates.SolvedCount(spots) + " / " + spots.Count;
         if (subLine != null)
             subLine.text = LocalizationManager.Get("ntutShort") + " · " + LocalizationManager.Get("tapRename");
     }

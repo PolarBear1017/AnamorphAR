@@ -1,0 +1,536 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// 偵探筆記本 — sổ tay thám tử (con root "Case Notebook", nằm trên các màn, dưới thanh dưới).
+/// Hai cách mở:
+///   - Tab 筆記本 trên thanh dưới (UIScreen.Collection): CollectionScreen gọi OpenTab(), chừa chỗ cho thanh dưới;
+///   - Nút sổ trên HUD màn Play: OpenModal() — lớp phủ, KHÔNG đổi màn (PuzzleUIBridge tắt cảnh AR khi rời Play).
+/// 3 tab giấy: 證據 (lưới manh mối + chi tiết + 使用 / 合成, kéo thả để ghép), 嫌疑人, 地點.
+/// Hàng / ô / thẻ được nhân bản từ mẫu theo CaseScenario lúc chạy.
+/// </summary>
+public sealed class CaseNotebook : MonoBehaviour
+{
+    public enum Tab { Evidence, Suspects, Locations }
+    private enum PickMode { None, Combine, Use }
+
+    public AnamorphARUIFlow flow;
+    public CampusSpots spots;
+    public CampusMapScreen campusMap;
+    public RenameDialog renameDialog;
+
+    [Header("Khung")]
+    public GameObject root;
+    [Tooltip("Tấm sổ (kéo giãn): chế độ tab chừa navHeight ở đáy cho thanh dưới.")]
+    public RectTransform book;
+    public float navHeight = 84f;
+    public float bottomMargin = 10f;
+    public GameObject closeButton;
+    public GameObject scrim;
+    [Tooltip("Nền màn (theme Bg) — chỉ bật ở chế độ tab; chế độ phủ dùng scrim để thấy mờ camera phía sau.")]
+    public GameObject tabBackground;
+
+    [Header("Tab giấy")]
+    public List<NotebookColor> tabFaces = new List<NotebookColor>();
+    public List<TMP_Text> tabLabels = new List<TMP_Text>();
+    public List<GameObject> pages = new List<GameObject>();
+
+    [Header("證據")]
+    public TMP_Text evidenceCount;
+    public RectTransform filterParent;
+    public Button filterTemplate;
+    public RectTransform gridParent;
+    public NotebookClueCell cellTemplate;
+    public GameObject pickBanner;
+    public TMP_Text pickText;
+    public RectTransform dragGhost;
+    public Image dragGhostIcon;
+
+    [Header("Chi tiết")]
+    public GameObject detail;
+    public Image detailIcon;
+    public GameObject detailIconFallback;
+    public TMP_Text detailName;
+    public TMP_Text detailDesc;
+    public TMP_Text detailProves;
+    public TMP_Text detailFoundAt;
+    public GameObject detailKeyBadge;
+    public GameObject detailItemBadge;
+    public GameObject useButton;
+    public GameObject combineButton;
+
+    [Header("嫌疑人")]
+    public RectTransform suspectParent;
+    public NotebookSuspectCard suspectTemplate;
+
+    [Header("地點")]
+    public RectTransform locationParent;
+    public NotebookLocationRow locationTemplate;
+
+    public bool IsOpen => root != null && root.activeSelf;
+    public bool IsModal { get; private set; }
+
+    private Tab _tab = Tab.Evidence;
+    private string _filter;            // null = 全部, "" = 其他 (không thuộc địa điểm), còn lại = id địa điểm
+    private string _detailId;
+    private PickMode _pick;
+    private string _pickSource;
+    private NotebookClueCell _dragSource;
+
+    private readonly List<NotebookClueCell> _cells = new List<NotebookClueCell>();
+    private readonly List<Button> _filters = new List<Button>();
+    private readonly List<string> _filterIds = new List<string>();
+    private readonly List<NotebookSuspectCard> _suspects = new List<NotebookSuspectCard>();
+    private readonly List<NotebookLocationRow> _locations = new List<NotebookLocationRow>();
+
+    private void Awake()
+    {
+        if (cellTemplate != null) cellTemplate.gameObject.SetActive(false);
+        if (filterTemplate != null) filterTemplate.gameObject.SetActive(false);
+        if (suspectTemplate != null) suspectTemplate.gameObject.SetActive(false);
+        if (locationTemplate != null) locationTemplate.gameObject.SetActive(false);
+        if (dragGhost != null) dragGhost.gameObject.SetActive(false);
+        if (root != null) root.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        CaseService.OnChanged += Refresh;
+        LocalizationManager.OnLanguageChanged += Refresh;
+        ArtNames.OnChanged += Refresh;
+        if (flow != null)
+            flow.OnScreenChanged += OnScreenChanged;
+    }
+
+    private void OnDisable()
+    {
+        CaseService.OnChanged -= Refresh;
+        LocalizationManager.OnLanguageChanged -= Refresh;
+        ArtNames.OnChanged -= Refresh;
+        if (flow != null)
+            flow.OnScreenChanged -= OnScreenChanged;
+    }
+
+    // ---------- Mở / đóng ----------
+
+    /// <summary>Mở từ tab thanh dưới (màn Collection): thanh dưới vẫn hiện, không có nút đóng.</summary>
+    public void OpenTab() => Open(modal: false);
+
+    /// <summary>Mở dạng lớp phủ (nút sổ trên màn Play): có nút đóng, không đổi màn.</summary>
+    public void OpenModal() => Open(modal: true);
+
+    private void Open(bool modal)
+    {
+        if (CaseService.Current?.Scenario == null || root == null)
+            return;
+        IsModal = modal;
+        root.SetActive(true);
+        if (book != null)
+            book.offsetMin = new Vector2(book.offsetMin.x, (modal ? 0f : navHeight) + bottomMargin);
+        if (closeButton != null) closeButton.SetActive(modal);
+        if (scrim != null) scrim.SetActive(modal);
+        if (tabBackground != null) tabBackground.SetActive(!modal);
+        CancelPick();
+        CloseDetail();
+        ShowTab(_tab);
+    }
+
+    public void Close()
+    {
+        CancelPick();
+        EndCellDrag();
+        if (root != null)
+            root.SetActive(false);
+    }
+
+    private void OnScreenChanged(UIScreen screen)
+    {
+        if (!IsOpen)
+            return;
+        // Chế độ tab sống cùng màn Collection; chế độ phủ chỉ sống trên màn Play.
+        if (IsModal ? screen != UIScreen.Play : screen != UIScreen.Collection)
+            Close();
+    }
+
+    // ---------- Tab ----------
+
+    public void ShowEvidence() => ShowTab(Tab.Evidence);
+    public void ShowSuspects() => ShowTab(Tab.Suspects);
+    public void ShowLocations() => ShowTab(Tab.Locations);
+
+    public void ShowTab(Tab tab)
+    {
+        _tab = tab;
+        if (tab != Tab.Evidence)
+        {
+            CancelPick();
+            CloseDetail();
+        }
+        for (int i = 0; i < pages.Count; i++)
+            if (pages[i] != null)
+                pages[i].SetActive(i == (int)tab);
+        for (int i = 0; i < tabFaces.Count; i++)
+            if (tabFaces[i] != null)
+                tabFaces[i].SetTone(i == (int)tab ? NotebookTone.TabActive : NotebookTone.Tab);
+        for (int i = 0; i < tabLabels.Count; i++)
+            if (tabLabels[i] != null)
+                tabLabels[i].fontStyle = i == (int)tab ? FontStyles.Underline : FontStyles.Normal;
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        ICaseState state = CaseService.Current;
+        if (!IsOpen || state?.Scenario == null)
+            return;
+        switch (_tab)
+        {
+            case Tab.Evidence: RefreshEvidence(state); break;
+            case Tab.Suspects: RefreshSuspects(state); break;
+            case Tab.Locations: RefreshLocations(state); break;
+        }
+        if (detail != null && detail.activeSelf)
+            RefreshDetail(state);
+    }
+
+    // ---------- 證據 ----------
+
+    private void RefreshEvidence(ICaseState state)
+    {
+        CaseScenario scenario = state.Scenario;
+        if (evidenceCount != null)
+            evidenceCount.text = LocalizationManager.Format("nb_count",
+                $"{CaseRules.CollectedClueCount(state)}/{CaseRules.TotalClues(scenario)}");
+
+        // Bộ lọc: 全部 · từng địa điểm · 其他 (nếu có manh mối không thuộc địa điểm nào).
+        _filterIds.Clear();
+        _filterIds.Add(null);
+        foreach (CaseLocation l in scenario.locations)
+            _filterIds.Add(l.id);
+        if (scenario.clues.Exists(c => string.IsNullOrEmpty(c.locationId)))
+            _filterIds.Add(string.Empty);
+        if (filterTemplate != null)
+        {
+            while (_filters.Count < _filterIds.Count)
+            {
+                Button b = Instantiate(filterTemplate, filterParent);
+                b.name = "Filter " + _filters.Count;
+                int index = _filters.Count;
+                b.onClick.AddListener(() => SetFilter(index));
+                _filters.Add(b);
+            }
+            for (int i = 0; i < _filters.Count; i++)
+            {
+                bool used = i < _filterIds.Count;
+                _filters[i].gameObject.SetActive(used);
+                if (!used)
+                    continue;
+                string id = _filterIds[i];
+                string key = id == null ? "nb_filter_all" : id.Length == 0 ? "nb_filter_other" : scenario.FindLocation(id).nameKey;
+                var label = _filters[i].GetComponentInChildren<TMP_Text>(true);
+                if (label != null) label.text = LocalizationManager.Get(key);
+                bool on = id == _filter;
+                var face = _filters[i].GetComponent<NotebookColor>();
+                if (face != null) face.SetTone(on ? NotebookTone.Highlight : NotebookTone.Tab);
+                var fit = _filters[i].GetComponent<PillFit>();
+                if (fit != null) fit.Fit();
+            }
+        }
+
+        var shown = new List<CaseClue>();
+        foreach (CaseClue c in scenario.clues)
+            if (_filter == null || (c.locationId ?? string.Empty) == _filter)
+                shown.Add(c);
+
+        if (cellTemplate != null)
+        {
+            while (_cells.Count < shown.Count)
+            {
+                NotebookClueCell cell = Instantiate(cellTemplate, gridParent);
+                cell.name = "Cell " + _cells.Count;
+                _cells.Add(cell);
+            }
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                bool used = i < shown.Count;
+                _cells[i].gameObject.SetActive(used);
+                if (used)
+                    _cells[i].Show(shown[i], state.HasClue(shown[i].id), shown[i].id == _pickSource);
+            }
+        }
+
+        if (pickBanner != null) pickBanner.SetActive(_pick != PickMode.None);
+        if (_pick != PickMode.None && pickText != null)
+        {
+            CaseClue src = scenario.FindClue(_pickSource);
+            pickText.text = LocalizationManager.Format(_pick == PickMode.Combine ? "nb_combine_pick" : "nb_use_pick",
+                src != null ? LocalizationManager.Get(src.nameKey) : _pickSource);
+        }
+    }
+
+    private void SetFilter(int index)
+    {
+        if (index < 0 || index >= _filterIds.Count)
+            return;
+        _filter = _filterIds[index];
+        Refresh();
+    }
+
+    public void OnCellTapped(NotebookClueCell cell)
+    {
+        if (!cell.Collected)
+            return;
+        if (_pick == PickMode.Combine)
+        {
+            string a = _pickSource;
+            CancelPick();
+            CaseUI.TryCombine(a, cell.ClueId);
+            return;
+        }
+        if (_pick == PickMode.Use)
+        {
+            string item = _pickSource;
+            CancelPick();
+            CaseUI.TryUseInNotebook(item, cell.ClueId);
+            return;
+        }
+        ShowDetail(cell.ClueId);
+    }
+
+    // ---------- Chi tiết ----------
+
+    public void ShowDetail(string clueId)
+    {
+        ICaseState state = CaseService.Current;
+        if (state?.Scenario?.FindClue(clueId) == null || !state.HasClue(clueId))
+            return;
+        if (_tab != Tab.Evidence)
+            ShowTab(Tab.Evidence);
+        _detailId = clueId;
+        if (detail != null) detail.SetActive(true);
+        RefreshDetail(state);
+    }
+
+    public void CloseDetail()
+    {
+        _detailId = null;
+        if (detail != null) detail.SetActive(false);
+    }
+
+    private void RefreshDetail(ICaseState state)
+    {
+        CaseClue clue = state.Scenario.FindClue(_detailId);
+        if (clue == null)
+        {
+            CloseDetail();
+            return;
+        }
+        if (detailIcon != null)
+        {
+            detailIcon.sprite = clue.icon;
+            detailIcon.enabled = clue.icon != null;
+        }
+        if (detailIconFallback != null) detailIconFallback.SetActive(clue.icon == null);
+        if (detailName != null) detailName.text = LocalizationManager.Get(clue.nameKey);
+        if (detailDesc != null) detailDesc.text = LocalizationManager.Get(clue.descKey);
+        if (detailProves != null)
+        {
+            bool has = !string.IsNullOrEmpty(clue.provesKey);
+            detailProves.gameObject.SetActive(has);
+            if (has) detailProves.text = LocalizationManager.Format("nb_proves", LocalizationManager.Get(clue.provesKey));
+        }
+        if (detailFoundAt != null)
+        {
+            CaseLocation l = state.Scenario.FindLocation(clue.locationId);
+            detailFoundAt.gameObject.SetActive(l != null);
+            if (l != null) detailFoundAt.text = LocalizationManager.Format("nb_found_at", LocalizationManager.Get(l.nameKey));
+        }
+        if (detailKeyBadge != null) detailKeyBadge.SetActive(clue.isRequiredEvidence);
+        if (detailItemBadge != null) detailItemBadge.SetActive(clue.isItem);
+
+        bool usable = clue.isItem || CaseRules.UseRulesForItem(state.Scenario, clue.id).GetEnumerator().MoveNext();
+        if (useButton != null) useButton.SetActive(usable);
+        if (combineButton != null) combineButton.SetActive(!clue.isItem);
+    }
+
+    /// <summary>Nút 合成 trong trang chi tiết: chọn món thứ hai trong lưới.</summary>
+    public void BeginCombine()
+    {
+        if (_detailId == null)
+            return;
+        StartPick(PickMode.Combine, _detailId);
+    }
+
+    /// <summary>
+    /// Nút 使用: luật có đích trong sổ → chọn đích trong lưới; luật có đích là vật AR → cầm vật phẩm, đóng sổ, về camera.
+    /// </summary>
+    public void BeginUse()
+    {
+        ICaseState state = CaseService.Current;
+        if (_detailId == null || state?.Scenario == null)
+            return;
+        bool inBook = false, inWorld = false;
+        foreach (UseRule r in CaseRules.UseRulesForItem(state.Scenario, _detailId))
+        {
+            if (r.targetInWorld) inWorld = true;
+            else inBook = true;
+        }
+
+        if (inBook)
+        {
+            StartPick(PickMode.Use, _detailId);
+            return;
+        }
+        if (!inWorld)
+        {
+            CaseUI.Toast("nb_cant_use");
+            return;
+        }
+
+        CaseUI.Hold(_detailId);
+        bool onPlay = flow != null && flow.Current == UIScreen.Play;
+        Close();
+        if (!onPlay)
+            CaseUI.Toast("nb_go_scene");
+    }
+
+    private void StartPick(PickMode mode, string source)
+    {
+        _pick = mode;
+        _pickSource = source;
+        CloseDetail();
+        Refresh();
+    }
+
+    /// <summary>Nút 取消 trên dải "chọn món thứ hai".</summary>
+    public void CancelPick()
+    {
+        bool had = _pick != PickMode.None;
+        _pick = PickMode.None;
+        _pickSource = null;
+        if (pickBanner != null) pickBanner.SetActive(false);
+        if (had) Refresh();
+    }
+
+    // ---------- Kéo thả (phụ) ----------
+
+    public bool IsDraggingCell(NotebookClueCell cell) => _dragSource == cell;
+
+    public void BeginCellDrag(NotebookClueCell cell, PointerEventData e)
+    {
+        _dragSource = cell;
+        if (dragGhost == null)
+            return;
+        dragGhost.gameObject.SetActive(true);
+        if (dragGhostIcon != null)
+        {
+            CaseClue clue = CaseService.Current?.Scenario?.FindClue(cell.ClueId);
+            dragGhostIcon.sprite = clue?.icon;
+            dragGhostIcon.enabled = clue?.icon != null;
+        }
+        MoveCellDrag(e);
+    }
+
+    public void MoveCellDrag(PointerEventData e)
+    {
+        if (dragGhost == null || _dragSource == null)
+            return;
+        var parent = (RectTransform)dragGhost.parent;
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(parent, e.position, e.pressEventCamera, out Vector3 world))
+            dragGhost.position = world;
+    }
+
+    public void EndCellDrag()
+    {
+        _dragSource = null;
+        if (dragGhost != null) dragGhost.gameObject.SetActive(false);
+    }
+
+    public void DropCellOn(NotebookClueCell source, NotebookClueCell target)
+    {
+        EndCellDrag();
+        if (!target.Collected)
+            return;
+        CancelPick();
+        CaseUI.TryCombine(source.ClueId, target.ClueId);
+    }
+
+    // ---------- 嫌疑人 ----------
+
+    private void RefreshSuspects(ICaseState state)
+    {
+        List<CaseSuspect> list = state.Scenario.suspects;
+        if (suspectTemplate == null)
+            return;
+        while (_suspects.Count < list.Count)
+        {
+            NotebookSuspectCard card = Instantiate(suspectTemplate, suspectParent);
+            card.name = "Suspect " + _suspects.Count;
+            _suspects.Add(card);
+        }
+        for (int i = 0; i < _suspects.Count; i++)
+        {
+            bool used = i < list.Count;
+            _suspects[i].gameObject.SetActive(used);
+            if (used)
+                _suspects[i].Show(state, list[i]);
+        }
+    }
+
+    // ---------- 地點 ----------
+
+    private void RefreshLocations(ICaseState state)
+    {
+        List<CaseLocation> list = state.Scenario.locations;
+        if (locationTemplate == null)
+            return;
+        while (_locations.Count < list.Count)
+        {
+            NotebookLocationRow row = Instantiate(locationTemplate, locationParent);
+            row.name = "Location " + _locations.Count;
+            _locations.Add(row);
+        }
+        for (int i = 0; i < _locations.Count; i++)
+        {
+            bool used = i < list.Count;
+            _locations[i].gameObject.SetActive(used);
+            if (!used)
+                continue;
+            CaseLocation l = list[i];
+            SpotData spot = spots != null ? spots.spots.Find(s => s.id == l.spotId) : null;
+            bool solved = spot != null && SpotProgress.IsSolved(spot.id);
+            _locations[i].Show(state, l, solved, solved ? ArtNames.Get(spot) : null);
+        }
+    }
+
+    /// <summary>Chạm hàng địa điểm: đóng sổ → bản đồ khuôn viên, mở bottom sheet đúng ghim.</summary>
+    public void GoToLocation(NotebookLocationRow row)
+    {
+        Close();
+        if (campusMap != null)
+            campusMap.OpenSpotOnShow(row.SpotId);
+        if (flow != null)
+            flow.ShowMapCampus();
+    }
+
+    /// <summary>Thẻ nhỏ câu đố đã giải → hộp đổi tên cũ (chỉ ở chế độ tab, nơi hộp đổi tên hiển thị được).</summary>
+    public void RenamePuzzle(int spotId)
+    {
+        if (IsModal || renameDialog == null || spots == null)
+            return;
+        SpotData spot = spots.spots.Find(s => s.id == spotId);
+        if (spot != null)
+            renameDialog.Open(spot);
+    }
+
+    /// <summary>Nút 「重看委託信」.</summary>
+    public void ReopenEmail()
+    {
+        Close();
+        if (flow != null)
+            flow.ShowCaseEmail();
+    }
+}

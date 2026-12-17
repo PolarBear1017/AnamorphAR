@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Giả lập lời gọi của B (AR) để Phần D tự thử HUD / thẻ / sổ tay (menu Case Debug + thẻ debug ở Cài đặt).
+/// Địa điểm = địa điểm của ghim đang chơi (màn Play); ngoài Play thì địa điểm đầu tiên đang mở
+/// (chưa xong), không có thì địa điểm đầu tiên (紅樓).
+/// </summary>
+public static class CaseDebugActions
+{
+    private static string LocationId
+    {
+        get
+        {
+            string id = CaseUI.CurrentLocationId;
+            ICaseState state = CaseService.Current;
+            if (!string.IsNullOrEmpty(id) || state?.Scenario == null || state.Scenario.locations.Count == 0)
+                return id;
+            CaseLocation open = state.Scenario.locations.Find(l => state.GetLocationState(l.id) == CaseLocationState.Open);
+            return (open ?? state.Scenario.locations[0]).id;
+        }
+    }
+
+    /// <summary>"Tìm manh mối tiếp theo ở địa điểm này" → CaseUI.ShowClueFound.</summary>
+    public static void FindNextClue()
+    {
+        ICaseState state = CaseService.Current;
+        CaseClue clue = CaseRules.NextFindableClueAt(state, LocationId);
+        if (clue == null)
+        {
+            Debug.Log($"[Case Debug] {LocationId}: không còn manh mối quét / tìm / xem nào.");
+            return;
+        }
+        CaseUI.ShowClueFound(clue.id);
+    }
+
+    /// <summary>"Focus vật AR": lần lượt ngắm từng vật AR của địa điểm, hết vòng thì bỏ focus.</summary>
+    public static void CycleFocus()
+    {
+        List<string> targets = CaseRules.WorldTargetsAt(CaseService.Current?.Scenario, LocationId);
+        if (targets.Count == 0)
+        {
+            CaseHud.SetFocus(null);
+            return;
+        }
+        int index = CaseHud.Focus == null ? 0 : targets.IndexOf(CaseHud.Focus) + 1;
+        CaseHud.SetFocus(index >= 0 && index < targets.Count ? targets[index] : null);
+        Debug.Log($"[Case Debug] Focus → {CaseHud.Focus ?? "(không)"}");
+    }
+
+    /// <summary>
+    /// "Chạm vật AR với món đang cầm": đích = vật đang focus; không focus thì đích của luật dùng đầu tiên
+    /// (targetInWorld) của món đang cầm. Chưa cầm gì thì cầm vật phẩm đầu tiên có luật dùng lên vật AR.
+    /// </summary>
+    public static void UseHeldOnTarget()
+    {
+        CaseScenario scenario = CaseService.Current?.Scenario;
+        if (scenario == null)
+            return;
+        if (CaseUI.HeldItem == null)
+        {
+            UseRule first = scenario.useRules.Find(r => r.targetInWorld && CaseService.Current.HasClue(r.itemId));
+            if (first == null)
+            {
+                Debug.Log("[Case Debug] Không có vật phẩm nào để cầm.");
+                return;
+            }
+            CaseUI.Hold(first.itemId);
+            Debug.Log($"[Case Debug] Chưa cầm gì → cầm {first.itemId}. Bấm lại để dùng.");
+            return;
+        }
+        string target = CaseHud.Focus;
+        if (target == null)
+        {
+            string location = LocationId;
+            UseRule rule = scenario.useRules.Find(r => r.itemId == CaseUI.HeldItem && r.targetInWorld
+                && scenario.FindClue(r.targetId)?.locationId == location)
+                ?? scenario.useRules.Find(r => r.itemId == CaseUI.HeldItem && r.targetInWorld);
+            target = rule?.targetId;
+        }
+        if (target == null)
+        {
+            CaseUI.Toast("nb_no_reaction");
+            return;
+        }
+        CaseUI.TryUseHeldOn(target);
+    }
+}
