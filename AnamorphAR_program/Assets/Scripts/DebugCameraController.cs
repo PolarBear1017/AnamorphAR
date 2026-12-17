@@ -1,5 +1,9 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
 /// 電腦端測試用攝影機控制器，模擬手持手機繞著錯視碎片走位。
@@ -39,6 +43,8 @@ public class DebugCameraController : MonoBehaviour
     [Tooltip("選填；綁定後按下 R 鍵可呼叫 ResetPlacement() 重新放置謎題。")]
     [SerializeField] private PlacementController placementController;
 
+    private readonly HashSet<int> cameraTouches = new();
+    private readonly List<RaycastResult> touchHits = new();
     private float yaw;
     private float pitch;
     private float sensitivityScale = 1f;
@@ -59,6 +65,7 @@ public class DebugCameraController : MonoBehaviour
 
     private void OnDisable()
     {
+        cameraTouches.Clear();
         GameSettings.OnChanged -= RefreshSensitivity;
 
         if (puzzleEvaluator != null)
@@ -88,6 +95,13 @@ public class DebugCameraController : MonoBehaviour
         // 當暫停選單、首次教學開啟，或正在進行通關鏡頭自動對齊／已通關時，鎖定鍵鼠操作
         if (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.IsSnappingToTarget || puzzleEvaluator.IsSolved))
         {
+            cameraTouches.Clear();
+            return;
+        }
+
+        if (Application.isMobilePlatform && Touchscreen.current != null)
+        {
+            HandleTouchCamera(Touchscreen.current);
             return;
         }
 
@@ -117,12 +131,77 @@ public class DebugCameraController : MonoBehaviour
         }
 
         // 僅在按住滑鼠右鍵時旋轉視角，避免與左鍵點擊放置謎題產生衝突
-        Vector2 delta = mouse.delta.ReadValue();
+        RotateLook(mouse.delta.ReadValue());
+    }
+
+    private void RotateLook(Vector2 delta)
+    {
         float effectiveSensitivity = lookSensitivity * sensitivityScale;
         yaw += delta.x * effectiveSensitivity;
         pitch = Mathf.Clamp(pitch - delta.y * effectiveSensitivity, -maxPitchAngle, maxPitchAngle);
 
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+    }
+
+    private void HandleTouchCamera(Touchscreen screen)
+    {
+        Vector2 movement = Vector2.zero;
+        Vector2 look = Vector2.zero;
+        int lookCount = 0;
+        float scale = 1000f / Mathf.Max(1, Screen.height);
+
+        foreach (TouchControl touch in screen.touches)
+        {
+            int id = touch.touchId.ReadValue();
+            if (!touch.press.isPressed)
+            {
+                cameraTouches.Remove(id);
+                continue;
+            }
+
+            Vector2 start = touch.startPosition.ReadValue();
+            if (touch.press.wasPressedThisFrame && !IsTouchOnButton(start))
+                cameraTouches.Add(id);
+
+            if (!cameraTouches.Contains(id))
+                continue;
+
+            if (start.x < Screen.width * 0.5f)
+            {
+                movement = Vector2.ClampMagnitude((touch.position.ReadValue() - start) * (scale / 80f), 1f);
+            }
+            else
+            {
+                look += touch.delta.ReadValue() * scale;
+                lookCount++;
+            }
+        }
+
+        // 左側拖曳走位，右側單指轉視角，右側雙指上下調整高度。
+        if (lookCount == 1)
+            RotateLook(look);
+
+        float vertical = lookCount > 1
+            ? Mathf.Clamp(look.y / (lookCount * 10f), -1f, 1f)
+            : 0f;
+        MoveCamera(movement.y, movement.x, vertical, 1f);
+    }
+
+    private bool IsTouchOnButton(Vector2 position)
+    {
+        if (EventSystem.current == null)
+            return false;
+
+        touchHits.Clear();
+        EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = position }, touchHits);
+        foreach (RaycastResult hit in touchHits)
+        {
+            var control = hit.gameObject.GetComponentInParent<Selectable>();
+            if (control != null && control.IsInteractable())
+                return true;
+        }
+
+        return false;
     }
 
     private void HandleMovement()
@@ -145,6 +224,21 @@ public class DebugCameraController : MonoBehaviour
         if (keyboard.eKey.isPressed) verticalInput += 1f;
         if (keyboard.qKey.isPressed) verticalInput -= 1f;
 
+        float speedMultiplier = 1f;
+        if (keyboard.leftShiftKey.isPressed)
+        {
+            speedMultiplier = sprintMultiplier;
+        }
+        else if (keyboard.leftCtrlKey.isPressed)
+        {
+            speedMultiplier = fineTuneMultiplier;
+        }
+
+        MoveCamera(forwardInput, rightInput, verticalInput, speedMultiplier);
+    }
+
+    private void MoveCamera(float forwardInput, float rightInput, float verticalInput, float speedMultiplier)
+    {
         // 將攝影機前方向與右方向投影至水平 XZ 平面，模擬手持手機在空間中水平走動，
         // 避免低頭看展品按 W 時鑽進地板；Q / E 則控制世界座標 Y 軸升降模擬手機舉高與放低。
         Vector3 horizontalForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
@@ -160,16 +254,6 @@ public class DebugCameraController : MonoBehaviour
         if (moveDirection.sqrMagnitude <= 0f)
         {
             return;
-        }
-
-        float speedMultiplier = 1f;
-        if (keyboard.leftShiftKey.isPressed)
-        {
-            speedMultiplier = sprintMultiplier;
-        }
-        else if (keyboard.leftCtrlKey.isPressed)
-        {
-            speedMultiplier = fineTuneMultiplier;
         }
 
         float currentSpeed = moveSpeed * speedMultiplier * sensitivityScale;
