@@ -344,7 +344,7 @@ public static partial class AnamorphARUIFlowBuilder
         var glassRect = (RectTransform)glass.transform;
         glassRect.anchorMin = glassRect.anchorMax = new Vector2(0, 0.5f);
         glassRect.anchoredPosition = new Vector2(10 + 7, 0);
-        TextMeshProUGUI count = AddText(counter.transform, "Count", Px("0/0"), 15, FontStyles.Bold);
+        TextMeshProUGUI count = AddDigitText(counter.transform, "Count", "0/0", 15);
         FixedColor(count, HudText);
         count.alignment = TextAlignmentOptions.MidlineLeft;
         count.textWrappingMode = TextWrappingModes.NoWrap;
@@ -755,7 +755,7 @@ public static partial class AnamorphARUIFlowBuilder
         unknown.type = Image.Type.Tiled;
         unknown.pixelsPerUnitMultiplier = 1f;
         Stretch(unknown.rectTransform);
-        TextMeshProUGUI q = NbText(unknown.transform, "?", Px("?"), 24, NotebookTone.Sub);
+        TextMeshProUGUI q = NbText(unknown.transform, "?", Lbl("?"), 24, NotebookTone.Sub);
         Stretch(q.rectTransform);
         unknown.gameObject.SetActive(false);
 

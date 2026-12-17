@@ -62,7 +62,7 @@ public sealed class NotebookClueCell : MonoBehaviour, IPointerDownHandler, IPoin
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        _dragging = Collected && notebook != null && Time.unscaledTime - _downTime >= holdToDrag;
+        _dragging = Collected && notebook != null && notebook.AllowsDrag && Time.unscaledTime - _downTime >= holdToDrag;
         if (_dragging)
             notebook.BeginCellDrag(this, eventData);
         else if (_scroll != null)

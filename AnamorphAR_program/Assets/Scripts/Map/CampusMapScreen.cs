@@ -248,6 +248,16 @@ public sealed class CampusMapScreen : MonoBehaviour
         }
     }
 
+    /// <summary>Phần D (D3): nút 「開始對質」 / 「重看對質」 trong bottom sheet → màn 對質 (lớp phủ, không đổi màn).</summary>
+    public void OnSheetConfront()
+    {
+        string suspect = sheet != null ? sheet.ConfrontSuspectId : null;
+        if (string.IsNullOrEmpty(suspect))
+            return;
+        CloseSheet();
+        CaseUI.StartConfrontation(suspect);
+    }
+
     /// <summary>Gắn vào lớp tối phía sau sheet.</summary>
     public void CloseSheet()
     {

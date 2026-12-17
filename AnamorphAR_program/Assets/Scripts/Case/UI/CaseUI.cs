@@ -8,6 +8,8 @@ using UnityEngine;
 /// if (CaseUI.HeldItem != null)                   // đang cầm vật phẩm (vd 指紋採集粉) và chạm vào vật AR
 ///     CaseUI.TryUseHeldOn("clue_cabinet");       //  → ICaseState.Use + thẻ kết quả, hoặc 「這裡沒有反應」
 /// CaseHud.SetFocus("clue_cabinet");              // vật AR đang được ngắm (null = bỏ)
+/// CaseUI.OpenLock("lock_drawer");                // chạm ngăn kéo / tủ có khoá → bảng nhập mật mã (D3)
+/// CaseUI.StartConfrontation("sus_chen");         // mở màn 對質 (D3)
 /// </code>
 /// ID vật AR = ID manh mối của vật đó trong CaseScenario. Trạng thái thật vẫn nằm ở CaseService.Current.
 /// </summary>
@@ -32,6 +34,8 @@ public static class CaseUI
         _heldItem = null;
         OnHeldItemChanged = null;
         OnClueAdded = null;
+        OnLockOpened = null;
+        OnConfrontationFinished = null;
     }
 
     internal static void Register(CaseUIController controller) => _controller = controller;
@@ -140,4 +144,72 @@ public static class CaseUI
 
     /// <summary>Mở 偵探筆記本 dạng lớp phủ (không đổi màn — giữ cảnh AR khi đang ở Play).</summary>
     public static void OpenNotebook() => _controller?.OpenNotebook();
+
+    // ---------- D3: bảng mật mã, 對質 ----------
+
+    /// <summary>Phát sau khi mở đúng một khoá mật mã (tham số = id khoá) — B chạy animation ngăn kéo / tủ trong AR.</summary>
+    public static event Action<string> OnLockOpened;
+
+    /// <summary>Phát khi người chơi bác được lời khai và màn 對質 kết thúc (tham số = id nghi phạm; không phát khi xem lại).</summary>
+    public static event Action<string> OnConfrontationFinished;
+
+    /// <summary>
+    /// B gọi khi người chơi chạm ngăn kéo / tủ có khoá trong AR: mở bảng nhập mật mã (lớp phủ, không đổi màn).
+    /// Trả về false nếu id sai; khoá đã mở thì chỉ báo 「已經打開了」.
+    /// </summary>
+    public static bool OpenLock(string lockId) => OpenLock(lockId, force: false);
+
+    /// <summary>force = true (debug): khoá đã mở vẫn mở bảng nhập ở chế độ thử (không ghi trạng thái).</summary>
+    public static bool OpenLock(string lockId, bool force)
+    {
+        ICaseState state = State;
+        if (state?.Scenario?.FindLock(lockId) == null)
+        {
+            Debug.LogWarning($"[CaseUI] Không có khoá \"{lockId}\" trong vụ án hiện tại.");
+            return false;
+        }
+        if (state.IsLockOpened(lockId) && !force)
+        {
+            Toast("lock_already");
+            return true;
+        }
+        return _controller != null && _controller.OpenLock(lockId);
+    }
+
+    /// <summary>Đủ điều kiện mở màn đối chất với nghi phạm này (theo dữ liệu) hoặc đã đối chất xong (xem lại).</summary>
+    public static bool CanConfront(string suspectId)
+    {
+        ICaseState state = State;
+        CaseConfrontation c = CaseRules.FindConfrontation(state?.Scenario, suspectId);
+        return c != null && (state.ConfrontationDone || CaseRules.CanConfront(state, c));
+    }
+
+    /// <summary>
+    /// Mở màn 對質 với nghi phạm (lớp phủ, không đổi màn). Chưa đủ điều kiện → 「還不能對質」 và trả về false.
+    /// Đã đối chất xong → chế độ xem lại (sai không trừ nấc, không ghi trạng thái).
+    /// </summary>
+    public static bool StartConfrontation(string suspectId) => StartConfrontation(suspectId, force: false);
+
+    /// <summary>force = true (debug): bỏ qua điều kiện mở.</summary>
+    public static bool StartConfrontation(string suspectId, bool force)
+    {
+        ICaseState state = State;
+        if (CaseRules.FindConfrontation(state?.Scenario, suspectId) == null)
+        {
+            Debug.LogWarning($"[CaseUI] Không có màn đối chất cho \"{suspectId}\".");
+            return false;
+        }
+        if (!force && !CanConfront(suspectId))
+        {
+            Toast("confront_locked");
+            return false;
+        }
+        return _controller != null && _controller.StartConfrontation(suspectId);
+    }
+
+    internal static void RaiseLockOpened(string lockId) => OnLockOpened?.Invoke(lockId);
+
+    internal static void RaiseClueAdded(string clueId) => OnClueAdded?.Invoke(clueId);
+
+    internal static void RaiseConfrontationFinished(string suspectId) => OnConfrontationFinished?.Invoke(suspectId);
 }

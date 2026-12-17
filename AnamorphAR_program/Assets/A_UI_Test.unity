@@ -1275,7 +1275,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1659594463}
   m_CullTransparentMesh: 1
---- !u!1001 &6242730890123390090
+--- !u!1001 &8989977161835148339
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1376,6 +1376,10 @@ PrefabInstance:
       value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 3511198901794758106, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_fontSize
+      value: 12.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3511198901794758106, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4293306511
       objectReference: {fileID: 0}
@@ -1411,4 +1415,4 @@ SceneRoots:
   - {fileID: 466562322}
   - {fileID: 903905017}
   - {fileID: 398496551}
-  - {fileID: 6242730890123390090}
+  - {fileID: 8989977161835148339}

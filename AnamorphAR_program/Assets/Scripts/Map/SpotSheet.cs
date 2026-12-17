@@ -42,6 +42,11 @@ public sealed class SpotSheet : MonoBehaviour
     public ActionButton primaryAction;
     public ActionButton outlineAction;
     public ActionButton dashedAction;
+    [Tooltip("Phần D (D3): nút 「開始對質」 / 「重看對質」 — hiện thêm (trên các nút kia) ở địa điểm có màn đối chất.")]
+    public ActionButton confrontAction;
+
+    /// <summary>Nghi phạm của nút đối chất đang hiện (null = không có nút).</summary>
+    public string ConfrontSuspectId { get; private set; }
 
     public bool IsOpen { get; private set; }
 
@@ -101,6 +106,7 @@ public sealed class SpotSheet : MonoBehaviour
         // Phần D: ghim là một địa điểm vụ án → chữ theo vụ án.
         description.gameObject.SetActive(true); // FillCase có thể đã ẩn dòng mô tả
         CaseLocation caseLocation = CaseSpotStates.FindLocation(spot);
+        FillConfront(caseLocation, state);
         if (caseLocation != null)
         {
             FillCase(caseLocation, state, distance, canSimulateArrive);
@@ -200,6 +206,26 @@ public sealed class SpotSheet : MonoBehaviour
                 SetAction("close", ActionStyle.Outline);
                 break;
         }
+    }
+
+    /// <summary>
+    /// D3: địa điểm có màn 對質 và đủ điều kiện (CaseRules.CanConfront; requireAtLocation → phải đang ở đây)
+    /// → hiện nút 「開始對質」; đã đối chất xong → 「重看對質」 (xem lại).
+    /// </summary>
+    private void FillConfront(CaseLocation location, SpotState state)
+    {
+        ConfrontSuspectId = null;
+        ICaseState caseState = CaseService.Current;
+        CaseConfrontation c = location != null ? CaseRules.ConfrontationAt(caseState?.Scenario, location.id) : null;
+        bool show = c != null && (caseState.ConfrontationDone
+            || (CaseRules.CanConfront(caseState, c) && (!c.requireAtLocation || state == SpotState.Here)));
+        if (show)
+            ConfrontSuspectId = c.suspectId;
+        if (confrontAction == null || confrontAction.root == null)
+            return;
+        confrontAction.root.SetActive(show);
+        if (show && confrontAction.label != null)
+            confrontAction.label.SetKey(caseState.ConfrontationDone ? "confront_replay" : "confront_start");
     }
 
     private void SetDescription(string key, string fallback = null)

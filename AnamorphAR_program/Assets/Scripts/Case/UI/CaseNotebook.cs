@@ -15,7 +15,7 @@ using UnityEngine.UI;
 public sealed class CaseNotebook : MonoBehaviour
 {
     public enum Tab { Evidence, Suspects, Locations }
-    private enum PickMode { None, Combine, Use }
+    private enum PickMode { None, Combine, Use, Present }
 
     public AnamorphARUIFlow flow;
     public CampusSpots spots;
@@ -61,6 +61,15 @@ public sealed class CaseNotebook : MonoBehaviour
     public GameObject detailItemBadge;
     public GameObject useButton;
     public GameObject combineButton;
+    [Tooltip("Nút 「出示」 (chỉ hiện khi sổ mở để chọn chứng cứ cho màn 對質, D3).")]
+    public GameObject presentButton;
+
+    [Header("Chọn chứng cứ (D3)")]
+    [Tooltip("Canvas trên con root sổ tay: khi chọn chứng cứ thì bật overrideSorting để nổi trên màn 對質.")]
+    public Canvas pickerCanvas;
+    public int pickerSortingOrder = 37;
+    [Tooltip("Nút tab 嫌疑人 / 地點 — khoá khi đang chọn chứng cứ.")]
+    public List<Button> tabButtons = new List<Button>();
 
     [Header("嫌疑人")]
     public RectTransform suspectParent;
@@ -146,6 +155,69 @@ public sealed class CaseNotebook : MonoBehaviour
             root.SetActive(false);
     }
 
+    // ---------- Chọn chứng cứ cho màn 對質 (D3) ----------
+
+    private System.Action<string> _onPresent;
+    private System.Action _onPresentCancel;
+
+    /// <summary>Sổ đang mở để chọn chứng cứ (出示證據).</summary>
+    public bool IsPicking => _pick == PickMode.Present;
+
+    /// <summary>Kéo thả ghép chỉ dùng khi không đang chọn chứng cứ.</summary>
+    public bool AllowsDrag => _pick != PickMode.Present;
+
+    /// <summary>
+    /// Mở sổ dạng lớp phủ ở tab 證據 để chọn một chứng cứ (D3, nút 「出示證據」): khoá tab khác, ẩn vật phẩm,
+    /// tắt kéo thả; chạm ô → trang chi tiết có nút 「出示」 → <paramref name="onPicked"/>(id) rồi đóng sổ.
+    /// 取消 / đóng sổ → <paramref name="onCancel"/>. Sổ nổi trên màn 對質 (Canvas riêng, sort pickerSortingOrder).
+    /// </summary>
+    public void OpenPicker(System.Action<string> onPicked, System.Action onCancel)
+    {
+        Open(modal: true);
+        if (root == null || !root.activeSelf)
+            return;
+        _onPresent = onPicked;
+        _onPresentCancel = onCancel;
+        _pick = PickMode.Present;
+        _pickSource = null;
+        if (pickerCanvas != null)
+        {
+            pickerCanvas.overrideSorting = true;
+            pickerCanvas.sortingOrder = pickerSortingOrder;
+        }
+        SetTabsLocked(true);
+        ShowTab(Tab.Evidence);
+    }
+
+    /// <summary>Nút 「出示」 trong trang chi tiết.</summary>
+    public void PresentSelected()
+    {
+        if (_pick != PickMode.Present || _detailId == null)
+            return;
+        string id = _detailId;
+        System.Action<string> cb = _onPresent;
+        EndPresent();
+        Close();
+        cb?.Invoke(id);
+    }
+
+    private void EndPresent()
+    {
+        _onPresent = null;
+        _onPresentCancel = null;
+        _pick = PickMode.None;
+        if (pickerCanvas != null)
+            pickerCanvas.overrideSorting = false;
+        SetTabsLocked(false);
+    }
+
+    private void SetTabsLocked(bool locked)
+    {
+        for (int i = 0; i < tabButtons.Count; i++)
+            if (tabButtons[i] != null)
+                tabButtons[i].interactable = !locked || i == (int)Tab.Evidence;
+    }
+
     private void OnScreenChanged(UIScreen screen)
     {
         if (!IsOpen)
@@ -163,6 +235,8 @@ public sealed class CaseNotebook : MonoBehaviour
 
     public void ShowTab(Tab tab)
     {
+        if (_pick == PickMode.Present && tab != Tab.Evidence)
+            return; // đang chọn chứng cứ: chỉ tab 證據
         _tab = tab;
         if (tab != Tab.Evidence)
         {
@@ -242,7 +316,7 @@ public sealed class CaseNotebook : MonoBehaviour
 
         var shown = new List<CaseClue>();
         foreach (CaseClue c in scenario.clues)
-            if (_filter == null || (c.locationId ?? string.Empty) == _filter)
+            if ((_filter == null || (c.locationId ?? string.Empty) == _filter) && !(_pick == PickMode.Present && c.isItem))
                 shown.Add(c);
 
         if (cellTemplate != null)
@@ -263,7 +337,9 @@ public sealed class CaseNotebook : MonoBehaviour
         }
 
         if (pickBanner != null) pickBanner.SetActive(_pick != PickMode.None);
-        if (_pick != PickMode.None && pickText != null)
+        if (_pick == PickMode.Present && pickText != null)
+            pickText.text = LocalizationManager.Get("nb_present_pick");
+        else if (_pick != PickMode.None && pickText != null)
         {
             CaseClue src = scenario.FindClue(_pickSource);
             pickText.text = LocalizationManager.Format(_pick == PickMode.Combine ? "nb_combine_pick" : "nb_use_pick",
@@ -351,9 +427,11 @@ public sealed class CaseNotebook : MonoBehaviour
         if (detailKeyBadge != null) detailKeyBadge.SetActive(clue.isRequiredEvidence);
         if (detailItemBadge != null) detailItemBadge.SetActive(clue.isItem);
 
+        bool presenting = _pick == PickMode.Present;
         bool usable = clue.isItem || CaseRules.UseRulesForItem(state.Scenario, clue.id).GetEnumerator().MoveNext();
-        if (useButton != null) useButton.SetActive(usable);
-        if (combineButton != null) combineButton.SetActive(!clue.isItem);
+        if (useButton != null) useButton.SetActive(usable && !presenting);
+        if (combineButton != null) combineButton.SetActive(!clue.isItem && !presenting);
+        if (presentButton != null) presentButton.SetActive(presenting && !clue.isItem);
     }
 
     /// <summary>Nút 合成 trong trang chi tiết: chọn món thứ hai trong lưới.</summary>
@@ -408,6 +486,17 @@ public sealed class CaseNotebook : MonoBehaviour
     /// <summary>Nút 取消 trên dải "chọn món thứ hai".</summary>
     public void CancelPick()
     {
+        if (_pick == PickMode.Present)
+        {
+            // 取消 khi đang chọn chứng cứ = thôi 出示, đóng sổ, quay lại màn 對質.
+            System.Action cancel = _onPresentCancel;
+            EndPresent();
+            if (pickBanner != null) pickBanner.SetActive(false);
+            if (root != null && root.activeSelf)
+                Close();
+            cancel?.Invoke();
+            return;
+        }
         bool had = _pick != PickMode.None;
         _pick = PickMode.None;
         _pickSource = null;

@@ -20,7 +20,7 @@ using UnityEngine.UI;
 ///     └─ SafeArea  ← chữ + nút nằm trong đây, tránh tai thỏ
 ///
 /// Màu: ThemeColor (Assets/Themes). Chữ: LocalizedText với key trong UI_Localization.csv.
-/// Font: Noto Sans TC cho chữ thường (Bold cho tiêu đề), Pixelify Sans cho nhãn số / tiếng Anh nhỏ (FirstLightFontTools).
+/// Font: Noto Sans TC cho chữ thường (Bold cho tiêu đề), Noto Sans TC Bold cho nhãn viết hoa / số (FirstLightFontTools; Pixelify đã bỏ ở D3).
 /// Ảnh bo góc / tròn / ánh toả / icon: FirstLightSpriteGenerator (Assets/UI/Sprites).
 /// Bước 5: màn Bắt đầu, Xin quyền, Đăng nhập dựng theo prototype; mọi nút có bóng 4 px.
 /// Phần D (紅樓失竊案): email, thanh mục tiêu, danh sách địa điểm — xem AnamorphARUIFlowBuilder.Case.cs.
@@ -46,7 +46,6 @@ public static partial class AnamorphARUIFlowBuilder
     private static ThemePalette _editorPalette;  // màu sáng để nhìn trong Editor
     private static LocalizationTable _table;     // để điền sẵn chữ tiếng Anh
     private static TMP_FontAsset _bodyFont;
-    private static TMP_FontAsset _pixelFont;
     private static TMP_FontAsset _boldFont;      // Noto Sans TC Bold cho tiêu đề lớn (prototype: font-weight 700)
     private static Sprite _rounded, _circle, _glow, _orbGlow, _iconLocation, _iconCamera, _spinner;
     private static Sprite _ring, _ringDashed, _iconCheck, _iconLock, _iconLocate, _iconMap, _iconGrid, _iconBack,
@@ -177,7 +176,9 @@ public static partial class AnamorphARUIFlowBuilder
 
     // ---------- Mô tả chữ / nút ----------
 
-    private enum FontKind { Body, Pixel }
+    /// <summary>Body = Noto Sans TC Regular; Label = Noto Sans TC Bold cho nhãn viết hoa / số
+    /// (thay Pixelify Sans: file font đó có glyph số và chữ S/Z/C bị lật, đã bỏ ở D3).</summary>
+    private enum FontKind { Body, Label }
 
     /// <summary>Một dòng chữ: theo key trong CSV, hoặc chữ cố định (không dịch).</summary>
     private struct TextSpec
@@ -193,10 +194,11 @@ public static partial class AnamorphARUIFlowBuilder
 
     private static TextSpec Lit(string text) => new TextSpec { literal = text, font = FontKind.Body };
 
-    private static TextSpec Px(string text) => new TextSpec { literal = text, font = FontKind.Pixel };
+    /// <summary>Nhãn cố định (viết hoa / số): Noto Sans TC Bold.</summary>
+    private static TextSpec Lbl(string text) => new TextSpec { literal = text, font = FontKind.Label };
 
-    /// <summary>Chữ theo khoá localization nhưng dùng font Pixelify.</summary>
-    private static TextSpec PxK(string key) => new TextSpec { key = key, font = FontKind.Pixel };
+    /// <summary>Nhãn theo khoá localization: Noto Sans TC Bold.</summary>
+    private static TextSpec LblK(string key) => new TextSpec { key = key, font = FontKind.Label };
 
     private struct ButtonDef
     {
@@ -347,6 +349,8 @@ public static partial class AnamorphARUIFlowBuilder
 
         // Phần D (D2): HUD quét AR, 偵探筆記本 (nằm dưới thanh dưới), thẻ manh mối.
         BuildCaseD2(root, flow, spots, caseScenario, playPanel, collectionPanel, campusMap);
+        // Phần D (D3): bảng mật mã, màn 對質, nút 開始對質 (sheet + HUD), sổ tay chọn chứng cứ.
+        BuildCaseD3(root, caseScenario, playPanel, campusMap);
 
         // Thanh dưới dùng chung, nằm trên mọi màn.
         BuildBottomNav(root.transform, flow);
@@ -389,13 +393,6 @@ public static partial class AnamorphARUIFlowBuilder
         {
             Debug.LogWarning("[Builder] Chưa có Font Asset Noto Sans TC — tạm dùng font mặc định.");
             _bodyFont = fallback;
-        }
-
-        _pixelFont = FirstLightFontTools.PixelFont;
-        if (_pixelFont == null)
-        {
-            Debug.LogWarning("[Builder] Chưa có Font Asset Pixelify Sans — nhãn số tạm dùng font chữ thường.");
-            _pixelFont = _bodyFont;
         }
 
         _boldFont = FirstLightFontTools.BodyBoldFont;
@@ -600,9 +597,9 @@ public static partial class AnamorphARUIFlowBuilder
         title.characterSpacing = LetterSpacing(1, 52);
         title.alignment = TextAlignmentOptions.Top;
         SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -412), new Vector2(0, 72));
-        // Dòng phụ: khẩu hiệu vụ án (Pixelify, chữ Hán rơi về Noto qua fallback), 1 dòng, tự thu nhỏ tới 9 pt nếu dài.
+        // Dòng phụ: khẩu hiệu vụ án (nhãn Noto Sans TC Bold), 1 dòng, tự thu nhỏ tới 9 pt nếu dài.
         // Giữ tên object "Perspective Puzzle": scene tích hợp có override màu chữ trỏ vào object này.
-        TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", PxK("caseSplashTagline"), 13, FontStyles.Normal);
+        TextMeshProUGUI sub = AddText(titleGroup.transform, "Perspective Puzzle", LblK("caseSplashTagline"), 13, FontStyles.Normal);
         sub.color = SplashSubtitle;
         sub.characterSpacing = LetterSpacing(4, 13);
         sub.alignment = TextAlignmentOptions.Top;
@@ -611,7 +608,7 @@ public static partial class AnamorphARUIFlowBuilder
         SetRect(sub.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -514), new Vector2(-32, 22));
 
         CanvasGroup tapGroup = AddFadeGroup(frame, "Tap");
-        TextMeshProUGUI tap = AddText(tapGroup.transform, "Tap Hint", Px("TAP TO START · 輕觸開始"), 14, FontStyles.Normal);
+        TextMeshProUGUI tap = AddText(tapGroup.transform, "Tap Hint", Lbl("TAP TO START · 輕觸開始"), 14, FontStyles.Normal);
         tap.color = SplashTap;
         tap.characterSpacing = LetterSpacing(2, 14);
         tap.alignment = TextAlignmentOptions.Bottom;
@@ -716,7 +713,7 @@ public static partial class AnamorphARUIFlowBuilder
 
         RectTransform column = CreateColumn(safe, top: 64, spacing: 12);
 
-        TextMeshProUGUI brand = AddColumnText(column, Px("FIRST LIGHT"), 12, ThemeToken.Accent);
+        TextMeshProUGUI brand = AddColumnText(column, Lbl("FIRST LIGHT"), 12, ThemeToken.Accent);
         brand.characterSpacing = 4;
         UseBoldFont(AddColumnText(column, K("permTitle"), 28, ThemeToken.Ink));
         AddColumnText(column, K("permDesc"), 15, ThemeToken.Sub).lineSpacing = 8;
@@ -870,10 +867,10 @@ public static partial class AnamorphARUIFlowBuilder
         (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.Start);
 
         // Nhãn trên tiêu đề: khẩu hiệu vụ án (khoá caseSplashTagline, giống splash; prototype là "PERSPECTIVE PUZZLE").
-        // Pixelify 13, letter-spacing 3, chữ Accent, nền Pale, padding 4 × 10, bo góc 6, khung ôm sát chữ (PillFit
-        // tự đo lại khi đổi ngôn ngữ). Chữ Hán rơi về Noto qua fallback. Giữ tên object "Label Pill".
+        // Nhãn Noto Bold 13, letter-spacing 3, chữ Accent, nền Pale, padding 4 × 10, bo góc 6, khung ôm sát chữ (PillFit
+        // tự đo lại khi đổi ngôn ngữ). Giữ tên object "Label Pill".
         const float pillTop = 44f, pillToTitle = 14f;
-        PillFit pill = AddLabelPill(safe, "Label Pill", PxK("caseSplashTagline"), ThemeToken.Pale, ThemeToken.Accent,
+        PillFit pill = AddLabelPill(safe, "Label Pill", LblK("caseSplashTagline"), ThemeToken.Pale, ThemeToken.Accent,
             13, bold: false, padding: new Vector2(10, 4), radius: 6,
             anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -pillTop));
         pill.text.characterSpacing = LetterSpacing(3, 13);
@@ -974,9 +971,9 @@ public static partial class AnamorphARUIFlowBuilder
         RectTransform column = CreateScrollColumn(safe, 0, 0, new RectOffset(24, 24, 36, 28), 12);
         column.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
 
-        // Nhãn "100% · COMPLETE!" (Pixelify, viên thuốc ôm chữ) trong một hàng căn giữa.
+        // Nhãn "100% · COMPLETE!" (Noto Bold, viên thuốc ôm chữ) trong một hàng căn giữa.
         RectTransform pillRow = AddFixedRow(column, "Complete Label", 26);
-        PillFit pill = AddLabelPill(pillRow, "Pill", Px("100% · COMPLETE!"), ThemeToken.Pale, ThemeToken.Accent, 13,
+        PillFit pill = AddLabelPill(pillRow, "Pill", Lbl("100% · COMPLETE!"), ThemeToken.Pale, ThemeToken.Accent, 13,
             bold: false, padding: new Vector2(10, 4), radius: 6,
             anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), position: Vector2.zero);
         pill.text.characterSpacing = LetterSpacing(2, 13);
@@ -1019,7 +1016,7 @@ public static partial class AnamorphARUIFlowBuilder
         clueRow.childForceExpandWidth = clueRow.childForceExpandHeight = false;
         Image qBox = AddRoundedImage(clue.transform, "Mark", ThemeToken.Pale, 12);
         SetFixedSize(qBox.gameObject, 44, 44);
-        TextMeshProUGUI q = AddText(qBox.transform, "?", Px("?"), 20, FontStyles.Bold);
+        TextMeshProUGUI q = AddText(qBox.transform, "?", Lbl("?"), 20, FontStyles.Bold);
         Themed(q, ThemeToken.Accent);
         Stretch(q.rectTransform);
         GameObject clueText = CreateRect("Text", clue.transform);
@@ -1052,7 +1049,7 @@ public static partial class AnamorphARUIFlowBuilder
 
         RectTransform column = CreateScrollColumn(safe, 0, NavHeight, new RectOffset(24, 24, 28, 24), 8);
 
-        TextMeshProUGUI label = AddColumnText(column, Px("COLLECTION"), 12, ThemeToken.Accent);
+        TextMeshProUGUI label = AddColumnText(column, Lbl("COLLECTION"), 12, ThemeToken.Accent);
         label.characterSpacing = LetterSpacing(3, 12);
 
         // collTitle (trái) + "n / 5" (phải).
@@ -1063,7 +1060,7 @@ public static partial class AnamorphARUIFlowBuilder
         Stretch(title.rectTransform);
         title.rectTransform.offsetMax = new Vector2(-90, 0);
         EnableAutoSize(title, 20, 30);
-        TextMeshProUGUI count = AddText(titleRow, "Count", Px("0 / 5"), 20, FontStyles.Bold);
+        TextMeshProUGUI count = AddText(titleRow, "Count", Lbl("0 / 5"), 20, FontStyles.Bold);
         Themed(count, ThemeToken.Ink);
         count.alignment = TextAlignmentOptions.MidlineRight;
         SetRect(count.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(90, 0));
@@ -1116,7 +1113,7 @@ public static partial class AnamorphARUIFlowBuilder
         unsolved.type = Image.Type.Tiled;
         unsolved.pixelsPerUnitMultiplier = 1f;
         Stretch(unsolved.rectTransform);
-        TextMeshProUGUI q = AddText(unsolved.transform, "?", Px("?"), 22, FontStyles.Bold);
+        TextMeshProUGUI q = AddText(unsolved.transform, "?", Lbl("?"), 22, FontStyles.Bold);
         Themed(q, ThemeToken.Accent);
         Stretch(q.rectTransform);
 
@@ -1716,13 +1713,13 @@ public static partial class AnamorphARUIFlowBuilder
         SetRect((RectTransform)playStrip.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
             new Vector2(0, -72), new Vector2(-40, 44));
 
-        // Số % (Pixelify 30 đậm, chữ kem trên nền tối mờ bo 14).
-        PillFit percent = AddLabelPill(safe, "Percent", Px("0%"), ThemeToken.Pale, ThemeToken.Ink, 30, bold: false,
+        // Số % (Noto Sans TC Bold 28, chữ kem trên nền tối mờ bo 14).
+        PillFit percent = AddLabelPill(safe, "Percent", Lbl("0%"), ThemeToken.Pale, ThemeToken.Ink, 28, bold: false,
             padding: new Vector2(16, 2), radius: 14,
             anchor: new Vector2(0.5f, 1), pivot: new Vector2(0.5f, 1), position: new Vector2(0, -132));
         FixedColor(percent.GetComponent<Image>(), HudPill);
         FixedColor(percent.text, HudText);
-        percent.text.fontStyle = FontStyles.Bold;
+        percent.text.characterSpacing = LetterSpacing(1, 28);
         percent.Fit();
         screen.percentText = percent.text;
 
@@ -2900,11 +2897,16 @@ public static partial class AnamorphARUIFlowBuilder
         var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var text = go.GetComponent<TextMeshProUGUI>();
-        TMP_FontAsset font = spec.font == FontKind.Pixel ? _pixelFont : _bodyFont;
+        bool label = spec.font == FontKind.Label;
+        TMP_FontAsset font = label ? _boldFont : _bodyFont;
         if (font != null) text.font = font;
         text.text = PreviewText(spec);
         text.fontSize = size;
-        text.fontStyle = style;
+        // Nhãn đã dùng file Bold thật: bỏ cờ Bold để TMP không tô đậm giả thêm lần nữa.
+        text.fontStyle = label ? style & ~FontStyles.Bold : style;
+        // Nhãn thường được giãn chữ; TMP bỏ phần giãn ở cặp có kerning (C-O, T-I…) làm khoảng cách không đều → tắt kerning.
+        if (label)
+            text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
         text.alignment = TextAlignmentOptions.Center;
         text.raycastTarget = false;
 

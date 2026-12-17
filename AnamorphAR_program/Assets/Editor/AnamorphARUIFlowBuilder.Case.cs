@@ -242,14 +242,14 @@ public static partial class AnamorphARUIFlowBuilder
         SetRect(objective.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 5), new Vector2(0, 22));
         EnableAutoSize(objective, 10, 14);
 
-        // Số manh mối: viên thuốc Pale, kính lúp pixel bên trái, chữ Pixelify. Rộng theo chữ; phần chữ mục tiêu co lại nhường chỗ.
+        // Số manh mối: viên thuốc Pale, kính lúp pixel bên trái, chữ Noto Bold. Rộng theo chữ; phần chữ mục tiêu co lại nhường chỗ.
         Image pill = AddRoundedImage(fill.transform, "Clue Count", ThemeToken.Pale, 10);
         SetRect(pill.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(64, 26));
         GameObject glass = BuildPixelIcon(pill.transform, "Magnifier", MagnifierPixels, 1.5f);
         var glassRect = (RectTransform)glass.transform;
         glassRect.anchorMin = glassRect.anchorMax = new Vector2(0, 0.5f);
         glassRect.anchoredPosition = new Vector2(8 + 6, 0);
-        TextMeshProUGUI count = AddText(pill.transform, "Count", Px("0/0"), 13, FontStyles.Normal);
+        TextMeshProUGUI count = AddDigitText(pill.transform, "Count", "0/0", 13);
         Themed(count, ThemeToken.Ink);
         count.alignment = TextAlignmentOptions.MidlineLeft;
         count.textWrappingMode = TextWrappingModes.NoWrap;
@@ -454,6 +454,7 @@ public static partial class AnamorphARUIFlowBuilder
         foreach ((string label, UnityAction action) in presets)
             BuildDashedButton(debugCard, "Preset " + label, 40, action, Lit(label), out _);
         AddCaseDebugD2(debugCard, debug);
+        AddCaseDebugD3(debugCard, debug);
     }
 }
 #endif

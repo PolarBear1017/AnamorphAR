@@ -18,20 +18,19 @@ public static class FirstLightFontTools
 {
     public const string NotoTCFolder = "Assets/Fonts/NotoSansTC";
     private const string WenKaiFolder = "Assets/Fonts/LXGWWenKaiTC";
-    public const string PixelifyFolder = "Assets/Fonts/PixelifySans";
 
     public const string CsvAssetPath = "Assets/Resources/Localization/UI_Localization.csv";
     private const string CsvSourceRelative = "../Document/UI_Localization.csv"; // tính từ thư mục AnamorphAR_program
 
     /// <summary>Chữ cố định không nằm trong CSV nhưng vẫn hiện trên màn hình.</summary>
     public const string FixedBodyText = "First Light TAP TO START · 輕觸開始 ✓";
-    public const string FixedPixelText = "PERSPECTIVE PUZZLE 0123456789% / ";
+    /// <summary>Nhãn viết hoa / số cố định (font Noto Sans TC Bold).</summary>
+    public const string FixedLabelText = "FIRST LIGHT COLLECTION 100% · COMPLETE! 0123456789% / ?";
 
     // ---------- Tìm font ----------
 
     public static TMP_FontAsset BodyFont => FindFont(NotoTCFolder, "Regular");
     public static TMP_FontAsset BodyBoldFont => FindFont(NotoTCFolder, "Bold");
-    public static TMP_FontAsset PixelFont => FindFont(PixelifyFolder, "Regular");
     /// <summary>Chữ kiểu viết tay của 偵探筆記本 (Phần D2): LXGW WenKai TC Bold.</summary>
     public static TMP_FontAsset HandwrittenFont => FindFont(WenKaiFolder, "Bold");
 
@@ -103,12 +102,11 @@ public static class FirstLightFontTools
     [MenuItem("AnamorphAR/Setup Fonts")]
     public static void SetupFonts()
     {
-        TMP_FontAsset body = BodyFont, bold = BodyBoldFont, pixel = PixelFont;
+        TMP_FontAsset body = BodyFont, bold = BodyBoldFont;
 
         var missing = new List<string>();
         if (body == null) missing.Add($"{NotoTCFolder}/NotoSansTC-Regular SDF");
         if (bold == null) missing.Add($"{NotoTCFolder}/NotoSansTC-Bold SDF");
-        if (pixel == null) missing.Add($"{PixelifyFolder}/PixelifySans-Regular SDF");
         if (missing.Count > 0)
         {
             EditorUtility.DisplayDialog("Setup Fonts",
@@ -117,7 +115,7 @@ public static class FirstLightFontTools
             return;
         }
 
-        foreach (TMP_FontAsset font in new[] { body, bold, pixel })
+        foreach (TMP_FontAsset font in new[] { body, bold })
         {
             font.isMultiAtlasTexturesEnabled = true; // chữ Hán nhiều → cho phép thêm trang atlas
             if (font.atlasPopulationMode != AtlasPopulationMode.Dynamic)
@@ -128,17 +126,16 @@ public static class FirstLightFontTools
             .Where(font => font != null).ToList();
         bold.fallbackFontAssetTable = new[] { FindFont(WenKaiFolder, "Bold") }
             .Where(font => font != null).ToList();
-        pixel.fallbackFontAssetTable = new List<TMP_FontAsset> { body };
 
         // Chữ đậm (Bold) dùng file Noto Sans TC Bold thật thay vì tô đậm giả.
         body.fontWeightTable[7].regularTypeface = bold;
 
-        foreach (TMP_FontAsset font in new[] { body, bold, pixel })
+        foreach (TMP_FontAsset font in new[] { body, bold })
             EditorUtility.SetDirty(font);
         AssetDatabase.SaveAssets();
 
         EditorUtility.DisplayDialog("Setup Fonts",
-            "Đã cài xong:\n• Noto Sans TC → dự phòng LXGW WenKai TC\n• Pixelify → dự phòng Noto Sans TC\n• Chữ đậm dùng Noto Sans TC Bold\n\nTiếp theo: AnamorphAR → Check Font Coverage.",
+            "Đã cài xong:\n• Noto Sans TC → dự phòng LXGW WenKai TC\n• Chữ đậm dùng Noto Sans TC Bold\n\nTiếp theo: AnamorphAR → Check Font Coverage.",
             "OK");
     }
 
@@ -147,7 +144,7 @@ public static class FirstLightFontTools
     [MenuItem("AnamorphAR/Check Font Coverage")]
     public static void CheckCoverage()
     {
-        TMP_FontAsset body = BodyFont, pixel = PixelFont;
+        TMP_FontAsset body = BodyFont, bold = BodyBoldFont;
         if (body == null)
         {
             EditorUtility.DisplayDialog("Font Coverage", "Chưa có Font Asset Noto Sans TC. Chạy Setup Fonts trước.", "OK");
@@ -179,13 +176,13 @@ public static class FirstLightFontTools
                 : $"  {lang}: THIẾU {missingChars.Count} ký tự → {Describe(missingChars)}");
         }
 
-        if (pixel != null)
+        if (bold != null)
         {
-            List<uint> pixelMissing = Missing(pixel, FixedPixelText);
-            allOk &= pixelMissing.Count == 0;
-            report.AppendLine(pixelMissing.Count == 0
-                ? "  Pixelify (nhãn số): đủ ✔"
-                : $"  Pixelify (nhãn số): THIẾU → {Describe(pixelMissing)}");
+            List<uint> labelMissing = Missing(bold, FixedLabelText);
+            allOk &= labelMissing.Count == 0;
+            report.AppendLine(labelMissing.Count == 0
+                ? "  Noto Bold (nhãn viết hoa / số): đủ ✔"
+                : $"  Noto Bold (nhãn viết hoa / số): THIẾU → {Describe(labelMissing)}");
         }
 
         if (allOk)
@@ -218,7 +215,7 @@ public static class FirstLightFontTools
     public static void ClearDynamicData()
     {
         int count = 0;
-        foreach (TMP_FontAsset font in new[] { BodyFont, BodyBoldFont, PixelFont })
+        foreach (TMP_FontAsset font in new[] { BodyFont, BodyBoldFont })
         {
             if (font == null || font.atlasPopulationMode != AtlasPopulationMode.Dynamic)
                 continue;

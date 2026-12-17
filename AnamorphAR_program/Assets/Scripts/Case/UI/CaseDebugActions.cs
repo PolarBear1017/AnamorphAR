@@ -85,4 +85,20 @@ public static class CaseDebugActions
         }
         CaseUI.TryUseHeldOn(target);
     }
+
+    // ---------- D3 ----------
+
+    /// <summary>"Mở khoá ngăn kéo lab" / "Mở tủ trưng bày": mở bảng mật mã (khoá đã mở → chế độ thử, không ghi trạng thái).</summary>
+    public static void OpenLock(string lockId)
+    {
+        if (!CaseUI.OpenLock(lockId, force: true))
+            Debug.Log($"[Case Debug] Không mở được bảng mật mã {lockId}.");
+    }
+
+    /// <summary>"Bắt đầu đối chất": mở màn 對質 kể cả khi chưa đủ điều kiện (chứng cứ vẫn lấy từ sổ tay).</summary>
+    public static void StartConfrontation(string suspectId)
+    {
+        if (!CaseUI.StartConfrontation(suspectId, force: true))
+            Debug.Log($"[Case Debug] Không mở được màn đối chất {suspectId}.");
+    }
 }

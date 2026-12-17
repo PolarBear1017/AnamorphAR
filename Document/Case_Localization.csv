@@ -50,8 +50,8 @@ loc_teach2,第二教學大樓,Second Teaching Building,Giảng đường số 2
 loc_teach2_desc,陳宇翔說他整晚都在這裡的教室讀書。,Chen Yu-xiang says he studied in a classroom here all evening.,Trần Vũ Tường nói cả tối cậu ấy ngồi học trong phòng học ở đây.
 loc_teach1,第一教學大樓,First Teaching Building,Giảng đường số 1
 loc_teach1_desc,工友張志明的值班室在這裡，也是與陳宇翔對質的地方。,Custodian Zhang Zhi-ming's duty room is here. This is also where you will confront Chen Yu-xiang.,"Phòng trực của nhân viên Trương Chí Minh ở đây, cũng là nơi đối chất với Trần Vũ Tường."
-loc_locker,學生置物櫃區,Student Locker Area,Khu tủ đồ sinh viên
-loc_locker_desc,失竊的檔案，也許就藏在這裡的某個置物櫃裡。,The stolen file may be hidden in one of the lockers here.,Hồ sơ bị mất có thể đang được giấu trong một tủ đồ ở đây.
+loc_locker,校史館,NTUT History Museum,Bảo tàng Lịch sử Trường
+loc_locker_desc,失竊的檔案，也許就藏在臺北科技大學校史館的某個展示櫃裡。,The stolen file may be hidden in one of the display cases at the National Taipei University of Technology History Museum.,Hồ sơ bị mất có thể đang được giấu trong một tủ trưng bày ở Bảo tàng Lịch sử Trường Đại học Khoa học Kỹ thuật Quốc lập Đài Bắc.
 case_locked_after_redhouse,完成紅樓調查後開放,Opens after you investigate the Red House,Mở sau khi điều tra xong Hồng Lâu
 case_locked_after_accuse,指認犯人後開放,Opens after you name the culprit,Mở sau khi chỉ ra thủ phạm
 sus_lin,林子謙,Lin Zi-qian,Lâm Tử Khiêm
@@ -61,10 +61,19 @@ sus_chen,陳宇翔,Chen Yu-xiang,Trần Vũ Tường
 sus_chen_role,資工系學生,Computer Science student,Sinh viên ngành Khoa học Máy tính
 sus_chen_alibi,「我當天晚上 19:00 到 20:00 都在第二教學大樓的教室讀書，沒有離開過。」,"""That night from 19:00 to 20:00 I was studying in a classroom in the Second Teaching Building. I never left.""","""Tối hôm đó từ 19:00 đến 20:00 tôi ngồi học trong phòng học ở Giảng đường số 2, không hề rời đi."""
 sus_chen_motive,他發現紅樓裡的研究紀錄被人竄改，真正參與者的名字遭到刪除；透過正式管道申請未果，於是決定自己取回。,"He found that a research record kept in the Red House had been altered and the names of the people who really took part had been removed. When official requests went nowhere, he decided to take it back himself.","Cậu phát hiện hồ sơ nghiên cứu ở Hồng Lâu đã bị sửa, tên những người thật sự tham gia bị xoá; xin qua kênh chính thức không được nên tự lấy lại."
-st_chen_1,「我當天晚上 19:00 到 20:00 都在第二教學大樓的教室讀書。」,"""That night from 19:00 to 20:00 I was studying in a classroom in the Second Teaching Building.""","""Tối hôm đó từ 19:00 đến 20:00 tôi ngồi học trong phòng học ở Giảng đường số 2."""
-st_chen_1_press,「期末考快到了，我一整晚都在看書。」,"""Finals are coming. I was reading all night.""","""Sắp thi cuối kỳ rồi, cả tối tôi chỉ đọc sách thôi."""
-st_chen_2,「這段時間我一直待在教室，沒有離開過。」,"""I stayed in the classroom the whole time. I never left.""","""Suốt thời gian đó tôi ở trong phòng học, không hề rời đi."""
+st_chen_1,「那天晚上，我去第二教學大樓的教室讀書。」,"""That night I went to a classroom in the Second Teaching Building to study.""","""Tối hôm đó tôi đến phòng học ở Giảng đường số 2 để đọc sách."""
+st_chen_1_press,「期末考快到了，那棟樓晚上的教室比較安靜。」,"""Finals are coming. The classrooms in that building are quieter at night.""","""Sắp thi cuối kỳ rồi, buổi tối phòng học ở toà đó yên tĩnh hơn."""
+st_chen_2,「19:00 到 20:00 這段時間，我一直待在教室，沒有離開過。」,"""From 19:00 to 20:00 I stayed in the classroom the whole time. I never left.""","""Từ 19:00 đến 20:00 tôi ở trong phòng học suốt, không hề rời đi."""
 st_chen_2_press,「不信的話，你可以去問啊。我真的一直都在。」,"""If you don't believe me, go ask around. I really was there the whole time.""","""Không tin thì cứ đi hỏi đi. Tôi thật sự ở đó suốt."""
+st_chen_3,「教室裡只有我一個人，所以沒有人看到我。」,"""I was the only one in the classroom, so nobody saw me.""","""Trong phòng chỉ có mình tôi, nên không ai thấy tôi cả."""
+st_chen_3_press,「晚上大家都回宿舍了。一個人讀書比較專心。」,"""Everyone goes back to the dorms at night. It's easier to focus alone.""","""Buổi tối mọi người về ký túc xá hết rồi. Học một mình dễ tập trung hơn."""
+st_chen_4,「我在準備演算法的期末考，讀得太專心，根本沒注意時間。」,"""I was preparing for my algorithms final. I was so focused I didn't notice the time.""","""Tôi đang ôn thi cuối kỳ môn Thuật toán, tập trung quá nên chẳng để ý giờ giấc."""
+st_chen_4_press,"「最近壓力很大……
+能專心的時候，我不想被任何人打擾。」","""I've been under a lot of pressure lately...
+When I can focus, I don't want anyone bothering me.""","""Dạo này áp lực lắm...
+Lúc tập trung được thì tôi không muốn ai làm phiền."""
+st_chen_5,「讀書的時候我習慣把手機關機，所以那天沒人聯絡得到我。」,"""I always switch my phone off when I study, so nobody could reach me that night.""","""Lúc học tôi hay tắt điện thoại, nên tối đó không ai liên lạc được với tôi."""
+st_chen_5_press,「考試前我都這樣。這有什麼奇怪的？」,"""I always do that before exams. What's so strange about it?""","""Trước kỳ thi tôi đều vậy. Có gì lạ đâu?"""
 sus_zhang,張志明,Zhang Zhi-ming,Trương Chí Minh
 sus_zhang_role,校園工友（保管紅樓備用鑰匙）,Campus custodian (keeps the Red House spare key),Nhân viên trường (giữ chìa dự phòng Hồng Lâu)
 sus_zhang_alibi,「19:00 到 20:00，我在其他大樓巡查。」,"""From 19:00 to 20:00 I was patrolling other buildings.""","""Từ 19:00 đến 20:00 tôi đi tuần ở các toà nhà khác."""
@@ -82,7 +91,7 @@ clue_footprint,泥土鞋印,Muddy footprint,Dấu giày dính bùn
 clue_footprint_desc,檔案櫃前留下的泥土鞋印，鞋底紋路很特別。,A muddy footprint in front of the cabinet with a distinctive sole pattern.,"Dấu giày dính bùn trước tủ hồ sơ, hoa văn đế giày rất đặc biệt."
 clue_footprint_proves,犯人曾站在檔案櫃前。,The culprit stood in front of the cabinet.,Thủ phạm từng đứng trước tủ hồ sơ.
 clue_codenote,密碼紙條,Code note,Mảnh giấy mật mã
-clue_codenote_desc,實驗室角落的一張紙條，寫著抽屜密碼的提示。,A note in the corner of the lab with a hint for the drawer code.,"Mảnh giấy ở góc phòng thí nghiệm, ghi gợi ý mật mã ngăn kéo."
+clue_codenote_desc,抽屜密碼：我進實驗室的時間＋離開的時間（只寫幾點）,Drawer code: the time I came into the lab + the time I left (hours only),Mật mã ngăn kéo: giờ tôi vào phòng thí nghiệm + giờ tôi ra về (chỉ ghi số giờ)
 clue_labbook,實驗室登記簿,Lab sign-in book,Sổ đăng ký phòng thí nghiệm
 clue_labbook_desc,登記簿記錄林子謙 19:00 進入實驗室，21:05 才離開。,The book shows Lin Zi-qian entered the lab at 19:00 and left at 21:05.,Sổ ghi Lâm Tử Khiêm vào phòng thí nghiệm lúc 19:00 và rời đi lúc 21:05.
 clue_labbook_proves,林子謙案發時確實在實驗室。,Lin Zi-qian really was in the lab at the time.,Lâm Tử Khiêm thật sự ở phòng thí nghiệm lúc xảy ra vụ việc.
@@ -108,7 +117,7 @@ clue_print_sample_desc,從陳宇翔的水壺上採到的指紋。,Fingerprints l
 clue_sole,鞋底紋路紀錄,Shoe sole record,Ảnh hoa văn đế giày
 clue_sole_desc,陳宇翔球鞋鞋底的照片與紋路紀錄。,A photo and pattern record of the sole of Chen Yu-xiang's sneakers.,Ảnh và bản ghi hoa văn đế giày thể thao của Trần Vũ Tường.
 clue_safenote,提示紙條,Hint note,Mảnh giấy gợi ý
-clue_safenote_desc,紙條上寫著：「保險箱密碼：離館時間＋檔案編號」。,"The note says: ""Safe code: time of leaving the building + file number.""","Mảnh giấy ghi: ""Mật mã két: giờ rời toà nhà + số hồ sơ."""
+clue_safenote_desc,紙條上寫著：「展示櫃密碼：離館時間＋檔案編號」。,"The note says: ""Display case code: time of leaving the building + file number.""","Mảnh giấy ghi: ""Mật mã tủ trưng bày: giờ rời toà nhà + số hồ sơ."""
 clue_print_match,指紋比對結果,Fingerprint match,Kết quả so vân tay
 clue_print_match_desc,檔案櫃上的指紋與陳宇翔的指紋樣本一致。（遊戲內的鑑定資料）,The fingerprint on the cabinet matches Chen Yu-xiang's sample. (In-game forensic data.),Dấu vân tay trên tủ khớp với mẫu vân tay của Trần Vũ Tường. (Dữ liệu giám định trong game.)
 clue_print_match_proves,陳宇翔碰過被撬開的檔案櫃。,Chen Yu-xiang touched the forced cabinet.,Trần Vũ Tường đã chạm vào tủ bị cạy.
@@ -116,17 +125,55 @@ clue_shoe_match,鞋印比對結果,Footprint match,Kết quả so dấu giày
 clue_shoe_match_desc,現場的泥土鞋印與陳宇翔的鞋底紋路一致。（遊戲內的鑑定資料）,The muddy footprint at the scene matches Chen Yu-xiang's sole pattern. (In-game forensic data.),Dấu giày bùn ở hiện trường khớp với hoa văn đế giày của Trần Vũ Tường. (Dữ liệu giám định trong game.)
 clue_shoe_match_proves,陳宇翔曾站在檔案櫃前。,Chen Yu-xiang stood in front of the cabinet.,Trần Vũ Tường từng đứng trước tủ hồ sơ.
 clue_mystery,神秘檔案,Mysterious file,Hồ sơ bí ẩn
-clue_mystery_desc,置物櫃裡找到的檔案，封面印著編號 27。,The file found in the locker. Its cover is stamped with the number 27.,"Hồ sơ tìm thấy trong tủ đồ, bìa in số 27."
+clue_mystery_desc,校史館展示櫃裡找到的檔案，封面印著編號 27。,The file found in the History Museum display case. Its cover is stamped with the number 27.,"Hồ sơ tìm thấy trong tủ trưng bày ở Bảo tàng Lịch sử Trường, bìa in số 27."
 msg_lift_print,撒上指紋採集粉……檔案櫃上浮現了一枚指紋！,You dust the powder... a fingerprint appears on the cabinet!,Rắc bột lấy dấu... một dấu vân tay hiện ra trên tủ!
 msg_lift_sample,從水壺上採到了清楚的指紋樣本。,You lift a clear fingerprint sample from the water bottle.,Lấy được mẫu vân tay rõ nét từ bình nước.
 msg_access_full,兩張門禁紀錄拼起來了！,The two halves of the access log fit together!,Hai nửa nhật ký ra vào đã ghép lại!
 msg_print_match,比對完成：指紋一致！,Comparison done: the fingerprints match!,So khớp xong: dấu vân tay trùng khớp!
 msg_shoe_match,比對完成：鞋印一致！,Comparison done: the footprints match!,So khớp xong: dấu giày trùng khớp!
 lock_drawer,實驗室抽屜,Lab drawer,Ngăn kéo phòng thí nghiệm
-lock_drawer_hint,密碼紙條上似乎藏著四位數密碼。,The code note seems to hide a four-digit code.,Mảnh giấy mật mã hình như chứa mã 4 chữ số.
-lock_locker,置物櫃保險箱,Locker safe,Két trong tủ đồ
-lock_locker_hint,保險箱密碼：離館時間＋檔案編號。,Safe code: time of leaving the building + file number.,Mật mã két: giờ rời toà nhà + số hồ sơ.
+lock_drawer_hint,林助教說他幾點到幾點在實驗室？,"What hours did TA Lin say he was in the lab, from when to when?",Trợ giảng Lâm nói anh ấy ở phòng thí nghiệm từ mấy giờ đến mấy giờ?
+lock_locker,校史館展示櫃,History Museum display case,Tủ trưng bày bảo tàng
+lock_locker_hint,展示櫃密碼：離館時間＋檔案編號。,Display case code: time of leaving the building + file number.,Mật mã tủ trưng bày: giờ rời toà nhà + số hồ sơ.
+lock_try,開鎖,Open,Mở khoá
+lock_delete,刪除,Delete,Xoá
+lock_confirm,確認,OK,Xác nhận
+lock_wrong,密碼錯誤,Wrong code,Sai mật mã
+lock_correct,喀嚓！鎖開了,Click! It's open,Cạch! Mở rồi
+lock_hint,提示,Hint,Gợi ý
+lock_already,已經打開了,It's already open,Đã mở rồi
+lock_opened_msg,鎖打開了！,The lock is open!,Đã mở được khoá!
 con_left_rebuttal,門禁紀錄顯示，你 18:50 進入第二教學大樓，19:05 就離開了，之後再也沒有進去過！,"The access log shows you entered the Second Teaching Building at 18:50 and left at 19:05, and you never went back in!","Nhật ký ra vào cho thấy cậu vào Giảng đường số 2 lúc 18:50, rời đi lúc 19:05, và sau đó không hề quay lại!"
+confront_title,對質,Confrontation,Đối chất
+confront_testimony_n,證詞 %s,Testimony %s,Lời khai %s
+confront_credibility,可信度,Credibility,Độ tin cậy
+confront_press,追問,Press,Hỏi dồn
+confront_present,出示證據,Present evidence,Đưa chứng cứ
+confront_objection,異議！,Objection!,Phản đối!
+confront_reset,重新整理思緒……從頭再聽一次證詞。,Let me collect my thoughts... and hear the testimony again from the start.,Sắp xếp lại suy nghĩ... nghe lại lời khai từ đầu.
+confront_start,開始對質,Start confrontation,Bắt đầu đối chất
+confront_replay,重看對質,Replay confrontation,Xem lại đối chất
+confront_replay_tag,重看,Replay,Xem lại
+confront_locked,還不能對質：先完成其他地點的調查。,You can't confront him yet: finish investigating the other locations first.,Chưa thể đối chất: hãy điều tra xong các địa điểm khác trước.
+confront_speaker_you,你,You,Bạn
+confront_press_line,可以說得更詳細一點嗎？,Could you be more specific?,Cậu nói rõ hơn được không?
+confront_intro_1,陳宇翔同學，關於紅樓檔案室失竊的那天晚上，我想再跟你確認一次。,"Chen Yu-xiang, I'd like to go over the night of the Red House archive theft with you once more.","Trần Vũ Tường, tôi muốn xác nhận lại với cậu chuyện tối hôm phòng lưu trữ Hồng Lâu bị mất trộm."
+confront_intro_2,"「又是這件事？我說過了，那天晚上我在讀書。
+好吧，我再說一次。」","""This again? I told you, I was studying that night.
+Fine, I'll say it one more time.""","""Lại chuyện đó à? Tôi nói rồi, tối đó tôi ngồi học.
+Thôi được, tôi nói lại lần nữa."""
+confront_intro_3,仔細聽他的證詞，找出和證據對不上的地方。,Listen closely to his testimony and find the part that doesn't match the evidence.,Nghe kỹ lời khai và tìm chỗ không khớp với chứng cứ.
+confront_wrong_1,「這跟我說的有什麼關係？」,"""What does that have to do with what I said?""","""Cái đó thì liên quan gì tới lời tôi nói?"""
+confront_wrong_2,「你拿這個給我看是什麼意思？我聽不懂。」,"""Why are you showing me this? I don't get it.""","""Cậu đưa tôi xem cái này là ý gì? Tôi không hiểu."""
+confront_wrong_3,「偵探，你是認真的嗎？這證明不了什麼。」,"""Detective, are you serious? That doesn't prove anything.""","""Thám tử, cậu nghiêm túc đấy à? Cái này chẳng chứng minh được gì."""
+confront_break_1,「那、那個門禁紀錄……一定是機器壞了！」,"""Th-that access log... the machine must be broken!""","""C-cái nhật ký ra vào đó... chắc chắn là máy hỏng rồi!"""
+confront_break_2,「……不。我……七點多就離開第二教學大樓了。」,"""...No. I... I left the Second Teaching Building a little after seven.""","""...Không. Tôi... hơn bảy giờ một chút là tôi đã rời Giảng đường số 2."""
+confront_outro_1,你的不在場證明已經不成立了。接下來，就看證據會指向誰。,"Your alibi no longer holds. Now let's see who the evidence points to.","Chứng cứ ngoại phạm của cậu không còn đứng vững. Giờ hãy xem chứng cứ chỉ về ai."
+confront_outro_2,「……我沒什麼好說的了。」,"""...I have nothing more to say.""","""...Tôi không còn gì để nói nữa."""
+confront_result_title,對質成功,Confrontation won,Đối chất thành công
+confront_result,陳宇翔聲稱 19:00 到 20:00 一直待在第二教學大樓，但門禁紀錄顯示他 19:05 就離開，之後沒有再進入。他的不在場證明不成立。,"Chen Yu-xiang claimed he stayed in the Second Teaching Building from 19:00 to 20:00, but the access log shows he left at 19:05 and never went back in. His alibi does not hold.","Trần Vũ Tường khai ở Giảng đường số 2 suốt từ 19:00 đến 20:00, nhưng nhật ký ra vào cho thấy cậu rời đi lúc 19:05 và không quay lại. Chứng cứ ngoại phạm không đứng vững."
+confront_result_statement,被推翻的證詞,Testimony disproved,Lời khai bị bác bỏ
+confront_next,下一步：指認犯人,Next: name the culprit,Bước tiếp theo: chỉ ra thủ phạm
 acc_wrong_person,這個人有不在場證明，再想想看。,This person has an alibi. Think again.,Người này có bằng chứng ngoại phạm. Hãy nghĩ lại.
 acc_wrong_evidence,這些證據還不足以證明他的罪行，請重新選擇關鍵證據。,This evidence isn't enough to prove it. Choose the key evidence again.,Những chứng cứ này chưa đủ chứng minh. Hãy chọn lại chứng cứ then chốt.
 acc_correct,真相大白！犯人就是陳宇翔。,The truth is out! The culprit is Chen Yu-xiang.,Sự thật đã sáng tỏ! Thủ phạm chính là Trần Vũ Tường.
@@ -153,7 +200,7 @@ obj_redhouse,前往紅樓調查案發現場,Go to the Red House and investigate 
 obj_others,調查其他地點（%s）,Investigate the other locations (%s),Điều tra các địa điểm khác (%s)
 obj_confront,回到第一教學大樓與陳宇翔對質,Return to the First Teaching Building and confront Chen Yu-xiang,Quay lại Giảng đường số 1 đối chất với Trần Vũ Tường
 obj_accuse,指認犯人,Name the culprit,Chỉ ra thủ phạm
-obj_locker,前往學生置物櫃區,Go to the Student Locker Area,Đến khu tủ đồ sinh viên
+obj_locker,前往校史館,Go to the History Museum,Đến Bảo tàng Lịch sử Trường
 obj_report,完成結案報告,Complete the case report,Hoàn thành báo cáo kết án
 obj_done,案件已結案,Case closed,Vụ án đã khép lại
 caseInbox,收件匣,Inbox,Hộp thư đến
@@ -206,6 +253,9 @@ nb_puzzle,視角謎題,Perspective puzzle,Câu đố góc nhìn
 nb_back,返回,Back,Quay lại
 nb_close,關閉,Close,Đóng
 nb_location_clues,線索 %s,Clues %s,Manh mối %s
+align_done,完成！,Complete!,Hoàn thành!
+nb_present_pick,選擇要出示的證據,Choose the evidence to present,Chọn chứng cứ để đưa ra
+nb_present,出示,Present,Đưa ra
 sus_status_investigating,調查中,Investigating,Đang điều tra
 sus_status_cleared,已排除,Cleared,Đã loại trừ
 sus_status_contradicted,說詞矛盾,Contradiction,Lời khai mâu thuẫn
@@ -214,7 +264,7 @@ scan_hint_redhouse,檢查檔案櫃和地上的痕跡,Check the cabinet and the m
 scan_hint_science,在實驗室裡找找密碼的線索,Look around the lab for a clue to the code,Tìm manh mối mật mã trong phòng thí nghiệm
 scan_hint_teach2,找出散落的門禁紀錄,Find the scattered access log pages,Tìm các trang nhật ký ra vào bị rơi
 scan_hint_teach1,搜查值班室裡的紀錄與物品,Search the duty room's records and belongings,Lục soát sổ sách và đồ vật trong phòng trực
-scan_hint_locker,找到藏著檔案的置物櫃,Find the locker hiding the file,Tìm tủ đồ đang giấu hồ sơ
+scan_hint_locker,找到藏著檔案的展示櫃,Find the display case hiding the file,Tìm tủ trưng bày đang giấu hồ sơ
 hud_tap_target,點擊查看,Tap to inspect,Chạm để xem
 hintDir_E,"往右移動","Move right","Di chuyển sang phải"
 hintDir_NE,"往右上移動","Move up and right","Di chuyển lên phía phải"

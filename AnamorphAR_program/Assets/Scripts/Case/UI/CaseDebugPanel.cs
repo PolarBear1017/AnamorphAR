@@ -24,6 +24,11 @@ public sealed class CaseDebugPanel : MonoBehaviour
     public void SimulateCycleFocus() => CaseDebugActions.CycleFocus();
     public void SimulateUseHeld() => CaseDebugActions.UseHeldOnTarget();
 
+    // D3 — bảng mật mã, 對質.
+    public void OpenDrawerLock() => CaseDebugActions.OpenLock("lock_drawer");
+    public void OpenLockerLock() => CaseDebugActions.OpenLock("lock_locker");
+    public void StartChenConfrontation() => CaseDebugActions.StartConfrontation("sus_chen");
+
     private static void Apply(CaseDebugPreset preset)
     {
         if (CaseService.Current is MockCaseState mock)
