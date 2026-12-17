@@ -9,5 +9,8 @@ EditorBuildSettings:
     path: Assets/Scenes/TestScene_UI_Integration.unity
     guid: afa0c92e93817da41bb59a2cd621149e
   m_configObjects:
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 76297ed1f1fd94e7eb64d2f063014528, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: f43d43ba39ca5418d93774feab90f086, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: cddf5692701c644e8b42d4f40613cb4a, type: 2}
