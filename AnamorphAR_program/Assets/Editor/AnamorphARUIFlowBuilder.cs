@@ -1754,7 +1754,7 @@ public static partial class AnamorphARUIFlowBuilder
         // Sprite vẽ hướng 45° (lên-phải); PuzzleHintPresenter.arrowBaseAngleDeg = 45 bù góc này khi xoay.
         GameObject arrow = BuildPixelIcon(hintLayer.transform, "Arrow", HintArrowPixels, 8);
         ((RectTransform)arrow.transform).anchoredPosition = new Vector2(0, 74); // HintArrowLayout đặt lại theo màn thật
-        PillFit hintPill = AddLabelPill(hintLayer.transform, "Label", K("turnHint"), ThemeToken.Warm, ThemeToken.OnWarm, 14, bold: true,
+        PillFit hintPill = AddLabelPill(hintLayer.transform, "Label", K("hintFrontRight"), ThemeToken.Warm, ThemeToken.OnWarm, 14, bold: true,
             padding: new Vector2(12, 4), radius: 10,
             anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 1), position: new Vector2(0, 20));
         // Mũi tên luôn nằm giữa "%"/"Giữ yên" và câu gợi ý, chừa 8 px kể cả khi xoay (không đè "%" trên màn ngắn).

@@ -235,26 +235,31 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
         return targetSolved[index];
     }
 
-    /// <summary>取得指定視點的友善顯示名稱（供多視角 HUD 與指引文字顯示）。</summary>
+    /// <summary>取得指定視點的友善多語系顯示名稱（供多視角 HUD 與指引文字顯示）。</summary>
     public string GetTargetDisplayName(int index)
     {
+        string viewIndex = (index + 1).ToString();
         if (targetTransforms == null || index < 0 || index >= targetTransforms.Length || targetTransforms[index] == null)
         {
-            return $"視角 {index + 1}";
+            return LocalizationManager.Format("viewLabelTpl", viewIndex, viewIndex);
         }
 
         string rawName = targetTransforms[index].name;
+        string localizedTargetName;
         if (string.Equals(rawName, "EarthView", StringComparison.OrdinalIgnoreCase))
         {
-            return $"視角 {index + 1} · 地球";
+            localizedTargetName = LocalizationManager.Get("viewEarth");
         }
-
-        if (string.Equals(rawName, "JadeiteCabbageView", StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(rawName, "JadeiteCabbageView", StringComparison.OrdinalIgnoreCase))
         {
-            return $"視角 {index + 1} · 翠玉白菜";
+            localizedTargetName = LocalizationManager.Get("viewJadeiteCabbage");
+        }
+        else
+        {
+            localizedTargetName = rawName;
         }
 
-        return $"視角 {index + 1} · {rawName}";
+        return LocalizationManager.Format("viewLabelTpl", viewIndex, localizedTargetName);
     }
 
     /// <summary>取得下一個尚未完成之視點的友善顯示名稱（若皆完成則回傳空字串）。</summary>

@@ -944,7 +944,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36abf89d53589f4498364a9751ac9de2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
-  key: turnHint
+  key: hintFrontRight
   args: []
 --- !u!114 &541582674279847565
 MonoBehaviour:

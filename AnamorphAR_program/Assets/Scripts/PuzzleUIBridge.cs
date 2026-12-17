@@ -447,23 +447,23 @@ public class PuzzleUIBridge : MonoBehaviour
         {
             if (puzzleEvaluator.IsSolved || solved >= total)
             {
-                guidanceHeaderText.text = $"雙視角拼圖全部完成（{total}/{total}）！";
+                guidanceHeaderText.text = LocalizationManager.Format("multiViewAllDone", total.ToString(), total.ToString());
                 guidanceHeaderText.color = TextLockedColor;
             }
             else if (puzzleEvaluator.IsSnappingToTarget)
             {
-                guidanceHeaderText.text = "已對齊 100%！鏡頭自動校正展示中…";
+                guidanceHeaderText.text = LocalizationManager.Get("multiViewSnapping");
                 guidanceHeaderText.color = TextLockedColor;
             }
             else if (solved > 0)
             {
                 string nextName = puzzleEvaluator.GetNextUnsolvedTargetDisplayName();
-                guidanceHeaderText.text = $"已完成 {solved}/{total}！請繼續尋找：{nextName}";
+                guidanceHeaderText.text = LocalizationManager.Format("multiViewNext", solved.ToString(), total.ToString(), nextName);
                 guidanceHeaderText.color = TextLockedColor;
             }
             else
             {
-                guidanceHeaderText.text = $"雙視角關卡：請依序完成 {total} 個視角（{solved}/{total}）";
+                guidanceHeaderText.text = LocalizationManager.Format("multiViewStart", total.ToString(), solved.ToString(), total.ToString());
                 guidanceHeaderText.color = TextSubColor;
             }
         }
@@ -475,7 +475,7 @@ public class PuzzleUIBridge : MonoBehaviour
             int percent = Mathf.RoundToInt(puzzleEvaluator.GetTargetProgress(i) * 100f);
 
             row.nameText.text = puzzleEvaluator.GetTargetDisplayName(i);
-            row.progressText.text = isLocked ? "100%  已鎖定" : $"{percent}%";
+            row.progressText.text = isLocked ? LocalizationManager.Get("multiViewLocked") : $"{percent}%";
 
             row.background.color = isLocked ? RowLockedBg : RowNormalBg;
             row.nameText.color = isLocked ? TextLockedColor : TextNormalColor;
