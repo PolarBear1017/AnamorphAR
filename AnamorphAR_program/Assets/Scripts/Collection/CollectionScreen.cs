@@ -15,6 +15,12 @@ public sealed class CollectionScreen : MonoBehaviour
     public TMP_Text subLine;
     public RenameDialog renameDialog;
 
+    [Header("Phần D — 偵探筆記本")]
+    [Tooltip("Có vụ án: màn này mở sổ tay (chế độ tab) thay cho lưới cũ.")]
+    public CaseNotebook notebook;
+    [Tooltip("Lưới bộ sưu tập cũ (ẩn khi có vụ án).")]
+    public GameObject legacyContent;
+
     private void OnEnable()
     {
         ArtNames.OnChanged += Refresh;
@@ -24,7 +30,11 @@ public sealed class CollectionScreen : MonoBehaviour
         if (renameDialog != null)
             renameDialog.Hide();
         Refresh();
+        if (HasCase && notebook != null)
+            notebook.OpenTab();
     }
+
+    private static bool HasCase => CaseService.Current?.Scenario != null;
 
     private void OnDisable()
     {
@@ -46,6 +56,8 @@ public sealed class CollectionScreen : MonoBehaviour
 
     public void Refresh()
     {
+        if (legacyContent != null)
+            legacyContent.SetActive(!(HasCase && notebook != null));
         if (spots == null)
             return;
         foreach (CollectionCard card in cards)

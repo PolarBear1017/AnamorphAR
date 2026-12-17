@@ -328,10 +328,12 @@ public static partial class AnamorphARUIFlowBuilder
         Add(UIScreen.MapCity, cityMap);
         Add(UIScreen.MapCampus, campusMap);
 
-        Add(UIScreen.Play, BuildPlayScreen(screensParent, flow, spots));
+        GameObject playPanel = BuildPlayScreen(screensParent, flow, spots);
+        Add(UIScreen.Play, playPanel);
 
         Add(UIScreen.Success, BuildSuccessScreen(screensParent, flow, spots));
-        Add(UIScreen.Collection, BuildCollectionScreen(screensParent, spots));
+        GameObject collectionPanel = BuildCollectionScreen(screensParent, spots);
+        Add(UIScreen.Collection, collectionPanel);
         Add(UIScreen.Settings, BuildSettingsScreen(screensParent, flow));
         Add(UIScreen.CaseEmail, BuildCaseEmailScreen(screensParent, flow));
 
@@ -343,8 +345,12 @@ public static partial class AnamorphARUIFlowBuilder
         flow.screens = entries;
         flow.hintText = null; // gợi ý giờ do PlayScreen quản lý
 
+        // Phần D (D2): HUD quét AR, 偵探筆記本 (nằm dưới thanh dưới), thẻ manh mối.
+        BuildCaseD2(root, flow, spots, caseScenario, playPanel, collectionPanel, campusMap);
+
         // Thanh dưới dùng chung, nằm trên mọi màn.
         BuildBottomNav(root.transform, flow);
+        ConnectCaseNav(root);
 
         // Trong Editor chỉ để Splash hiện, các màn khác tắt.
         foreach (AnamorphARUIFlow.ScreenEntry e in entries)
@@ -1745,11 +1751,17 @@ public static partial class AnamorphARUIFlowBuilder
         // 4. Gợi ý: mũi tên cam chéo lên phải + câu gợi ý.
         GameObject hintLayer = CreateRect("Hint", safe);
         Stretch((RectTransform)hintLayer.transform);
+        // Sprite vẽ hướng 45° (lên-phải); PuzzleHintPresenter.arrowBaseAngleDeg = 45 bù góc này khi xoay.
         GameObject arrow = BuildPixelIcon(hintLayer.transform, "Arrow", HintArrowPixels, 8);
-        ((RectTransform)arrow.transform).anchoredPosition = new Vector2(40, 70);
-        AddLabelPill(hintLayer.transform, "Label", K("turnHint"), ThemeToken.Warm, ThemeToken.OnWarm, 14, bold: true,
+        ((RectTransform)arrow.transform).anchoredPosition = new Vector2(0, 74); // HintArrowLayout đặt lại theo màn thật
+        PillFit hintPill = AddLabelPill(hintLayer.transform, "Label", K("turnHint"), ThemeToken.Warm, ThemeToken.OnWarm, 14, bold: true,
             padding: new Vector2(12, 4), radius: 10,
             anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 1), position: new Vector2(0, 20));
+        // Mũi tên luôn nằm giữa "%"/"Giữ yên" và câu gợi ý, chừa 8 px kể cả khi xoay (không đè "%" trên màn ngắn).
+        var arrowLayout = hintLayer.AddComponent<HintArrowLayout>();
+        arrowLayout.arrow = (RectTransform)arrow.transform;
+        arrowLayout.label = (RectTransform)hintPill.transform;
+        arrowLayout.avoidAbove = new[] { (RectTransform)percent.transform, hold.rectTransform };
         hintLayer.SetActive(false);
         screen.hintLayer = hintLayer;
 
@@ -2619,7 +2631,10 @@ public static partial class AnamorphARUIFlowBuilder
         rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = true;
 
         nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Map, _iconMap, "navMap", flow.ShowMap));
-        nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Collection, _iconGrid, "navColl", flow.ShowCollection));
+        // Phần D: mục Bộ sưu tập thành 偵探筆記本 (giữ TabId / tên object "Collection Tab").
+        Sprite notebookIcon = CaseIconGenerator.NotebookIcon;
+        nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Collection, notebookIcon != null ? notebookIcon : _iconGrid,
+            notebookIcon != null ? "navNotebook" : "navColl", flow.ShowCollection));
         nav.tabs.Add(BuildNavTab(row.transform, BottomNav.TabId.Settings, null, "navSet", flow.ShowSettings));
 
         nav.bar = bar.gameObject;

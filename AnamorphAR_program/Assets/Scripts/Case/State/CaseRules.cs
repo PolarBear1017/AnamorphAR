@@ -101,6 +101,77 @@ public static class CaseRules
         return given.SetEquals(needed) ? AccuseResult.Correct : AccuseResult.WrongEvidence;
     }
 
+    /// <summary>Các luật dùng của vật phẩm (theo thứ tự trong dữ liệu).</summary>
+    public static IEnumerable<UseRule> UseRulesForItem(CaseScenario scenario, string itemId) =>
+        scenario == null ? Enumerable.Empty<UseRule>() : scenario.useRules.Where(r => r.itemId == itemId);
+
+    // ---------- Sổ tay (D2) ----------
+
+    /// <summary>Nhãn trạng thái nghi phạm: luật cuối cùng có điều kiện đúng thắng; không luật nào đúng → Investigating.</summary>
+    public static SuspectStatus SuspectStatusOf(ICaseState state, CaseSuspect suspect)
+    {
+        SuspectStatus result = SuspectStatus.Investigating;
+        if (suspect?.statusRules == null)
+            return result;
+        foreach (SuspectStatusRule rule in suspect.statusRules)
+            if (rule != null && rule.when != null && rule.when.Count > 0 && AllMet(state, rule.when))
+                result = rule.status;
+        return result;
+    }
+
+    /// <summary>Manh mối có ghi nghi phạm này trong suspectIds.</summary>
+    public static IEnumerable<CaseClue> CluesForSuspect(CaseScenario scenario, string suspectId) =>
+        scenario == null ? Enumerable.Empty<CaseClue>()
+            : scenario.clues.Where(c => c.suspectIds != null && c.suspectIds.Contains(suspectId));
+
+    /// <summary>Địa điểm vụ án gắn với ghim (spot) này; null nếu không có.</summary>
+    public static CaseLocation LocationOfSpot(CaseScenario scenario, int spotId) =>
+        scenario == null ? null : scenario.FindLocationBySpot(spotId);
+
+    /// <summary>Số manh mối (countsTowardTotal) của địa điểm: đã có / tổng.</summary>
+    public static (int have, int total) LocationClueCount(ICaseState state, string locationId)
+    {
+        int have = 0, total = 0;
+        if (state?.Scenario == null)
+            return (0, 0);
+        foreach (CaseClue c in CluesAt(state.Scenario, locationId))
+        {
+            if (!c.countsTowardTotal)
+                continue;
+            total++;
+            if (state.HasClue(c.id))
+                have++;
+        }
+        return (have, total);
+    }
+
+    /// <summary>Lấy trực tiếp ở hiện trường (quét / tìm / xem), không qua dùng, ghép, mật mã.</summary>
+    public static bool IsFoundInWorld(CaseClue clue) =>
+        clue != null && (clue.acquire == ClueAcquire.Scan || clue.acquire == ClueAcquire.Find || clue.acquire == ClueAcquire.Inspect);
+
+    /// <summary>Manh mối tiếp theo (theo thứ tự dữ liệu) có thể nhặt ở địa điểm mà chưa có — dùng cho debug giả lập B.</summary>
+    public static CaseClue NextFindableClueAt(ICaseState state, string locationId)
+    {
+        if (state?.Scenario == null)
+            return null;
+        return CluesAt(state.Scenario, locationId).FirstOrDefault(c => IsFoundInWorld(c) && !state.HasClue(c.id));
+    }
+
+    /// <summary>Vật AR ở địa điểm: manh mối lấy ở hiện trường + đích của luật dùng targetInWorld tại đây.</summary>
+    public static List<string> WorldTargetsAt(CaseScenario scenario, string locationId)
+    {
+        var list = new List<string>();
+        if (scenario == null)
+            return list;
+        foreach (CaseClue c in CluesAt(scenario, locationId))
+            if (IsFoundInWorld(c))
+                list.Add(c.id);
+        foreach (UseRule r in scenario.useRules)
+            if (r.targetInWorld && scenario.FindClue(r.targetId)?.locationId == locationId && !list.Contains(r.targetId))
+                list.Add(r.targetId);
+        return list;
+    }
+
     // ---------- Mục tiêu / đếm ----------
 
     /// <summary>

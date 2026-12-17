@@ -212,7 +212,7 @@ public static partial class AnamorphARUIFlowBuilder
         var button = border.gameObject.AddComponent<Button>();
         SetupButtonColors(button, border);
         var strip = border.gameObject.AddComponent<ObjectiveStrip>();
-        UnityEventTools.AddPersistentListener(button.onClick, strip.OpenLocationList);
+        UnityEventTools.AddPersistentListener(button.onClick, strip.OnTapped); // thu nhỏ → mở rộng; đầy đủ → danh sách
         strip.locationList = _caseList;
 
         Image dot = AddImage(fill.transform, "Dot", _circle, ThemeToken.Warm);
@@ -222,6 +222,11 @@ public static partial class AnamorphARUIFlowBuilder
         Stretch(textColumn);
         textColumn.offsetMin = new Vector2(26, 0);
         textColumn.offsetMax = new Vector2(-80, 0);
+        textColumn.gameObject.AddComponent<RectMask2D>(); // khi thanh co lại, chữ bị cắt trong cột thay vì tràn
+        var textGroup = textColumn.gameObject.AddComponent<CanvasGroup>();
+        textGroup.blocksRaycasts = false;
+        textGroup.interactable = false;
+        strip.textGroup = textGroup;
 
         TextMeshProUGUI caption = AddText(textColumn, "Caption", K("caseObjective"), 10, FontStyles.Normal);
         Themed(caption, ThemeToken.Sub);
@@ -448,6 +453,7 @@ public static partial class AnamorphARUIFlowBuilder
         };
         foreach ((string label, UnityAction action) in presets)
             BuildDashedButton(debugCard, "Preset " + label, 40, action, Lit(label), out _);
+        AddCaseDebugD2(debugCard, debug);
     }
 }
 #endif
