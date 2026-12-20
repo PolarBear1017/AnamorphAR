@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Icon pixel TẠM cho manh mối / vật phẩm của vụ án (Phần D, D2): vẽ bằng lưới chữ (giống BuildPixelIconColors),
+/// Icon pixel TẠM cho manh mối / vật phẩm của vụ án (Phần D, D2; nội dung kịch bản v2): vẽ bằng lưới chữ (giống BuildPixelIconColors),
 /// ghi PNG vào Assets/Sprites/Case/Clues/&lt;id&gt;.png và gán vào CaseClue.icon — CHỈ khi ô icon đang trống.
 /// Thay sprite thật: kéo sprite vào ô Icon của manh mối trong RedHouseCase.asset (generator không ghi đè).
 /// Menu: AnamorphAR → Case → Generate Clue Icons (builder cũng tự gọi).
@@ -33,108 +33,61 @@ public static class CaseIconGenerator
         { 'D', new Color32(0x5C, 0x4D, 0x3A, 0xFF) }, // bùn
     };
 
-    // Mỗi icon 12×12.
+    // Mỗi icon 12×12 (kịch bản v2).
     private static readonly Dictionary<string, string[]> Icons = new Dictionary<string, string[]>
     {
-        ["item_powder"] = new[]
+        // 紅樓前廣場
+        ["clue_door"] = new[]
         {
-            "........MM..", ".......MOM..", "......MOM...", ".....MOM....", "...KKKKKK...", "...KSSSSK...",
-            "..KWWWWWWK..", "..KWLLLLWK..", "..KWLWWLWK..", "..KWLLLLWK..", "..KWWWWWWK..", "...KKKKKK...",
+            "..KKKKKKKK..", "..KRRRRRRK..", "..KRKKKKRK..", "..KRKRRKRK..", "..KRKKKKRK..", "..KRRRRRRK..",
+            "..KRRRRYYK..", "..KRRRRYKK..", "..KRKKKKRK..", "..KRKRRKRK..", "..KRKKKKRK..", "KKKKKKKKKKKK",
         },
-        ["clue_cabinet"] = new[]
+        ["clue_idcard"] = new[]
         {
-            ".KKKKKKKKKK.", ".KSSSSSSSSK.", ".KSKKKKKKSK.", ".KSKYSSSKSK.", ".KSKKKKKKSK.", ".KSSSSSSSSK.",
-            ".KSKKKKKKSK.", ".KSKYSSR.K..", ".KSKKKKRR...", ".KSSSSSSSSK.", ".KKKKKKKKKK.", ".K........K.",
-        },
-        ["clue_file27"] = new[]
-        {
-            "............", ".KKKK.......", ".KYYYKKKKKK.", ".KYYYYYYYYK.", ".KYYYYYYYYK.", ".KYKKYKKKYK.",
-            ".KYYKYYYKYK.", ".KYKYYYYKYK.", ".KYKKYYKYYK.", ".KYYYYYYYYK.", ".KKKKKKKKKK.", "............",
-        },
-        ["clue_fingerprint"] = new[]
-        {
-            "...KKKKKK...", "..K......K..", ".K..KKKK..K.", ".K.K....K.K.", "K.K..KK..K.K", "K.K.K..K.K.K",
-            "K.K.K.KK.K.K", "K.K.K.K..K.K", ".K..K.K.K..K", ".K.K..K.K.K.", "..K..K..K.K.", "...KK..K....",
-        },
-        ["clue_footprint"] = new[]
-        {
-            "....DDDD....", "...DDDDDD...", "...DD.DDD...", "...DDDDDD...", "...DD.DDD...", "...DDDDDD...",
-            "....DDDD....", "............", "....DDDD....", "...DD.DDD...", "...DDDDDD...", "....DDDD....",
-        },
-        ["clue_codenote"] = new[]
-        {
-            "............", ".KKKKKKKKK..", ".KWWWWWWWKK.", ".KWBBWBBWWK.", ".KWWWWWWWWK.", ".KWBWBBWBWK.",
-            ".KWWWWWWWWK.", ".KWRRWWWWWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.", "............", "............",
-        },
-        ["clue_labbook"] = new[]
-        {
-            "............", "..KKKKKKKK..", ".KGGGGGGGGK.", ".KGWWWWWWGK.", ".KGGGGGGGGK.", ".KGGGGGGGGK.",
-            ".KGWWWWWWGK.", ".KGGGGGGGGK.", ".KGGGGGGGGK.", ".KPPPPPPPPK.", "..KKKKKKKK..", "............",
-        },
-        ["clue_access_a"] = new[]
-        {
-            "............", ".KKKKKK.....", ".KWWWWWK....", ".KWBBBWK....", ".KWWWWW.K...", ".KWBBWWK....",
-            ".KWWWWWWK...", ".KWBBBWK....", ".KWWWWW.K...", ".KKKKKKK....", "............", "............",
-        },
-        ["clue_access_b"] = new[]
-        {
-            "............", ".....KKKKKK.", "....KWWWWWK.", "....KWBBWWK.", "...K.WWWWWK.", "....KWBBBWK.",
-            "...KWWWWWWK.", "....KWBBWWK.", "...K.WWWWWK.", "....KKKKKKK.", "............", "............",
-        },
-        ["clue_access_full"] = new[]
-        {
-            "............", ".KKKKKKKKKK.", ".KWWWWWWWWK.", ".KWBBBWBBWK.", ".KWWWWWWWWK.", ".KWBBWWBBWK.",
-            ".KWWWWWWWWK.", ".KWBBBWRRWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.", "............", "............",
-        },
-        ["clue_keylog"] = new[]
-        {
-            "............", ".KKKKKKKK...", ".KPPPPPPK...", ".KPBBBBPK...", ".KPPPPPPK...", ".KPBBBPYYY..",
-            ".KPPPPPYKY..", ".KPBBBPYYY..", ".KPPPPPPY...", ".KKKKKKKYY..", "........Y...", "........YY..",
+            "....KKKK....", "....KSSK....", ".KKKKKKKKKK.", ".KWWWWWWWWK.", ".KWLLWWWWWK.", ".KWLLWBBBWK.",
+            ".KWLLWWWWWK.", ".KWWWWBBWWK.", ".KWGGGGGGWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.", "............",
         },
         ["clue_charm"] = new[]
         {
             ".....KK.....", "....K..K....", "....K..K....", ".....KK.....", ".....K......", "...KKKKK....",
             "..KRRRRRK...", "..KRWWWRK...", "..KRWBWRK...", "..KRWWWRK...", "..KRRRRRK...", "...KKKKK....",
         },
-        ["clue_patrol"] = new[]
+        ["clue_photo"] = new[]
         {
-            "....KKKK....", ".KKKSSSSKKK.", ".KMKKKKKKMK.", ".KMWWWWWWMK.", ".KMWGWBBWMK.", ".KMWWWWWWMK.",
-            ".KMWGWBBWMK.", ".KMWWWWWWMK.", ".KMWGWBBWMK.", ".KMWWWWWWMK.", ".KMMMMMMMMK.", ".KKKKKKKKKK.",
+            ".KKKKKKKKKK.", ".KWWWWWWWWK.", ".KWBBBBBBWK.", ".KWBBYBBBWK.", ".KWBBBKBBWK.", ".KWBBKKKBWK.",
+            ".KWBBBKBBWK.", ".KWBBKBKBWK.", ".KWSSSSSSWK.", ".KWWWWWWWWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.",
         },
-        ["clue_belongings"] = new[]
+        // 圖書館前廣場
+        ["clue_keylog"] = new[]
         {
-            ".....KK.....", "....KSSK....", "....KKKK....", "...KLLLLK...", "..KLWLLLLK..", "..KLWLLLLK..",
-            "..KBBBBBBK..", "..KLWLLLLK..", "..KLWLLLLK..", "..KLLLLLLK..", "..KLLLLLLK..", "...KKKKKK...",
+            "............", ".KKKKKKKK...", ".KPPPPPPK...", ".KPBBBBPK...", ".KPPPPPPK...", ".KPBBBPYYY..",
+            ".KPPPPPYKY..", ".KPBBBPYYY..", ".KPPPPPPY...", ".KKKKKKKYY..", "........Y...", "........YY..",
         },
-        ["clue_print_sample"] = new[]
+        ["clue_zhang_statement"] = new[]
         {
-            "............", ".KKKKKKKKKK.", ".KWWWWWWWWK.", ".KWWKKKKWWK.", ".KWKWWWWKWK.", ".KWKWKKWKWK.",
-            ".KWKWKWKWWK.", ".KWWKWKWKWK.", ".KWKWWKWWWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.", "............",
+            "............", ".KKKKKKKK...", ".KPPPPPPKK..", ".KPBBBBPPK..", ".KPPPPPPPK..", ".KPBBBBBPK..",
+            ".KPPPPPPPK..", ".KPBBBPPPK..", ".KPPPPPPPK..", ".KPPPPRRPK..", ".KKKKKKKKK..", "............",
         },
-        ["clue_sole"] = new[]
+        ["clue_swipe_a"] = new[]
         {
-            "...KKKKKK...", "..KSSSSSSK..", "..KSKSKSSK..", "..KSSSSSSK..", "..KSKSKSSK..", "..KSSSSSSK..",
-            "...KSSSSK...", "...KSKSSK...", "...KSSSSK...", "...KSKSSK...", "...KSSSSK...", "....KKKK....",
+            "............", ".KKKKKK.....", ".KWWWWWK....", ".KWBBBWK....", ".KWWWWW.K...", ".KWBBWWK....",
+            ".KWWWWWWK...", ".KWBBBWK....", ".KWWWWW.K...", ".KKKKKKK....", "............", "............",
         },
-        ["clue_safenote"] = new[]
+        ["clue_swipe_b"] = new[]
         {
-            "............", ".KKKKKKKKKK.", ".KYYYYYYYYK.", ".KYBBYBBBYK.", ".KYYYYYYYYK.", ".KYBBBYBBYK.",
-            ".KYYYYYYYYK.", ".KYKKYYYYYK.", ".KYKKYYYYYK.", ".KYYYYYYYKK.", ".KKKKKKKKK..", "............",
+            "............", ".....KKKKKK.", "....KWWWWWK.", "....KWBBWWK.", "...K.WWWWWK.", "....KWBBBWK.",
+            "...KWWWWWWK.", "....KWBBWWK.", "...K.WWWWWK.", "....KKKKKKK.", "............", "............",
         },
-        ["clue_print_match"] = new[]
+        ["clue_swipe_full"] = new[]
         {
-            "............", "KKKKK..KKKKK", "KWKWK..KWKWK", "KKWKK..KKWKK", "KWKWK..KWKWK", "KKKKK..KKKKK",
-            "............", "......GG....", ".G...GG.....", "..G.GG......", "...GG.......", "............",
+            "............", ".KKKKKKKKKK.", ".KWWWWWWWWK.", ".KWBBBWBBWK.", ".KWWWWWWWWK.", ".KWBBWWBBWK.",
+            ".KWWWWWWWWK.", ".KWBBBWRRWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.", "............", "............",
         },
-        ["clue_shoe_match"] = new[]
+        // 校史館
+        ["clue_file"] = new[]
         {
-            "............", ".DDD....SSS.", "DDDDD..SSSSS", "DD.DD..SS.SS", "DDDDD..SSSSS", ".DDD....SSS.",
-            "............", "......GG....", ".G...GG.....", "..G.GG......", "...GG.......", "............",
-        },
-        ["clue_mystery"] = new[]
-        {
-            "............", ".KKKK.......", ".KMMMKKKKKK.", ".KMMMMMMMMK.", ".KMMKKKKMMK.", ".KMMMMMKMMK.",
-            ".KMMMMKKMMK.", ".KMMMMKMMMK.", ".KMMMMMMMMK.", ".KMMMMKMMMK.", ".KKKKKKKKKK.", "............",
+            "............", ".KKKK.......", ".KOOOKKKKKK.", ".KOOOOOOOOK.", ".KOPPPPPPOK.", ".KOPMMMMPOK.",
+            ".KOPPPPPPOK.", ".KOPMMPPPOK.", ".KOPPPPPYYK.", ".KOOOOOOYKY.", ".KKKKKKKYYY.", "........Y...",
         },
     };
 

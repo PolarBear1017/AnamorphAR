@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CampusSpots
   spots:
   - id: 1
-    nameKey: loc_science
-    clueKey: loc_science_desc
+    nameKey: loc_library
+    clueKey: loc_library_desc
     mapPosition: {x: 0.17, y: 0.72}
     latitude: 25.04402
     longitude: 121.53377
@@ -31,27 +31,9 @@ MonoBehaviour:
     radius: 30
     photo: {fileID: 0}
     debugState: 0
-  - id: 3
-    nameKey: loc_teach2
-    clueKey: loc_teach2_desc
-    mapPosition: {x: 0.83, y: 0.76}
-    latitude: 25.04416
-    longitude: 121.53674
-    radius: 30
-    photo: {fileID: 0}
-    debugState: 0
-  - id: 4
-    nameKey: loc_teach1
-    clueKey: loc_teach1_desc
-    mapPosition: {x: 0.24, y: 0.28}
-    latitude: 25.04248
-    longitude: 121.53408
-    radius: 30
-    photo: {fileID: 0}
-    debugState: 0
   - id: 5
-    nameKey: loc_locker
-    clueKey: loc_locker_desc
+    nameKey: loc_history
+    clueKey: loc_history_desc
     mapPosition: {x: 0.8, y: 0.24}
     latitude: 25.04234
     longitude: 121.5366

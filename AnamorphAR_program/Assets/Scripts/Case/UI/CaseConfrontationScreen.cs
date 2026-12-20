@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Màn 對質 (D3) kiểu 逆轉裁判 — lớp phủ toàn màn (con root "Case Confrontation", Canvas riêng), KHÔNG đổi màn.
-/// Nền phòng học pixel (sáng / tối), chân dung nghi phạm giữa màn (bình thường / bối rối / sụp đổ),
+/// Nền pixel (quảng trường trước thư viện, sáng / tối), chân dung nghi phạm giữa màn (bình thường / bối rối / sụp đổ),
 /// hộp thoại dưới (tên người nói + chữ chạy từng ký tự; chạm = hiện hết / sang câu), thanh 「證詞 n/N」 với ◀ ▶,
 /// nút 「追問」 (pressKey) và 「出示證據」 (sổ tay ở chế độ chọn). Đúng → 「異議！」 + rung màn → phản bác → sụp đổ →
 /// RevealContradiction + MarkConfrontationDone → thẻ kết quả. Sai → câu đáp chung, 「可信度」 −1; hết nấc →
@@ -25,7 +25,7 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
     public RectTransform stage;
     public GameObject closeButton;
 
-    [Header("Nền phòng học")]
+    [Header("Nền (sáng / tối theo theme)")]
     public Image background;
     public Sprite backgroundLight;
     public Sprite backgroundDark;

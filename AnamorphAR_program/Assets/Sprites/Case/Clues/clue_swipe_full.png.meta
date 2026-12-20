@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 79262d0757c25dd468b293d9114b365c
+guid: ceb52bcb50fcc4442a89522c94219985
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5794283168257583319
-    second: classroom_dark_0
+      213: 336252360872142431
+    second: clue_swipe_full_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: classroom_dark_0
+      name: clue_swipe_full_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 96
-        height: 200
+        width: 12
+        height: 12
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7d8a40497dd696050800000000000000
-      internalID: 5794283168257583319
+      spriteID: f56abac9dbb9aa400800000000000000
+      internalID: 336252360872142431
       vertices: []
       indices: 
       edges: []

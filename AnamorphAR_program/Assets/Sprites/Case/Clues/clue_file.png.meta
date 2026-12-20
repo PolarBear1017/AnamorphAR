@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0d4c3f74730667d479ea91f79904e33b
+guid: 12f65a8f61fa7c446a648cc35a1a00cd
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8417777030190470621
-    second: clue_print_match_0
+      213: -7975365625332393240
+    second: clue_file_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: clue_print_match_0
+      name: clue_file_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 32aed0de36c0e2b80800000000000000
-      internalID: -8417777030190470621
+      spriteID: 8ea9334183fc15190800000000000000
+      internalID: -7975365625332393240
       vertices: []
       indices: 
       edges: []

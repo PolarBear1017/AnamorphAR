@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 4d27e8cb730bd4b45801e47982ff6859
+guid: 8c94827c6d9045c4492f63bef25e8b61
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7213303546047051008
-    second: clue_labbook_0
+      213: -7745575414101892852
+    second: sus_li_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: clue_labbook_0
+      name: sus_li_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 12
-        height: 12
+        width: 32
+        height: 36
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 00bccc084a235eb90800000000000000
-      internalID: -7213303546047051008
+      spriteID: c01257dd230328490800000000000000
+      internalID: -7745575414101892852
       vertices: []
       indices: 
       edges: []
