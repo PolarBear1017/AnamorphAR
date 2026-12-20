@@ -238,4 +238,71 @@ public static class CaseRules
 
     public static int CollectedClueCount(ICaseState state) =>
         state?.Scenario == null ? 0 : state.Scenario.clues.Count(c => c.countsTowardTotal && state.HasClue(c.id));
+
+    // ---------- D4: 指認 / 結案報告 ----------
+
+    /// <summary>Mở được màn 指認 (đã đối chất xong, hoặc đã chỉ đúng → xem lại).</summary>
+    public static bool CanAccuse(ICaseState state) =>
+        state?.Scenario != null && (state.ConfrontationDone || state.AccusationCorrect);
+
+    /// <summary>
+    /// Đến lúc viết 結案報告: chưa nộp, và mục tiêu hiện tại là mục có điều kiện ReportSubmitted
+    /// (v2: sau khi xong 校史館). Không có mục tiêu nào như vậy → sau khi chỉ đúng là viết được.
+    /// </summary>
+    public static bool CanWriteReport(ICaseState state)
+    {
+        if (state?.Scenario == null || state.ReportSubmitted)
+            return false;
+        bool hasReportObjective = state.Scenario.objectives.Exists(o =>
+            o.doneWhen != null && o.doneWhen.Exists(r => r != null && r.kind == CaseRequirementKind.ReportSubmitted));
+        if (!hasReportObjective)
+            return state.AccusationCorrect;
+        CaseObjective current = CurrentObjective(state, out _);
+        return current != null && current.doneWhen.Exists(r => r != null && r.kind == CaseRequirementKind.ReportSubmitted);
+    }
+
+    /// <summary>Vụ án đã giải xong (đã nộp 結案報告) — có thể xem lại kết thúc.</summary>
+    public static bool IsCaseSolved(ICaseState state) => state != null && state.ReportSubmitted;
+
+    /// <summary>Sai người → quay về bước 1 (chọn người); sai chứng cứ → bước 2; đúng → 0.</summary>
+    public static int ReturnStep(AccuseResult result) =>
+        result == AccuseResult.WrongPerson ? 1 : result == AccuseResult.WrongEvidence ? 2 : 0;
+
+    /// <summary>
+    /// Thoại phản hồi khi 指認: đúng → confession; sai người → wrongPersonLines của người bị chỉ (không có →
+    /// wrongPersonKey do chính người đó nói); sai chứng cứ → wrongEvidenceLines (không có → wrongEvidenceKey do thủ phạm nói).
+    /// </summary>
+    public static List<CaseDialogLine> AccusationLinesFor(CaseScenario scenario, string suspectId, AccuseResult result)
+    {
+        var list = new List<CaseDialogLine>();
+        CaseAccusation acc = scenario?.accusation;
+        if (acc == null)
+            return list;
+        switch (result)
+        {
+            case AccuseResult.Correct:
+                if (acc.confession != null) list.AddRange(acc.confession.Where(l => l != null));
+                break;
+            case AccuseResult.WrongPerson:
+                SuspectLines own = acc.wrongPersonLines?.Find(s => s != null && s.suspectId == suspectId);
+                if (own?.lines != null) list.AddRange(own.lines.Where(l => l != null));
+                if (list.Count == 0 && !string.IsNullOrEmpty(acc.wrongPersonKey))
+                    list.Add(CaseDialogLine.Of(suspectId, acc.wrongPersonKey));
+                break;
+            default:
+                if (acc.wrongEvidenceLines != null) list.AddRange(acc.wrongEvidenceLines.Where(l => l != null));
+                if (list.Count == 0 && !string.IsNullOrEmpty(acc.wrongEvidenceKey))
+                    list.Add(CaseDialogLine.Of(acc.culpritId, acc.wrongEvidenceKey));
+                break;
+        }
+        return list;
+    }
+
+    /// <summary>Thời gian chơi dạng h:mm:ss (dưới 1 giờ: m:ss).</summary>
+    public static string FormatPlayTime(float seconds)
+    {
+        int total = Math.Max(0, (int)seconds);
+        int h = total / 3600, m = total / 60 % 60, s = total % 60;
+        return h > 0 ? $"{h}:{m:00}:{s:00}" : $"{m}:{s:00}";
+    }
 }

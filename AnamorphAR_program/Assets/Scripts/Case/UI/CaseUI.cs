@@ -10,6 +10,8 @@ using UnityEngine;
 /// CaseHud.SetFocus("clue_door");                 // vật AR đang được ngắm (null = bỏ)
 /// CaseUI.OpenLock(lockId);                       // chạm vật có khoá → bảng nhập mật mã (D3; v2 chưa có khoá)
 /// CaseUI.StartConfrontation("sus_chen");         // mở màn 對質 (D3)
+/// CaseUI.StartAccusation();                      // mở màn 指認 (D4)
+/// CaseUI.OpenReport(); CaseUI.PlayEnding();      // 結案報告 / màn kết (D4)
 /// </code>
 /// ID vật AR = ID manh mối của vật đó trong CaseScenario. Trạng thái thật vẫn nằm ở CaseService.Current.
 /// </summary>
@@ -36,6 +38,8 @@ public static class CaseUI
         OnClueAdded = null;
         OnLockOpened = null;
         OnConfrontationFinished = null;
+        OnAccusationFinished = null;
+        OnReportSubmitted = null;
     }
 
     internal static void Register(CaseUIController controller) => _controller = controller;
@@ -206,6 +210,60 @@ public static class CaseUI
         }
         return _controller != null && _controller.StartConfrontation(suspectId);
     }
+
+    // ---------- D4: 指認, 結案報告, màn kết ----------
+
+    /// <summary>Phát khi người chơi chỉ đúng thủ phạm lần đầu (tham số = id thủ phạm; không phát khi xem lại).</summary>
+    public static event Action<string> OnAccusationFinished;
+
+    /// <summary>Phát sau khi nộp 結案報告 (tham số = tên thám tử đã ký), ngay trước màn kết.</summary>
+    public static event Action<string> OnReportSubmitted;
+
+    /// <summary>Đã đối chất xong (hoặc đã chỉ đúng → xem lại) nên mở được màn 指認.</summary>
+    public static bool CanAccuse() => CaseRules.CanAccuse(State);
+
+    /// <summary>
+    /// Mở màn 指認 (lớp phủ, không đổi màn). Chưa đối chất → 「與陳學長對質之後才能指認犯人」 và false.
+    /// Đã chỉ đúng → chế độ xem lại (không ghi trạng thái, không đếm sai).
+    /// </summary>
+    public static bool StartAccusation() => StartAccusation(force: false);
+
+    /// <summary>force = true (debug): bỏ qua điều kiện mở; nếu chưa đủ điều kiện thì chạy ở chế độ thử (không ghi trạng thái).</summary>
+    public static bool StartAccusation(bool force)
+    {
+        ICaseState state = State;
+        if (state?.Scenario == null)
+            return false;
+        if (!force && !CanAccuse())
+        {
+            Toast("acc_locked");
+            return false;
+        }
+        return _controller != null && _controller.StartAccusation();
+    }
+
+    /// <summary>
+    /// Mở 結案報告. Chưa tới lượt (chưa lấy lại hồ sơ) → false; đã nộp → xem lại (chỉ đọc).
+    /// </summary>
+    public static bool OpenReport() => OpenReport(force: false);
+
+    /// <summary>force = true (debug): mở kể cả khi chưa tới lượt (nộp sẽ không ghi trạng thái).</summary>
+    public static bool OpenReport(bool force)
+    {
+        ICaseState state = State;
+        if (state?.Scenario == null)
+            return false;
+        if (!force && !CaseRules.CanWriteReport(state) && !state.ReportSubmitted)
+            return false;
+        return _controller != null && _controller.OpenReport();
+    }
+
+    /// <summary>Phát màn kết (bản đồ kho báu → tin nhắn cảm ơn → thành tích). Lớp phủ, không đổi màn.</summary>
+    public static bool PlayEnding() => _controller != null && _controller.PlayEnding();
+
+    internal static void RaiseAccusationFinished(string suspectId) => OnAccusationFinished?.Invoke(suspectId);
+
+    internal static void RaiseReportSubmitted(string name) => OnReportSubmitted?.Invoke(name);
 
     internal static void RaiseLockOpened(string lockId) => OnLockOpened?.Invoke(lockId);
 

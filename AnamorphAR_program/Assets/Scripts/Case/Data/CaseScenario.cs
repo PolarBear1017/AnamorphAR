@@ -16,6 +16,9 @@ public sealed class CaseScenario : ScriptableObject
     [Tooltip("Phiên bản dữ liệu. 5 = kịch bản v2 (asset < 5 được builder THAY TOÀN BỘ bằng nội dung v2). " +
              "Tiến độ đã lưu của bản giả (MockCaseState) khác version này thì tự reset.")]
     public int dataVersion; // asset cũ (D1) không có trường này → 0
+    [Tooltip("Tiến độ đã lưu (MockCaseState) có version trong [minSaveVersion, dataVersion] vẫn dùng tiếp (D4: 5 — " +
+             "nâng 5 → 6 chỉ thêm dữ liệu). 0 = phải khớp đúng dataVersion, khác thì reset.")]
+    public int minSaveVersion;
 
     public CaseEmail email = new CaseEmail();
     public List<CaseLocation> locations = new List<CaseLocation>();
@@ -105,6 +108,10 @@ public sealed class CaseScenario : ScriptableObject
         Key(email.toKey, "Email người nhận", optional: true);
         Key(email.tagKey, "Email nhãn", optional: true);
         Key(email.senderAddressKey, "Email địa chỉ", optional: true);
+        if (email.endingMessageKeys != null)
+            for (int i = 0; i < email.endingMessageKeys.Count; i++)
+                Key(email.endingMessageKeys[i], $"Tin nhắn kết thúc {i + 1}");
+        Key(email.endingTimeKey, "Tin nhắn kết thúc thời gian", optional: true);
 
         var spots = new HashSet<int>();
         foreach (CaseLocation l in locations)
@@ -230,6 +237,32 @@ public sealed class CaseScenario : ScriptableObject
         Key(accusation.correctKey, "指認 đúng", optional: true);
         CaseSuspect culprit = FindSuspect(accusation.culpritId);
         if (culprit != null && !culprit.isCulprit) errors.Add($"指認: {culprit.id} chưa bật isCulprit.");
+        void AccLines(List<CaseDialogLine> lines, string part)
+        {
+            if (lines == null) return;
+            foreach (CaseDialogLine line in lines)
+            {
+                if (line == null) continue;
+                if (!string.IsNullOrEmpty(line.speaker)) Ref(suspectIds, line.speaker, $"指認 {part}");
+                Key(line.textKey, $"指認 {part}");
+            }
+        }
+        AccLines(accusation.confession, "thú nhận");
+        AccLines(accusation.wrongEvidenceLines, "phản bác sai chứng cứ");
+        var rebutted = new HashSet<string>();
+        if (accusation.wrongPersonLines != null)
+            foreach (SuspectLines sl in accusation.wrongPersonLines)
+            {
+                if (sl == null) continue;
+                string where = $"指認 phản bác của {sl.suspectId}";
+                Ref(suspectIds, sl.suspectId, where);
+                if (!string.IsNullOrEmpty(sl.suspectId) && sl.suspectId == accusation.culpritId)
+                    errors.Add($"{where}: thủ phạm không cần thoại 'chỉ nhầm người'.");
+                if (!string.IsNullOrEmpty(sl.suspectId) && !rebutted.Add(sl.suspectId))
+                    errors.Add($"{where}: trùng nghi phạm.");
+                AccLines(sl.lines, $"phản bác ({sl.suspectId})");
+            }
+        if (minSaveVersion > dataVersion) errors.Add($"minSaveVersion {minSaveVersion} lớn hơn dataVersion {dataVersion}.");
 
         foreach (CaseReportField f in reportFields) Key(f.labelKey, $"Ô báo cáo {f.id}");
         Key(mysteryFile.titleKey, "Hồ sơ bí ẩn tiêu đề");

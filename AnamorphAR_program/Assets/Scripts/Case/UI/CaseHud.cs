@@ -54,6 +54,12 @@ public sealed class CaseHud : MonoBehaviour
     public LocalizedText confrontLabel;
     public PillFit confrontFit;
 
+    [Header("指認 (D4)")]
+    [Tooltip("Nút 「指認犯人」 / 「重看指認」 — ở địa điểm đối chất sau khi đối chất xong; xếp trên nút đối chất.")]
+    public GameObject accuseButton;
+    public LocalizedText accuseLabel;
+    public PillFit accuseFit;
+
     private float _lock;
     private string _confrontSuspect; // 0 = rảnh, 1 = khoá
 
@@ -144,7 +150,24 @@ public sealed class CaseHud : MonoBehaviour
         RefreshTexts();
         RefreshHeld(state);
         RefreshConfront(state, location);
+        RefreshAccuse(state, location);
     }
+
+    private void RefreshAccuse(ICaseState state, CaseLocation location)
+    {
+        bool show = CaseRules.ConfrontationAt(state.Scenario, location.id) != null && CaseUI.HeldItem == null
+            && CaseRules.CanAccuse(state);
+        if (accuseButton == null)
+            return;
+        accuseButton.SetActive(show);
+        if (!show)
+            return;
+        if (accuseLabel != null) accuseLabel.SetKey(state.AccusationCorrect ? "acc_replay" : "acc_start");
+        if (accuseFit != null) accuseFit.Fit();
+    }
+
+    /// <summary>Nút 指認 trên HUD (D4).</summary>
+    public void StartAccusation() => CaseUI.StartAccusation();
 
     private void RefreshConfront(ICaseState state, CaseLocation location)
     {

@@ -258,6 +258,15 @@ public sealed class CampusMapScreen : MonoBehaviour
         CaseUI.StartConfrontation(suspect);
     }
 
+    /// <summary>Phần D (D4): nút 「指認犯人」 / 「重看指認」 trong bottom sheet → màn 指認 (lớp phủ, không đổi màn).</summary>
+    public void OnSheetAccuse()
+    {
+        if (sheet == null || !sheet.ShowsAccuse)
+            return;
+        CloseSheet();
+        CaseUI.StartAccusation();
+    }
+
     /// <summary>Gắn vào lớp tối phía sau sheet.</summary>
     public void CloseSheet()
     {

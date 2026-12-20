@@ -11,7 +11,8 @@ public enum CaseDebugPreset
     LocationsDone,      // xong mọi địa điểm mở được trước khi đối chất (紅樓前廣場 + 圖書館前廣場)
     AllCluesCollected,  // + mọi manh mối ghép / dùng / mật mã (trừ địa điểm còn khoá)
     ConfrontationDone,  // + đã bác lời khai + đối chất xong
-    AccusationCorrect   // + đã chỉ đúng thủ phạm
+    AccusationCorrect,  // + đã chỉ đúng thủ phạm
+    FileRecovered       // D4: + đã lấy lại hồ sơ ở 校史館 (mọi manh mối của địa điểm mở sau khi chỉ đúng) → chờ 結案報告
 }
 
 /// <summary>
@@ -35,6 +36,11 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         public bool emailRead;
         public bool initialized;
         public int dataVersion; // CaseScenario.dataVersion lúc lưu (save trước v2 không có → 0)
+        // D4 — save cũ không có các trường này → 0 / rỗng.
+        public int wrongPresent;
+        public int wrongAccuse;
+        public float playSeconds;
+        public string detectiveName;
     }
 
     public CaseScenario scenario;
@@ -46,7 +52,9 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     public bool logChanges = true;
 
     private SaveData _data = new SaveData();
-    private HashSet<string> _completed, _clues, _locks, _contradictions;
+    // Khởi tạo sẵn: lớp khác có thể đọc trước khi Awake nạp xong (OnEnable của chúng chạy trước).
+    private HashSet<string> _completed = new HashSet<string>(), _clues = new HashSet<string>(),
+        _locks = new HashSet<string>(), _contradictions = new HashSet<string>();
 
     public CaseScenario Scenario => scenario;
     public event Action OnChanged;
@@ -78,6 +86,10 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     public bool AccusationCorrect => _data.accusationCorrect;
     public bool ReportSubmitted => _data.reportSubmitted;
     public bool EmailRead => _data.emailRead;
+    public int WrongPresentCount => _data.wrongPresent;
+    public int WrongAccuseCount => _data.wrongAccuse;
+    public float PlaySeconds => _data.playSeconds;
+    public string DetectiveName => _data.detectiveName ?? string.Empty;
 
     // ---------- Ghi ----------
 
@@ -143,10 +155,17 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         if (scenario == null)
             return AccuseResult.WrongPerson;
         AccuseResult result = CaseRules.EvaluateAccusation(scenario, suspectId, evidenceIds);
-        if (result == AccuseResult.Correct && !_data.accusationCorrect)
+        if (_data.accusationCorrect)
+            return result; // đã chỉ đúng từ trước: không ghi, không đếm
+        if (result == AccuseResult.Correct)
         {
             _data.accusationCorrect = true;
             Commit("Chỉ đúng thủ phạm");
+        }
+        else
+        {
+            _data.wrongAccuse++;
+            Commit($"Chỉ sai ({result}) — lần thứ {_data.wrongAccuse}");
         }
         return result;
     }
@@ -161,6 +180,31 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     public void MarkConfrontationDone() => SetFlag(ref _data.confrontationDone, "Đối chất xong");
     public void MarkReportSubmitted() => SetFlag(ref _data.reportSubmitted, "Nộp báo cáo");
     public void MarkEmailRead() => SetFlag(ref _data.emailRead, "Đã đọc email");
+
+    public bool MarkReportSubmitted(string signature)
+    {
+        string name = signature?.Trim();
+        if (string.IsNullOrEmpty(name))
+            return false;
+        _data.detectiveName = name;
+        _data.reportSubmitted = true;
+        Commit($"Nộp báo cáo, ký tên \"{name}\"");
+        return true;
+    }
+
+    public void RecordWrongPresent()
+    {
+        _data.wrongPresent++;
+        Commit($"Đối chất: đưa sai chứng cứ — lần thứ {_data.wrongPresent}");
+    }
+
+    public void AddPlayTime(float seconds)
+    {
+        if (seconds <= 0f || float.IsNaN(seconds) || float.IsInfinity(seconds))
+            return;
+        _data.playSeconds += seconds;
+        Save(); // không phát OnChanged, không log
+    }
 
     // ---------- Debug ----------
 
@@ -208,6 +252,13 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         }
         if (preset >= CaseDebugPreset.AccusationCorrect)
             _data.accusationCorrect = true;
+        if (preset >= CaseDebugPreset.FileRecovered)
+        {
+            // Địa điểm vừa mở nhờ chỉ đúng (校史館): nhặt hết manh mối → tự xong.
+            foreach (CaseLocation l in scenario.locations)
+                if (CaseRules.LocationState(this, l) == CaseLocationState.Open)
+                    CompleteWithClues(l, directOnly: false);
+        }
 
         Commit($"Debug → {preset}");
     }
@@ -218,6 +269,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     [ContextMenu("Case Debug/取得全部線索 All clues")] private void PresetClues() => ApplyPreset(CaseDebugPreset.AllCluesCollected);
     [ContextMenu("Case Debug/已對質 Confronted")] private void PresetConfront() => ApplyPreset(CaseDebugPreset.ConfrontationDone);
     [ContextMenu("Case Debug/已正確指認 Accused correctly")] private void PresetAccuse() => ApplyPreset(CaseDebugPreset.AccusationCorrect);
+    [ContextMenu("Case Debug/已找回檔案 File recovered")] private void PresetFile() => ApplyPreset(CaseDebugPreset.FileRecovered);
 
     /// <summary>Xoá tiến độ vụ án (dùng cho "Giả lập mở app lần đầu").</summary>
     public void ResetProgress() => ApplyPreset(CaseDebugPreset.Reset);
@@ -254,6 +306,14 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
 
     private int ScenarioVersion => scenario != null ? scenario.dataVersion : 0;
 
+    private bool SaveCompatible(int savedVersion)
+    {
+        if (savedVersion == ScenarioVersion)
+            return true;
+        int min = scenario != null ? scenario.minSaveVersion : 0;
+        return min > 0 && savedVersion >= min && savedVersion <= ScenarioVersion;
+    }
+
     private void NewData()
     {
         _data = new SaveData { initialized = true, dataVersion = ScenarioVersion };
@@ -283,7 +343,8 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         }
 
         // Tiến độ lưu từ phiên bản dữ liệu khác (vd kịch bản cũ) → bắt đầu lại, kể cả cờ đã đọc tin nhắn mở đầu.
-        if (loaded.dataVersion != ScenarioVersion)
+        // D4: version trong [minSaveVersion, dataVersion] vẫn tương thích (nâng version chỉ thêm dữ liệu).
+        if (!SaveCompatible(loaded.dataVersion))
         {
             NewData();
             Commit($"Tiến độ đã lưu thuộc dataVersion {loaded.dataVersion}, dữ liệu hiện tại là {ScenarioVersion} → reset");
@@ -291,6 +352,10 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         }
 
         _data = loaded;
+        _data.dataVersion = ScenarioVersion; // lần lưu sau ghi version mới
+        if (_data.wrongPresent < 0) _data.wrongPresent = 0;
+        if (_data.wrongAccuse < 0) _data.wrongAccuse = 0;
+        if (_data.playSeconds < 0f || float.IsNaN(_data.playSeconds)) _data.playSeconds = 0f;
         // Bỏ qua id không còn trong dữ liệu (asset bị sửa tay sau khi lưu).
         _completed = Known(_data.completedLocations, id => scenario?.FindLocation(id) != null);
         _clues = Known(_data.clues, id => scenario?.FindClue(id) != null);
@@ -311,14 +376,19 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     /// <summary>Chỉ để kiểm tra trong Editor: nạp tiến độ từ PlayerPrefs lại (như lúc Awake).</summary>
     public void ReloadForTest() => Load();
 
+    private void Save()
+    {
+        PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(_data));
+        PlayerPrefs.Save();
+    }
+
     private void Commit(string log)
     {
         _data.completedLocations = _completed.ToList();
         _data.clues = _clues.ToList();
         _data.openedLocks = _locks.ToList();
         _data.contradictions = _contradictions.ToList();
-        PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(_data));
-        PlayerPrefs.Save();
+        Save();
         if (logChanges)
             Debug.Log($"[Case] {log}", this);
         OnChanged?.Invoke();

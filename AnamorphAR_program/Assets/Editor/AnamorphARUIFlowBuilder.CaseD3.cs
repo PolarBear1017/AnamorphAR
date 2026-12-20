@@ -460,13 +460,16 @@ public static partial class AnamorphARUIFlowBuilder
         safe.AddComponent<SafeArea>();
         Transform s = safe.transform;
 
+        // D4: dải nền đặc phía sau (mây pixel của nền không lọt vào sau hàng tiêu đề).
+        AddHeaderBand(s, 102);
         // Hàng trên: 「對質」 + tên nghi phạm · 可信度 · nút đóng.
         Image top = AddFixedRounded(s, "Top Bar", TopBarBg, 14);
         SetRect(top.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-24, 84));
-        TextMeshProUGUI title = UseBoldFont(AddText(top.transform, "Title", K("confront_title"), 13, FontStyles.Normal));
+        TextMeshProUGUI title = UseBoldFont(AddText(top.transform, "Title", K("confront_title"), 15, FontStyles.Normal));
         title.color = SpeakerBg;
         title.alignment = TextAlignmentOptions.TopLeft;
-        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(14, -8), new Vector2(-70, 18));
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(14, -4), new Vector2(-70, 23));
         TextMeshProUGUI name = UseBoldFont(AddText(top.transform, "Suspect Name", Lit("陳學長"), 20, FontStyles.Normal));
         name.color = DialogText;
         name.alignment = TextAlignmentOptions.TopLeft;

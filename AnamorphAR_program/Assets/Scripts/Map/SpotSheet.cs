@@ -44,9 +44,14 @@ public sealed class SpotSheet : MonoBehaviour
     public ActionButton dashedAction;
     [Tooltip("Phần D (D3): nút 「開始對質」 / 「重看對質」 — hiện thêm (trên các nút kia) ở địa điểm có màn đối chất.")]
     public ActionButton confrontAction;
+    [Tooltip("Phần D (D4): nút 「指認犯人」 / 「重看指認」 — hiện ở địa điểm đối chất sau khi đối chất xong.")]
+    public ActionButton accuseAction;
 
     /// <summary>Nghi phạm của nút đối chất đang hiện (null = không có nút).</summary>
     public string ConfrontSuspectId { get; private set; }
+
+    /// <summary>Nút 指認 đang hiện (D4).</summary>
+    public bool ShowsAccuse { get; private set; }
 
     public bool IsOpen { get; private set; }
 
@@ -107,6 +112,7 @@ public sealed class SpotSheet : MonoBehaviour
         description.gameObject.SetActive(true); // FillCase có thể đã ẩn dòng mô tả
         CaseLocation caseLocation = CaseSpotStates.FindLocation(spot);
         FillConfront(caseLocation, state);
+        FillAccuse(caseLocation);
         if (caseLocation != null)
         {
             FillCase(caseLocation, state, distance, canSimulateArrive);
@@ -226,6 +232,22 @@ public sealed class SpotSheet : MonoBehaviour
         confrontAction.root.SetActive(show);
         if (show && confrontAction.label != null)
             confrontAction.label.SetKey(caseState.ConfrontationDone ? "confront_replay" : "confront_start");
+    }
+
+    /// <summary>
+    /// D4: ở địa điểm có màn 對質, sau khi đối chất xong → nút 「指認犯人」 (đã chỉ đúng → 「重看指認」).
+    /// </summary>
+    private void FillAccuse(CaseLocation location)
+    {
+        ICaseState caseState = CaseService.Current;
+        bool show = location != null && CaseRules.ConfrontationAt(caseState?.Scenario, location.id) != null
+            && CaseRules.CanAccuse(caseState);
+        ShowsAccuse = show;
+        if (accuseAction == null || accuseAction.root == null)
+            return;
+        accuseAction.root.SetActive(show);
+        if (show && accuseAction.label != null)
+            accuseAction.label.SetKey(caseState.AccusationCorrect ? "acc_replay" : "acc_start");
     }
 
     private void SetDescription(string key, string fallback = null)

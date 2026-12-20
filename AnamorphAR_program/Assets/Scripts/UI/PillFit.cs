@@ -20,6 +20,9 @@ public sealed class PillFit : MonoBehaviour
 
     public float minWidth;
 
+    [Tooltip("≥ 0: bề rộng tối đa = bề rộng khung cha trừ lề này mỗi bên; chữ dài hơn sẽ xuống dòng (chữ cần bật wrapping). < 0: không giới hạn.")]
+    public float maxWidthMargin = -1f;
+
     [Header("Tuỳ chọn: phần tử bên trái co lại nhường chỗ")]
     [Tooltip("Phần tử kéo giãn ngang nằm bên trái (vd tên trường); mép phải của nó lùi theo bề rộng khung này.")]
     public RectTransform shrinkNeighbor;
@@ -55,6 +58,15 @@ public sealed class PillFit : MonoBehaviour
         Vector2 size = text.GetPreferredValues(text.text, float.PositiveInfinity, float.PositiveInfinity);
         var rect = (RectTransform)transform;
         float width = Mathf.Max(minWidth, Mathf.Ceil(size.x + 2f * padding.x));
+        if (maxWidthMargin >= 0f && rect.parent is RectTransform holder && holder.rect.width > 0f)
+        {
+            float max = holder.rect.width - 2f * maxWidthMargin;
+            if (width > max)
+            {
+                width = Mathf.Max(minWidth, max);
+                size = text.GetPreferredValues(text.text, width - 2f * padding.x, float.PositiveInfinity);
+            }
+        }
         float height = fitHeight ? Mathf.Ceil(size.y + 2f * padding.y) : rect.sizeDelta.y;
         rect.sizeDelta = new Vector2(width, height);
 
