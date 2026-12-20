@@ -4,11 +4,11 @@ using UnityEngine;
 /// <summary>
 /// Điểm nối giao diện vụ án cho B (AR) — gọi tĩnh, không cần tham chiếu tới UI:
 /// <code>
-/// CaseUI.ShowClueFound("clue_cabinet");          // người chơi nhặt / quét được manh mối → Collect + thẻ 「發現線索」
-/// if (CaseUI.HeldItem != null)                   // đang cầm vật phẩm (vd 指紋採集粉) và chạm vào vật AR
-///     CaseUI.TryUseHeldOn("clue_cabinet");       //  → ICaseState.Use + thẻ kết quả, hoặc 「這裡沒有反應」
-/// CaseHud.SetFocus("clue_cabinet");              // vật AR đang được ngắm (null = bỏ)
-/// CaseUI.OpenLock("lock_drawer");                // chạm ngăn kéo / tủ có khoá → bảng nhập mật mã (D3)
+/// CaseUI.ShowClueFound("clue_door");             // người chơi nhặt / quét được manh mối → Collect + thẻ 「發現線索」
+/// if (CaseUI.HeldItem != null)                   // đang cầm vật phẩm và chạm vào vật AR (kịch bản v2 chưa có vật phẩm)
+///     CaseUI.TryUseHeldOn("clue_door");          //  → ICaseState.Use + thẻ kết quả, hoặc 「這裡沒有反應」
+/// CaseHud.SetFocus("clue_door");                 // vật AR đang được ngắm (null = bỏ)
+/// CaseUI.OpenLock(lockId);                       // chạm vật có khoá → bảng nhập mật mã (D3; v2 chưa có khoá)
 /// CaseUI.StartConfrontation("sus_chen");         // mở màn 對質 (D3)
 /// </code>
 /// ID vật AR = ID manh mối của vật đó trong CaseScenario. Trạng thái thật vẫn nằm ở CaseService.Current.

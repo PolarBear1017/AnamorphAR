@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Giả lập lời gọi của B (AR) để Phần D tự thử HUD / thẻ / sổ tay (menu Case Debug + thẻ debug ở Cài đặt).
 /// Địa điểm = địa điểm của ghim đang chơi (màn Play); ngoài Play thì địa điểm đầu tiên đang mở
-/// (chưa xong), không có thì địa điểm đầu tiên (紅樓).
+/// (chưa xong), không có thì địa điểm đầu tiên (紅樓前廣場).
 /// </summary>
 public static class CaseDebugActions
 {
@@ -88,7 +88,7 @@ public static class CaseDebugActions
 
     // ---------- D3 ----------
 
-    /// <summary>"Mở khoá ngăn kéo lab" / "Mở tủ trưng bày": mở bảng mật mã (khoá đã mở → chế độ thử, không ghi trạng thái).</summary>
+    /// <summary>Mở bảng mật mã (khoá đã mở → chế độ thử, không ghi trạng thái). Kịch bản v2 chưa có khoá nào.</summary>
     public static void OpenLock(string lockId)
     {
         if (!CaseUI.OpenLock(lockId, force: true))

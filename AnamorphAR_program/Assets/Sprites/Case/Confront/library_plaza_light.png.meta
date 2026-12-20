@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 36f9113a80446894185db7948faac7a3
+guid: ff44361f78b5100498d155166441924f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8327611783784077806
-    second: clue_safenote_0
+      213: -1887530243399496314
+    second: library_plaza_light_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: clue_safenote_0
+      name: library_plaza_light_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 12
-        height: 12
+        width: 96
+        height: 200
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ee99ec7bbce919370800000000000000
-      internalID: 8327611783784077806
+      spriteID: 68dcd538e352ec5e0800000000000000
+      internalID: -1887530243399496314
       vertices: []
       indices: 
       edges: []

@@ -20,6 +20,9 @@ public sealed class NotebookSuspectCard : MonoBehaviour
     public NotebookColor statusColor;
     public NotebookColor statusBorder;
     public PillFit statusFit;
+    [Tooltip("備註 (CaseSuspect.noteKey) — ẩn khi trống.")]
+    public GameObject noteRoot;
+    public TMP_Text noteText;
     public GameObject motiveRoot;
     public TMP_Text motiveText;
     public RectTransform chipParent;
@@ -40,6 +43,9 @@ public sealed class NotebookSuspectCard : MonoBehaviour
         if (nameText != null) nameText.text = LocalizationManager.Get(suspect.nameKey);
         if (roleText != null) roleText.text = LocalizationManager.Get(suspect.roleKey);
         if (alibiText != null) alibiText.text = LocalizationManager.Get(suspect.alibiKey);
+        bool hasNote = !string.IsNullOrEmpty(suspect.noteKey);
+        if (noteRoot != null) noteRoot.SetActive(hasNote);
+        if (hasNote && noteText != null) noteText.text = LocalizationManager.Get(suspect.noteKey);
 
         SuspectStatus status = CaseRules.SuspectStatusOf(state, suspect);
         if (statusText != null)

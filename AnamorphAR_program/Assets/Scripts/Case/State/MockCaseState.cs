@@ -7,8 +7,8 @@ using UnityEngine;
 public enum CaseDebugPreset
 {
     Reset,              // như mới: chỉ có vật phẩm ban đầu
-    RedHouseDone,       // đã đọc email + xong các địa điểm mở từ đầu (紅樓)
-    ThreeLocationsDone, // xong mọi địa điểm mở được trước khi đối chất (紅樓 + 3 nơi)
+    RedHouseDone,       // đã đọc tin nhắn mở đầu + xong các địa điểm mở từ đầu (紅樓前廣場)
+    LocationsDone,      // xong mọi địa điểm mở được trước khi đối chất (紅樓前廣場 + 圖書館前廣場)
     AllCluesCollected,  // + mọi manh mối ghép / dùng / mật mã (trừ địa điểm còn khoá)
     ConfrontationDone,  // + đã bác lời khai + đối chất xong
     AccusationCorrect   // + đã chỉ đúng thủ phạm
@@ -34,6 +34,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         public bool reportSubmitted;
         public bool emailRead;
         public bool initialized;
+        public int dataVersion; // CaseScenario.dataVersion lúc lưu (save trước v2 không có → 0)
     }
 
     public CaseScenario scenario;
@@ -175,7 +176,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             foreach (CaseLocation l in scenario.locations.Where(l => l.unlock.Count == 0))
                 CompleteWithClues(l, directOnly: true);
         }
-        if (preset >= CaseDebugPreset.ThreeLocationsDone)
+        if (preset >= CaseDebugPreset.LocationsDone)
         {
             // Xong dần mọi địa điểm đang mở (lặp vì xong nơi này có thể mở nơi khác).
             bool changed = true;
@@ -211,12 +212,12 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         Commit($"Debug → {preset}");
     }
 
-    [ContextMenu("Case Debug/Reset")] private void PresetReset() => ApplyPreset(CaseDebugPreset.Reset);
-    [ContextMenu("Case Debug/Xong 紅樓")] private void PresetRedHouse() => ApplyPreset(CaseDebugPreset.RedHouseDone);
-    [ContextMenu("Case Debug/Xong 3 địa điểm")] private void PresetThree() => ApplyPreset(CaseDebugPreset.ThreeLocationsDone);
-    [ContextMenu("Case Debug/Đủ manh mối")] private void PresetClues() => ApplyPreset(CaseDebugPreset.AllCluesCollected);
-    [ContextMenu("Case Debug/Đã đối chất")] private void PresetConfront() => ApplyPreset(CaseDebugPreset.ConfrontationDone);
-    [ContextMenu("Case Debug/Đã chỉ đúng")] private void PresetAccuse() => ApplyPreset(CaseDebugPreset.AccusationCorrect);
+    [ContextMenu("Case Debug/重置 Reset")] private void PresetReset() => ApplyPreset(CaseDebugPreset.Reset);
+    [ContextMenu("Case Debug/完成紅樓前廣場 Red House Plaza done")] private void PresetRedHouse() => ApplyPreset(CaseDebugPreset.RedHouseDone);
+    [ContextMenu("Case Debug/完成兩個地點 2 locations done")] private void PresetLocations() => ApplyPreset(CaseDebugPreset.LocationsDone);
+    [ContextMenu("Case Debug/取得全部線索 All clues")] private void PresetClues() => ApplyPreset(CaseDebugPreset.AllCluesCollected);
+    [ContextMenu("Case Debug/已對質 Confronted")] private void PresetConfront() => ApplyPreset(CaseDebugPreset.ConfrontationDone);
+    [ContextMenu("Case Debug/已正確指認 Accused correctly")] private void PresetAccuse() => ApplyPreset(CaseDebugPreset.AccusationCorrect);
 
     /// <summary>Xoá tiến độ vụ án (dùng cho "Giả lập mở app lần đầu").</summary>
     public void ResetProgress() => ApplyPreset(CaseDebugPreset.Reset);
@@ -251,9 +252,11 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         Commit(log);
     }
 
+    private int ScenarioVersion => scenario != null ? scenario.dataVersion : 0;
+
     private void NewData()
     {
-        _data = new SaveData { initialized = true };
+        _data = new SaveData { initialized = true, dataVersion = ScenarioVersion };
         _completed = new HashSet<string>();
         _clues = new HashSet<string>();
         _locks = new HashSet<string>();
@@ -278,12 +281,35 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             NewData();
             return;
         }
+
+        // Tiến độ lưu từ phiên bản dữ liệu khác (vd kịch bản cũ) → bắt đầu lại, kể cả cờ đã đọc tin nhắn mở đầu.
+        if (loaded.dataVersion != ScenarioVersion)
+        {
+            NewData();
+            Commit($"Tiến độ đã lưu thuộc dataVersion {loaded.dataVersion}, dữ liệu hiện tại là {ScenarioVersion} → reset");
+            return;
+        }
+
         _data = loaded;
-        _completed = new HashSet<string>(_data.completedLocations);
-        _clues = new HashSet<string>(_data.clues);
-        _locks = new HashSet<string>(_data.openedLocks);
-        _contradictions = new HashSet<string>(_data.contradictions);
+        // Bỏ qua id không còn trong dữ liệu (asset bị sửa tay sau khi lưu).
+        _completed = Known(_data.completedLocations, id => scenario?.FindLocation(id) != null);
+        _clues = Known(_data.clues, id => scenario?.FindClue(id) != null);
+        _locks = Known(_data.openedLocks, id => scenario?.FindLock(id) != null);
+        _contradictions = Known(_data.contradictions, id => scenario != null && scenario.contradictions.Exists(c => c.id == id));
     }
+
+    private static HashSet<string> Known(List<string> ids, Func<string, bool> exists)
+    {
+        var set = new HashSet<string>();
+        if (ids != null)
+            foreach (string id in ids)
+                if (!string.IsNullOrEmpty(id) && exists(id))
+                    set.Add(id);
+        return set;
+    }
+
+    /// <summary>Chỉ để kiểm tra trong Editor: nạp tiến độ từ PlayerPrefs lại (như lúc Awake).</summary>
+    public void ReloadForTest() => Load();
 
     private void Commit(string log)
     {

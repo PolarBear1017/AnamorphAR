@@ -15,32 +15,6 @@ public static partial class AnamorphARUIFlowBuilder
 {
     private static CaseLocationListSheet _caseList; // dựng trước các màn để thanh mục tiêu nối vào
 
-    // Phong bì (A = Accent) — tiêu đề hộp thư.
-    private static readonly string[] EnvelopePixels =
-    {
-        "AAAAAAAAAAAA",
-        "AA........AA",
-        "A.A......A.A",
-        "A..A....A..A",
-        "A...A..A...A",
-        "A....AA....A",
-        "A..........A",
-        "A..........A",
-        "AAAAAAAAAAAA",
-    };
-
-    // Phong bì nền Card — đặt trên avatar tròn Accent của người gửi.
-    private static readonly string[] EnvelopeCardPixels =
-    {
-        "CCCCCCCCCC",
-        "CC......CC",
-        "C.C....C.C",
-        "C..C..C..C",
-        "C...CC...C",
-        "C........C",
-        "CCCCCCCCCC",
-    };
-
     // Kính lúp (K = Ink) — số manh mối trên thanh mục tiêu.
     private static readonly string[] MagnifierPixels =
     {
@@ -60,128 +34,133 @@ public static partial class AnamorphARUIFlowBuilder
     private static int PrepareCaseData(out CaseScenario scenario, out CampusSpots caseSpots)
     {
         (scenario, caseSpots) = CaseScenarioSeeder.EnsureAssets();
+        // Sprite (chân dung, avatar tin nhắn, icon) cần có trước khi dựng màn tin nhắn mở đầu.
+        CaseD3SpriteGenerator.Generate(scenario);
+        CaseIconGenerator.Generate(scenario);
         return CaseScenarioEditor.Validate(scenario, log: true).Count;
     }
 
-    // ---------- Email mở đầu ----------
+    // ---------- Tin nhắn mở đầu (UIScreen.CaseEmail) ----------
 
+    /// <summary>
+    /// Kịch bản v2: tin nhắn riêng của 林學姊 dạng khung chat. Giữ UIScreen.CaseEmail, script CaseEmailScreen và
+    /// các object cấp trên "Header" / "Mail Card". Bong bóng clone lúc chạy từ "Bubble Template" theo email.messageKeys.
+    /// </summary>
     private static GameObject BuildCaseEmailScreen(Transform parent, AnamorphARUIFlow flow)
     {
         (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.CaseEmail);
         var screen = panel.AddComponent<CaseEmailScreen>();
         screen.flow = flow;
+        Sprite avatarSprite = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.HelperAvatarPath);
 
-        // Thanh trên: phong bì pixel + "收件匣".
+        // Header: [avatar] tên 林學姊 / dòng phụ 「圖書館工讀生」 · nhãn 「私人訊息」 bên phải · đường kẻ dưới.
         var header = (RectTransform)CreateRect("Header", safe).transform;
-        SetRect(header, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(-2 * Margin, 40));
-        GameObject envelope = BuildPixelIcon(header, "Envelope", EnvelopePixels, 2.5f);
-        var envelopeRect = (RectTransform)envelope.transform;
-        envelopeRect.anchorMin = envelopeRect.anchorMax = new Vector2(0, 0.5f);
-        envelopeRect.anchoredPosition = new Vector2(15, 0);
-        TextMeshProUGUI inbox = UseBoldFont(AddText(header, "Title", K("caseInbox"), 22, FontStyles.Normal));
-        Themed(inbox, ThemeToken.Ink);
-        inbox.alignment = TextAlignmentOptions.MidlineLeft;
-        Stretch(inbox.rectTransform);
-        inbox.rectTransform.offsetMin = new Vector2(40, 0);
+        SetRect(header, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-2 * Margin, 52));
+        Image headerAvatar = BuildChatAvatar(header, "Avatar", 44, avatarSprite);
+        var avatarRect = headerAvatar.transform.parent as RectTransform;
+        SetRect(avatarRect, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(44, 44));
+        screen.avatarImage = headerAvatar;
 
-        // Thư (cuộn được): nhãn khẩn · tiêu đề · người gửi / người nhận / thời gian · nội dung.
+        var nameColumn = (RectTransform)CreateRect("Info", header).transform;
+        Stretch(nameColumn);
+        nameColumn.offsetMin = new Vector2(56, 0);
+        nameColumn.offsetMax = new Vector2(-96, 0);
+        TextMeshProUGUI senderName = UseBoldFont(AddText(nameColumn, "Sender", K("case_email_sender"), 18, FontStyles.Normal));
+        Themed(senderName, ThemeToken.Ink);
+        senderName.alignment = TextAlignmentOptions.BottomLeft;
+        senderName.textWrappingMode = TextWrappingModes.NoWrap;
+        SetRect(senderName.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(0, 0), new Vector2(0, 1), Vector2.zero);
+        EnableAutoSize(senderName, 13, 18);
+        screen.sender = senderName.GetComponent<LocalizedText>();
+        TextMeshProUGUI role = AddText(nameColumn, "Role", K("case_email_sender_role"), 12, FontStyles.Normal);
+        Themed(role, ThemeToken.Sub);
+        role.alignment = TextAlignmentOptions.TopLeft;
+        role.textWrappingMode = TextWrappingModes.NoWrap;
+        SetRect(role.rectTransform, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(0, -2), Vector2.zero);
+        EnableAutoSize(role, 9, 12);
+        screen.senderRole = role.GetComponent<LocalizedText>();
+
+        AddLabelPill(header, "Tag", K("caseChatTitle"), ThemeToken.Warm, ThemeToken.OnWarm, 11, bold: true,
+            padding: new Vector2(8, 3), radius: 8,
+            anchor: new Vector2(1, 0.5f), pivot: new Vector2(1, 0.5f), position: Vector2.zero);
+
+        Image line = AddImage(header, "Divider", null, ThemeToken.Line);
+        SetRect(line.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(0, 1));
+
+        // Khung chat (cuộn được): dải thời gian + các bong bóng.
         const float buttonArea = 32 + 60 + 14;
-        RectTransform column = CreateScrollColumn(safe, 64, buttonArea, new RectOffset(20, 20, 4, 20), 12);
+        RectTransform column = CreateScrollColumn(safe, 80, buttonArea, new RectOffset((int)Margin, (int)Margin, 8, 20), 10);
         screen.scroll = column.GetComponentInParent<ScrollRect>();
-        RectTransform card = AddSectionCard(column, "Mail Card");
-        card.GetComponent<VerticalLayoutGroup>().spacing = 12;
+        GameObject chat = CreateRect("Mail Card", column);
+        var chatLayout = chat.AddComponent<VerticalLayoutGroup>();
+        chatLayout.spacing = 10;
+        chatLayout.childAlignment = TextAnchor.UpperLeft;
+        chatLayout.childControlWidth = chatLayout.childControlHeight = true;
+        chatLayout.childForceExpandWidth = true;
+        chatLayout.childForceExpandHeight = false;
+        screen.bubbleParent = chat.transform;
 
-        // Hàng nhãn: 「緊急」 bên trái, thời gian ghim góc phải trên của thư (không lấy chỗ của tên người gửi).
-        RectTransform tagRow = AddFixedRow(card, "Tag Row", 24);
-        PillFit tag = AddLabelPill(tagRow, "Tag", K("case_email_tag"), ThemeToken.Warm, ThemeToken.OnWarm, 12, bold: true,
-            padding: new Vector2(10, 3), radius: 8,
-            anchor: new Vector2(0, 0.5f), pivot: new Vector2(0, 0.5f), position: Vector2.zero);
-        screen.tagLabel = tag.text.GetComponent<LocalizedText>();
+        RectTransform timeRow = AddFixedRow(chat.transform, "Time Row", 24);
+        PillFit timePill = AddLabelPill(timeRow, "Time", K("case_email_time"), ThemeToken.Pale, ThemeToken.Sub, 11, bold: false,
+            padding: new Vector2(10, 3), radius: 10,
+            anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), position: Vector2.zero);
+        screen.time = timePill.text.GetComponent<LocalizedText>();
 
-        TextMeshProUGUI time = AddText(tagRow, "Time", K("case_email_time"), 12, FontStyles.Normal);
-        Themed(time, ThemeToken.Sub);
-        time.alignment = TextAlignmentOptions.MidlineRight;
-        time.textWrappingMode = TextWrappingModes.NoWrap;
-        SetRect(time.rectTransform, new Vector2(0.5f, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, Vector2.zero);
-        screen.time = time.GetComponent<LocalizedText>();
-
-        // Tiêu đề: tối đa 2 dòng, xuống dòng cân bằng (BalancedWrap), 19 → 16 pt nếu vẫn quá 2 dòng.
-        TextMeshProUGUI subject = UseBoldFont(AddColumnText(card, K("case_email_subject"), 19, ThemeToken.Ink));
-        subject.lineSpacing = 4;
-        var balance = subject.gameObject.AddComponent<BalancedWrap>();
-        balance.maxLines = 2;
-        balance.maxFontSize = 19;
-        balance.minFontSize = 16;
-        screen.subject = subject.GetComponent<LocalizedText>();
-
-        AddDivider(card);
-
-        // Người gửi: [avatar] [tên (đậm, được xuống dòng) / "收件者：臨時校園偵探"]. Layout tự co giãn:
-        // tên dài thì đẩy dòng người nhận xuống, không đè chữ.
-        GameObject senderRow = CreateRect("Sender Row", card);
-        var rowLayout = senderRow.AddComponent<HorizontalLayoutGroup>();
-        rowLayout.spacing = 10;
+        // Hàng bong bóng mẫu: [avatar nhỏ] [bong bóng Card viền Line, chữ Ink 15], chừa 40 px bên phải (tin nhắn đến).
+        GameObject template = CreateRect("Bubble Template", chat.transform);
+        var rowLayout = template.AddComponent<HorizontalLayoutGroup>();
+        rowLayout.spacing = 8;
+        rowLayout.padding = new RectOffset(0, 40, 0, 0);
         rowLayout.childAlignment = TextAnchor.UpperLeft;
         rowLayout.childControlWidth = rowLayout.childControlHeight = true;
         rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
 
-        Image avatar = AddImage(senderRow.transform, "Avatar", _circle, ThemeToken.Accent);
-        var avatarSize = avatar.gameObject.AddComponent<LayoutElement>();
-        avatarSize.minWidth = avatarSize.preferredWidth = 40;
-        avatarSize.minHeight = avatarSize.preferredHeight = 40;
-        avatarSize.flexibleWidth = avatarSize.flexibleHeight = 0;
-        BuildPixelIcon(avatar.transform, "Envelope", EnvelopeCardPixels, 2f);
+        Image smallAvatar = BuildChatAvatar(template.transform, "Avatar", 30, avatarSprite);
+        smallAvatar.name = "Avatar Face";
+        var smallSize = smallAvatar.transform.parent.gameObject.AddComponent<LayoutElement>();
+        smallSize.minWidth = smallSize.preferredWidth = 30;
+        smallSize.minHeight = smallSize.preferredHeight = 30;
+        smallSize.flexibleWidth = smallSize.flexibleHeight = 0;
 
-        GameObject info = CreateRect("Info", senderRow.transform);
-        var infoSize = info.AddComponent<LayoutElement>();
-        infoSize.preferredWidth = 1;
-        infoSize.flexibleWidth = 1;
-        var infoLayout = info.AddComponent<VerticalLayoutGroup>();
-        infoLayout.spacing = 3;
-        infoLayout.padding = new RectOffset(0, 0, 1, 0);
-        infoLayout.childAlignment = TextAnchor.UpperLeft;
-        infoLayout.childControlWidth = infoLayout.childControlHeight = true;
-        infoLayout.childForceExpandWidth = true;
-        infoLayout.childForceExpandHeight = false;
-
-        TextMeshProUGUI sender = UseBoldFont(AddColumnText(info.transform, K("case_email_sender"), 14, ThemeToken.Ink));
-        sender.textWrappingMode = TextWrappingModes.Normal;
-        sender.lineSpacing = 2;
-        AddBalance(sender, 14);
-        screen.sender = sender.GetComponent<LocalizedText>();
-
-        // "收件者：" (Sub) + "臨時校園偵探" (Ink) liền nhau, cách 4 px; giá trị dài thì tự xuống dòng.
-        GameObject toRow = CreateRect("To Row", info.transform);
-        var toLayout = toRow.AddComponent<HorizontalLayoutGroup>();
-        toLayout.spacing = 4;
-        toLayout.childAlignment = TextAnchor.UpperLeft;
-        toLayout.childControlWidth = toLayout.childControlHeight = true;
-        toLayout.childForceExpandWidth = toLayout.childForceExpandHeight = false;
-
-        TextMeshProUGUI toLabel = AddColumnText(toRow.transform, K("caseTo"), 12, ThemeToken.Sub);
-        toLabel.textWrappingMode = TextWrappingModes.NoWrap;
-        toLabel.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0;
-
-        TextMeshProUGUI to = AddColumnText(toRow.transform, K("case_email_to"), 12, ThemeToken.Ink);
-        to.textWrappingMode = TextWrappingModes.Normal;
-        AddBalance(to, 12);
-        // preferredWidth nhỏ: HorizontalLayoutGroup không bóp nhãn, giá trị chỉ lấy phần còn lại (flexible).
-        var toSize = to.gameObject.AddComponent<LayoutElement>();
-        toSize.preferredWidth = 1;
-        toSize.flexibleWidth = 1;
-        screen.to = to.GetComponent<LocalizedText>();
-
-        AddDivider(card);
-
-        TextMeshProUGUI body = AddColumnText(card, K("case_email_body"), 15, ThemeToken.Ink);
-        body.lineSpacing = 8;
-        screen.body = body.GetComponent<LocalizedText>();
+        (Image bubbleBorder, Image bubbleFill) = Outlined(template.transform, "Bubble", ThemeToken.Line, ThemeToken.Card, 16, 1.5f);
+        var bubbleSize = bubbleBorder.gameObject.AddComponent<LayoutElement>();
+        bubbleSize.preferredWidth = 1;
+        bubbleSize.flexibleWidth = 1;
+        var bubbleOuter = bubbleBorder.gameObject.AddComponent<HorizontalLayoutGroup>();
+        bubbleOuter.padding = new RectOffset(2, 2, 2, 2);
+        bubbleOuter.childControlWidth = bubbleOuter.childControlHeight = true;
+        bubbleOuter.childForceExpandWidth = bubbleOuter.childForceExpandHeight = true;
+        var bubbleInner = bubbleFill.gameObject.AddComponent<VerticalLayoutGroup>();
+        bubbleInner.padding = new RectOffset(12, 12, 9, 10);
+        bubbleInner.childControlWidth = bubbleInner.childControlHeight = true;
+        bubbleInner.childForceExpandWidth = true;
+        bubbleInner.childForceExpandHeight = false;
+        TextMeshProUGUI message = AddColumnText(bubbleFill.transform, K("case_msg_1"), 15, ThemeToken.Ink);
+        message.lineSpacing = 6;
+        message.textWrappingMode = TextWrappingModes.Normal;
+        template.SetActive(false);
+        screen.bubbleTemplate = template;
 
         // Nút chính: 「開始調查」 (lần đầu) / 「返回」 (mở lại).
         GameObject buttons = CreateButtonGroup(safe);
         Button primary = AddButton(buttons.transform, Primary(K("caseStart"), screen.OnPrimary, height: 60));
         screen.primaryLabel = primary.GetComponentInChildren<LocalizedText>(true);
         return panel;
+    }
+
+    /// <summary>Avatar tròn: nền Pale (mặt nạ tròn) + chân dung pixel bên trong. Trả về Image chân dung.</summary>
+    private static Image BuildChatAvatar(Transform parent, string name, float size, Sprite portrait)
+    {
+        Image disc = AddImage(parent, name, _circle, ThemeToken.Pale);
+        ((RectTransform)disc.transform).sizeDelta = new Vector2(size, size);
+        disc.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+        Image face = AddFixedImage(disc.transform, "Face", portrait, Color.white);
+        face.preserveAspect = true;
+        // Chân dung 32 × 36: phóng to một chút, đẩy lên để mặt nằm giữa vòng tròn.
+        SetRect(face.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(0, -size * 0.12f), new Vector2(size * 1.15f, size * 1.3f));
+        face.enabled = portrait != null;
+        return face;
     }
 
     /// <summary>Xuống dòng cân bằng, giữ nguyên cỡ chữ (chỉ tránh 1–2 chữ rơi một mình xuống dòng cuối).</summary>
@@ -441,15 +420,15 @@ public static partial class AnamorphARUIFlowBuilder
 
         RectTransform debugCard = AddSectionCard(column, "Case Debug Card");
         var debug = debugCard.parent.gameObject.AddComponent<CaseDebugPanel>();
-        AddColumnText(debugCard, Lit("Case Debug (bản thử)"), 13, ThemeToken.Sub);
+        AddColumnText(debugCard, Lit("案件除錯 Case Debug（測試用 test only）"), 13, ThemeToken.Sub);
         var presets = new List<(string label, UnityAction action)>
         {
-            ("Reset", debug.ApplyReset),
-            ("Xong 紅樓", debug.ApplyRedHouseDone),
-            ("Xong 3 địa điểm", debug.ApplyThreeLocationsDone),
-            ("Có đủ manh mối", debug.ApplyAllCluesCollected),
-            ("Đã đối chất", debug.ApplyConfrontationDone),
-            ("Đã chỉ đúng thủ phạm", debug.ApplyAccusationCorrect),
+            ("重置 Reset", debug.ApplyReset),
+            ("完成紅樓前廣場 Red House Plaza done", debug.ApplyRedHouseDone),
+            ("完成兩個地點 2 locations done", debug.ApplyLocationsDone),
+            ("取得全部線索 All clues", debug.ApplyAllCluesCollected),
+            ("已對質 Confronted", debug.ApplyConfrontationDone),
+            ("已正確指認 Accused correctly", debug.ApplyAccusationCorrect),
         };
         foreach ((string label, UnityAction action) in presets)
             BuildDashedButton(debugCard, "Preset " + label, 40, action, Lit(label), out _);

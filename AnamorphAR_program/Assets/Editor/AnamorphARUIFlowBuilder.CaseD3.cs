@@ -25,7 +25,7 @@ public static partial class AnamorphARUIFlowBuilder
     private static readonly string[] D3ArrowLeftPixels = { "...K", "..KK", ".KKK", "KKKK", ".KKK", "..KK", "...K" };
     private static readonly string[] D3ArrowRightPixels = { "K...", "KK..", "KKK.", "KKKK", "KKK.", "KK..", "K..." };
 
-    // Màu cố định của bảng mật mã / màn 對質 (không theo theme; riêng nền phòng học có bản sáng / tối).
+    // Màu cố định của bảng mật mã / màn 對質 (không theo theme; riêng nền quảng trường thư viện có bản sáng / tối).
     private static readonly Color LockPanelDark = Hex("#2E3346");
     private static readonly Color LockWheelBg = Hex("#1C1F2B");
     private static readonly Color LockDigit = Hex("#F3EEDF");
@@ -218,7 +218,7 @@ public static partial class AnamorphARUIFlowBuilder
         AddTape(panel.transform, new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(110, 24), -3f);
         Transform p = panel.transform;
 
-        TextMeshProUGUI title = NbText(p, "Title", K("lock_drawer"), 22, NotebookTone.Ink, hand: true);
+        TextMeshProUGUI title = NbText(p, "Title", K("lock_title"), 22, NotebookTone.Ink, hand: true);
         SetRect(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -22), new Vector2(240, 32));
         EnableAutoSize(title, 14, 22);
 
@@ -268,7 +268,7 @@ public static partial class AnamorphARUIFlowBuilder
         var noteButton = note.gameObject.AddComponent<Button>();
         noteButton.transition = Selectable.Transition.None;
         UnityEventTools.AddPersistentListener(noteButton.onClick, lockUi.ToggleHint);
-        TextMeshProUGUI noteText = NbText(note.transform, "Text", K("lock_drawer_hint"), 16, NotebookTone.Ink, hand: true);
+        TextMeshProUGUI noteText = NbText(note.transform, "Text", K("lock_hint_default"), 16, NotebookTone.Ink, hand: true);
         Inset(noteText.rectTransform, 16);
         noteText.textWrappingMode = TextWrappingModes.Normal;
         EnableAutoSize(noteText, 11, 16);
@@ -440,10 +440,10 @@ public static partial class AnamorphARUIFlowBuilder
         backdropButton.transition = Selectable.Transition.None;
         UnityEventTools.AddPersistentListener(backdropButton.onClick, screen.OnDialogTapped);
 
-        // Sân khấu (rung khi 「異議！」): nền phòng học + chân dung.
+        // Sân khấu (rung khi 「異議！」): nền quảng trường trước thư viện + chân dung (object giữ tên "Classroom").
         var stage = (RectTransform)CreateRect("Stage", overlay.transform).transform;
         Stretch(stage);
-        Image bg = AddFixedImage(stage, "Classroom", CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.ClassroomLightPath), Color.white);
+        Image bg = AddFixedImage(stage, "Classroom", CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaLightPath), Color.white);
         Centered(bg.rectTransform, Vector2.zero, new Vector2(390, 844));
         var fitter = bg.gameObject.AddComponent<AspectRatioFitter>();
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
@@ -467,7 +467,7 @@ public static partial class AnamorphARUIFlowBuilder
         title.color = SpeakerBg;
         title.alignment = TextAlignmentOptions.TopLeft;
         SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(14, -8), new Vector2(-70, 18));
-        TextMeshProUGUI name = UseBoldFont(AddText(top.transform, "Suspect Name", Lit("陳宇翔"), 20, FontStyles.Normal));
+        TextMeshProUGUI name = UseBoldFont(AddText(top.transform, "Suspect Name", Lit("陳學長"), 20, FontStyles.Normal));
         name.color = DialogText;
         name.alignment = TextAlignmentOptions.TopLeft;
         name.textWrappingMode = TextWrappingModes.NoWrap;
@@ -539,7 +539,7 @@ public static partial class AnamorphARUIFlowBuilder
 
         Image tag = AddFixedRounded(box.transform, "Speaker Tag", SpeakerBg, 8);
         SetRect(tag.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(120, 30));
-        TextMeshProUGUI speaker = UseBoldFont(AddText(tag.transform, "Name", Lit("陳宇翔"), 15, FontStyles.Normal));
+        TextMeshProUGUI speaker = UseBoldFont(AddText(tag.transform, "Name", Lit("陳學長"), 15, FontStyles.Normal));
         speaker.color = SpeakerText;
         speaker.textWrappingMode = TextWrappingModes.NoWrap;
         Stretch(speaker.rectTransform);
@@ -609,8 +609,8 @@ public static partial class AnamorphARUIFlowBuilder
         screen.stage = stage;
         screen.closeButton = close.gameObject;
         screen.background = bg;
-        screen.backgroundLight = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.ClassroomLightPath);
-        screen.backgroundDark = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.ClassroomDarkPath);
+        screen.backgroundLight = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaLightPath);
+        screen.backgroundDark = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaDarkPath);
         screen.portrait = portrait;
         screen.portraitRect = portrait.rectTransform;
         screen.suspectName = name;
@@ -747,12 +747,10 @@ public static partial class AnamorphARUIFlowBuilder
 
     private static void AddCaseDebugD3(RectTransform debugCard, CaseDebugPanel debug)
     {
-        AddColumnText(debugCard, Lit("D3: mật mã / đối chất"), 12, ThemeToken.Sub);
+        AddColumnText(debugCard, Lit("D3：對質 Confrontation"), 12, ThemeToken.Sub);
         var actions = new List<(string label, UnityAction action)>
         {
-            ("Mở khoá ngăn kéo lab", debug.OpenDrawerLock),
-            ("Mở tủ trưng bày", debug.OpenLockerLock),
-            ("Bắt đầu đối chất 陳宇翔", debug.StartChenConfrontation),
+            ("開始對質 陳學長 Start confrontation: Chen", debug.StartChenConfrontation),
         };
         foreach ((string label, UnityAction action) in actions)
             BuildDashedButton(debugCard, "D3 " + label, 40, action, Lit(label), out _);

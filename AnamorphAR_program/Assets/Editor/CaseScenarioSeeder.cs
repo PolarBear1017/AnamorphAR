@@ -4,10 +4,11 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Menu "AnamorphAR → Case → Create Sample Case Data": tạo dữ liệu mẫu 「紅樓失竊案」
-/// (Assets/Data/Case/RedHouseCase.asset + CaseSpots.asset). Asset đã có thì KHÔNG ghi đè
-/// (nhóm sửa nội dung trong Inspector; muốn tạo lại từ đầu thì xoá asset rồi chạy lại menu).
-/// Builder (Build First Light UI) cũng gọi EnsureAssets().
+/// Menu "AnamorphAR → Case → Create Sample Case Data": tạo dữ liệu 「紅樓失竊案」 KỊCH BẢN V2
+/// (Assets/Data/Case/RedHouseCase.asset + CaseSpots.asset). Builder (Build First Light UI) cũng gọi EnsureAssets().
+/// - Asset đã ở dataVersion v2 (5) thì KHÔNG ghi đè (nhóm sửa nội dung trong Inspector).
+/// - Asset cũ (dataVersion &lt; 5, kịch bản cũ) được THAY TOÀN BỘ bằng nội dung v2; bản cũ còn trong lịch sử git.
+/// Muốn tạo lại từ đầu: xoá asset rồi chạy lại menu.
 /// </summary>
 public static class CaseScenarioSeeder
 {
@@ -15,14 +16,16 @@ public static class CaseScenarioSeeder
     public const string ScenarioPath = Folder + "/RedHouseCase.asset";
     public const string SpotsPath = Folder + "/CaseSpots.asset";
 
-    // ID địa điểm + ghim (spot). spotId giữ ĐÚNG ánh xạ câu đố cũ của PuzzleUIBridge (puzzleList[spotId − 1]):
-    // 紅樓 = spot 2 như CampusSpots cũ ("scene2" = 紅樓).
-    public const string RedHouse = "loc_redhouse", Science = "loc_science", Teach2 = "loc_teach2",
-        Teach1 = "loc_teach1", Locker = "loc_locker";
+    /// <summary>dataVersion của kịch bản v2.</summary>
+    public const int StoryV2Version = 5;
+
+    // ID địa điểm + ghim (spot). spotId giữ ĐÚNG ánh xạ câu đố của PuzzleUIBridge (puzzleList[spotId − 1]):
+    // 紅樓前廣場 = spot 2, 圖書館前廣場 = spot 1, 校史館 = spot 5. Spot 3, 4 không còn trong vụ án.
+    public const string RedHouse = "loc_redhouse", Library = "loc_library", History = "loc_history";
 
     private static readonly (string id, int spotId)[] LocationSpots =
     {
-        (Science, 1), (RedHouse, 2), (Teach2, 3), (Teach1, 4), (Locker, 5),
+        (Library, 1), (RedHouse, 2), (History, 5),
     };
 
     [MenuItem("AnamorphAR/Case/Create Sample Case Data")]
@@ -35,30 +38,29 @@ public static class CaseScenarioSeeder
         EditorUtility.DisplayDialog("Case Data",
             (hadScenario ? "Đã có " : "Đã tạo ") + ScenarioPath + "\n" +
             (hadSpots ? "Đã có " : "Đã tạo ") + SpotsPath +
-            (hadScenario || hadSpots ? "\n\n(Asset có sẵn không bị ghi đè.)" : ""), "OK");
+            (hadScenario || hadSpots ? "\n\n(Asset v2 có sẵn không bị ghi đè.)" : ""), "OK");
     }
 
-    /// <summary>Lấy 2 asset vụ án; chưa có thì tạo dữ liệu mẫu.</summary>
+    /// <summary>Lấy 2 asset vụ án; chưa có thì tạo, asset kịch bản cũ thì thay bằng v2.</summary>
     public static (CaseScenario scenario, CampusSpots spots) EnsureAssets()
     {
         EnsureFolder();
+        bool rebuildSpots = false;
         var scenario = AssetDatabase.LoadAssetAtPath<CaseScenario>(ScenarioPath);
         if (scenario == null)
         {
             scenario = ScriptableObject.CreateInstance<CaseScenario>();
             FillSample(scenario);
             AssetDatabase.CreateAsset(scenario, ScenarioPath);
+            rebuildSpots = true;
         }
-        else
+        else if (scenario.dataVersion < StoryV2Version)
         {
-            bool d2 = UpgradeD2(scenario);
-            bool d3 = UpgradeD3(scenario);
-            bool d4 = UpgradeD4(scenario);
-            if (d2 || d3 || d4)
-            {
-                EditorUtility.SetDirty(scenario);
-                Debug.Log("[Case] Đã nâng cấp " + ScenarioPath + " lên dataVersion " + scenario.dataVersion + " (chỉ điền ô trống / thay giá trị tạm).");
-            }
+            int old = scenario.dataVersion;
+            FillSample(scenario);
+            EditorUtility.SetDirty(scenario);
+            rebuildSpots = true;
+            Debug.Log($"[Case] {ScenarioPath}: dataVersion {old} (kịch bản cũ) → thay toàn bộ bằng kịch bản v2 (dataVersion {StoryV2Version}).");
         }
 
         var spots = AssetDatabase.LoadAssetAtPath<CampusSpots>(SpotsPath);
@@ -67,6 +69,12 @@ public static class CaseScenarioSeeder
             spots = ScriptableObject.CreateInstance<CampusSpots>();
             FillSpots(spots);
             AssetDatabase.CreateAsset(spots, SpotsPath);
+        }
+        else if (rebuildSpots || !SpotsMatch(spots))
+        {
+            FillSpots(spots);
+            EditorUtility.SetDirty(spots);
+            Debug.Log($"[Case] {SpotsPath}: dựng lại {LocationSpots.Length} ghim của kịch bản v2 (giữ toạ độ tạm đang có).");
         }
         else if (spots.FillMissingCoordinates())
         {
@@ -87,27 +95,41 @@ public static class CaseScenarioSeeder
 
     // ---------- Ghim bản đồ ----------
 
+    private static bool SpotsMatch(CampusSpots spots)
+    {
+        if (spots.spots == null || spots.spots.Count != LocationSpots.Length)
+            return false;
+        foreach ((string id, int spotId) in LocationSpots)
+            if (!spots.spots.Exists(s => s.id == spotId && s.nameKey == id))
+                return false;
+        return true;
+    }
+
     /// <summary>
-    /// 5 ghim vụ án. Toạ độ = toạ độ TẠM của CampusSpots theo cùng id (chờ nhóm khảo sát, sửa trong asset).
-    /// mapPosition (bản đồ vẽ tay) cũng lấy theo bố cục cũ.
+    /// 3 ghim vụ án v2. Ghim đã có cùng spotId thì giữ toạ độ / mapPosition / bán kính (vẫn là toạ độ TẠM, chờ khảo sát);
+    /// chưa có thì lấy theo CampusSpots mặc định cùng id.
     /// </summary>
     private static void FillSpots(CampusSpots spots)
     {
         var template = ScriptableObject.CreateInstance<CampusSpots>();
         template.SetDefaults();
-        spots.spots = new List<SpotData>();
+        var old = spots.spots ?? new List<SpotData>();
+        var list = new List<SpotData>();
         foreach ((string id, int spotId) in LocationSpots)
         {
+            SpotData keep = old.Find(s => s.id == spotId);
             SpotData t = template.spots.Find(s => s.id == spotId);
-            spots.spots.Add(new SpotData
+            SpotData spot = keep ?? new SpotData
             {
                 id = spotId,
-                nameKey = id,
-                clueKey = id + "_desc",
                 mapPosition = t != null ? t.mapPosition : new Vector2(0.5f, 0.5f),
-            });
+            };
+            spot.nameKey = id;
+            spot.clueKey = id + "_desc";
+            list.Add(spot);
         }
-        spots.spots.Sort((a, b) => a.id.CompareTo(b.id));
+        list.Sort((a, b) => a.id.CompareTo(b.id));
+        spots.spots = list;
         spots.FillMissingCoordinates();
         Object.DestroyImmediate(template);
     }
@@ -116,8 +138,10 @@ public static class CaseScenarioSeeder
 
     private static CaseRequirement Req(CaseRequirementKind kind, string id = null) => CaseRequirement.Of(kind, id);
 
+    private static List<CaseRequirement> Reqs(params CaseRequirement[] list) => new List<CaseRequirement>(list);
+
     private static CaseClue Clue(string id, string location, ClueAcquire acquire, bool proves = false,
-        bool required = false, bool item = false, bool counts = true, string note = null) =>
+        bool required = false, string note = null, params string[] suspects) =>
         new CaseClue
         {
             id = id,
@@ -127,299 +151,126 @@ public static class CaseScenarioSeeder
             locationId = location,
             acquire = acquire,
             isRequiredEvidence = required,
-            isItem = item,
-            countsTowardTotal = counts,
+            countsTowardTotal = true,
+            suspectIds = new List<string>(suspects),
             note = note,
         };
 
+    private static CaseStatement Statement(string id) => new CaseStatement { id = id, textKey = id, pressKey = id + "_press" };
+
+    /// <summary>Ghi toàn bộ nội dung kịch bản v2 (thay mọi thứ đang có, kể cả sprite đã gán; generator gán lại sau).</summary>
     public static void FillSample(CaseScenario s)
     {
         s.scenarioId = "redhouse";
         s.titleKey = "case_title";
+
+        // Mở đầu: tin nhắn riêng của 林學姊 (5 bong bóng — chờ nhóm duyệt).
         s.email = new CaseEmail
         {
             senderKey = "case_email_sender",
-            toKey = "case_email_to",
-            tagKey = "case_email_tag",
-            subjectKey = "case_email_subject",
+            senderAddressKey = "case_email_sender_role",
             timeKey = "case_email_time",
-            bodyKey = "case_email_body",
+            messageKeys = new List<string> { "case_msg_1", "case_msg_2", "case_msg_3", "case_msg_4", "case_msg_5" },
         };
 
-        // 紅樓 bắt buộc đầu tiên → 3 nơi thứ tự tự do → 校史館 (展示櫃) mở sau khi 指認 đúng.
-        var afterRedHouse = new List<CaseRequirement> { Req(CaseRequirementKind.LocationCompleted, RedHouse) };
+        // 紅樓前廣場 (mở từ đầu) → 圖書館前廣場 → [đối chất 陳學長 ở 圖書館前廣場] → 指認 → 校史館.
         s.locations = new List<CaseLocation>
         {
-            new CaseLocation { id = RedHouse, nameKey = RedHouse, descKey = RedHouse + "_desc", spotId = 2 },
-            new CaseLocation { id = Science, nameKey = Science, descKey = Science + "_desc", spotId = 1,
-                unlock = new List<CaseRequirement>(afterRedHouse), lockedHintKey = "case_locked_after_redhouse" },
-            new CaseLocation { id = Teach2, nameKey = Teach2, descKey = Teach2 + "_desc", spotId = 3,
-                unlock = new List<CaseRequirement>(afterRedHouse), lockedHintKey = "case_locked_after_redhouse" },
-            new CaseLocation { id = Teach1, nameKey = Teach1, descKey = Teach1 + "_desc", spotId = 4,
-                unlock = new List<CaseRequirement>(afterRedHouse), lockedHintKey = "case_locked_after_redhouse" },
-            new CaseLocation { id = Locker, nameKey = Locker, descKey = Locker + "_desc", spotId = 5,
-                unlock = new List<CaseRequirement> { Req(CaseRequirementKind.AccusationCorrect) },
-                lockedHintKey = "case_locked_after_accuse" },
+            new CaseLocation { id = RedHouse, nameKey = RedHouse, descKey = RedHouse + "_desc", spotId = 2,
+                scanHintKey = "scan_hint_redhouse" },
+            new CaseLocation { id = Library, nameKey = Library, descKey = Library + "_desc", spotId = 1,
+                unlock = Reqs(Req(CaseRequirementKind.LocationCompleted, RedHouse)),
+                lockedHintKey = "case_locked_after_redhouse", scanHintKey = "scan_hint_library" },
+            new CaseLocation { id = History, nameKey = History, descKey = History + "_desc", spotId = 5,
+                unlock = Reqs(Req(CaseRequirementKind.AccusationCorrect)),
+                lockedHintKey = "case_locked_after_accuse", scanHintKey = "scan_hint_history" },
         };
 
         s.suspects = new List<CaseSuspect>
         {
             new CaseSuspect
             {
-                id = "sus_lin", nameKey = "sus_lin", roleKey = "sus_lin_role", alibiKey = "sus_lin_alibi",
-                statements = new List<CaseStatement> { new CaseStatement { id = "st_lin_1", textKey = "sus_lin_alibi" } },
+                id = "sus_chen", nameKey = "sus_chen", roleKey = "sus_chen_role", alibiKey = "sus_chen_alibi",
+                noteKey = "sus_chen_note", motiveKey = "sus_chen_motive", isCulprit = true,
+                statements = new List<CaseStatement>
+                {
+                    Statement("st_chen_1"), Statement("st_chen_2"), Statement("st_chen_3"),
+                    Statement("st_chen_4"), Statement("st_chen_5"),
+                },
+                statusRules = new List<SuspectStatusRule>
+                {
+                    new SuspectStatusRule { status = SuspectStatus.Contradicted,
+                        when = Reqs(Req(CaseRequirementKind.ClueCollected, "clue_swipe_full")) },
+                },
             },
             new CaseSuspect
             {
-                id = "sus_chen", nameKey = "sus_chen", roleKey = "sus_chen_role", alibiKey = "sus_chen_alibi",
-                motiveKey = "sus_chen_motive", isCulprit = true,
-                statements = new List<CaseStatement>
+                id = "sus_li", nameKey = "sus_li", roleKey = "sus_li_role", alibiKey = "sus_li_alibi",
+                statements = new List<CaseStatement> { new CaseStatement { id = "st_li_1", textKey = "sus_li_alibi" } },
+                statusRules = new List<SuspectStatusRule>
                 {
-                    new CaseStatement { id = "st_chen_1", textKey = "st_chen_1", pressKey = "st_chen_1_press" },
-                    new CaseStatement { id = "st_chen_2", textKey = "st_chen_2", pressKey = "st_chen_2_press" },
+                    new SuspectStatusRule { status = SuspectStatus.Cleared,
+                        when = Reqs(Req(CaseRequirementKind.ClueCollected, "clue_photo")) },
                 },
             },
             new CaseSuspect
             {
                 id = "sus_zhang", nameKey = "sus_zhang", roleKey = "sus_zhang_role", alibiKey = "sus_zhang_alibi",
                 statements = new List<CaseStatement> { new CaseStatement { id = "st_zhang_1", textKey = "sus_zhang_alibi" } },
+                statusRules = new List<SuspectStatusRule>
+                {
+                    new SuspectStatusRule { status = SuspectStatus.Cleared,
+                        when = Reqs(Req(CaseRequirementKind.ClueCollected, "clue_zhang_statement"),
+                            Req(CaseRequirementKind.ClueCollected, "clue_swipe_full")) },
+                },
             },
         };
 
         s.clues = new List<CaseClue>
         {
-            Clue("item_powder", null, ClueAcquire.Start, item: true, counts: false),
-            // 紅樓
-            Clue("clue_cabinet", RedHouse, ClueAcquire.Scan, proves: true),
-            Clue("clue_file27", RedHouse, ClueAcquire.Inspect),
-            Clue("clue_fingerprint", RedHouse, ClueAcquire.UseItem, proves: true),
-            Clue("clue_footprint", RedHouse, ClueAcquire.Scan, proves: true),
-            // 綜合科館
-            Clue("clue_codenote", Science, ClueAcquire.Find),
-            Clue("clue_labbook", Science, ClueAcquire.Password, proves: true),
-            // 第二教學大樓
-            Clue("clue_access_a", Teach2, ClueAcquire.Find),
-            Clue("clue_access_b", Teach2, ClueAcquire.Find),
-            Clue("clue_access_full", Teach2, ClueAcquire.Combine, proves: true, required: true),
-            // 第一教學大樓
-            Clue("clue_keylog", Teach1, ClueAcquire.Inspect, proves: true),
-            Clue("clue_charm", Teach1, ClueAcquire.Find),
-            Clue("clue_patrol", Teach1, ClueAcquire.Inspect, proves: true),
-            Clue("clue_belongings", Teach1, ClueAcquire.Find),
-            Clue("clue_print_sample", Teach1, ClueAcquire.UseItem),
-            Clue("clue_sole", Teach1, ClueAcquire.Inspect),
-            Clue("clue_safenote", Teach1, ClueAcquire.Inspect),
-            // So khớp (ghép trong sổ tay, không thuộc địa điểm nào). Mẫu so sánh là dữ liệu giám định trong game.
-            Clue("clue_print_match", null, ClueAcquire.Combine, proves: true, required: true),
-            Clue("clue_shoe_match", null, ClueAcquire.Combine, proves: true, required: true),
-            // 臺北科技大學校史館 (id loc_locker giữ nguyên)
-            Clue("clue_mystery", Locker, ClueAcquire.Password),
+            // 紅樓前廣場
+            Clue("clue_door", RedHouse, ClueAcquire.Scan, proves: true),
+            Clue("clue_idcard", RedHouse, ClueAcquire.Find, proves: true, suspects: "sus_zhang"),
+            Clue("clue_charm", RedHouse, ClueAcquire.Find, proves: true, required: true, suspects: "sus_chen"),
+            Clue("clue_photo", RedHouse, ClueAcquire.Inspect, proves: true, required: true,
+                note: "Nói chuyện với 李同學 / xem ảnh. Thấy rõ, không có chức năng phóng to.", suspects: "sus_li"),
+            // 圖書館前廣場
+            Clue("clue_keylog", Library, ClueAcquire.Inspect, proves: true),
+            Clue("clue_zhang_statement", Library, ClueAcquire.Inspect, proves: true, suspects: "sus_zhang"),
+            Clue("clue_swipe_a", Library, ClueAcquire.Find, suspects: new[] { "sus_chen", "sus_zhang" }),
+            Clue("clue_swipe_b", Library, ClueAcquire.Find, suspects: new[] { "sus_chen", "sus_zhang" }),
+            Clue("clue_swipe_full", Library, ClueAcquire.Combine, proves: true, required: true,
+                suspects: new[] { "sus_chen", "sus_zhang" }),
+            // 校史館
+            Clue("clue_file", History, ClueAcquire.Find,
+                note: "Vị trí tạm: 校史館門口展示看板後面 (chờ nhóm duyệt). Không có mật mã."),
         };
-        s.startingItems = new List<string> { "item_powder" };
-
-        s.useRules = new List<UseRule>
-        {
-            new UseRule { itemId = "item_powder", targetId = "clue_cabinet", resultClueId = "clue_fingerprint", messageKey = "msg_lift_print" },
-            new UseRule { itemId = "item_powder", targetId = "clue_belongings", resultClueId = "clue_print_sample", messageKey = "msg_lift_sample" },
-        };
+        s.startingItems = new List<string>();
+        s.useRules = new List<UseRule>();
         s.recipes = new List<CombineRecipe>
         {
-            new CombineRecipe { a = "clue_access_a", b = "clue_access_b", result = "clue_access_full", messageKey = "msg_access_full" },
-            new CombineRecipe { a = "clue_fingerprint", b = "clue_print_sample", result = "clue_print_match", messageKey = "msg_print_match" },
-            new CombineRecipe { a = "clue_footprint", b = "clue_sole", result = "clue_shoe_match", messageKey = "msg_shoe_match" },
+            new CombineRecipe { a = "clue_swipe_a", b = "clue_swipe_b", result = "clue_swipe_full", messageKey = "msg_swipe_full" },
         };
-
-        s.locks = new List<PasswordLock>
-        {
-            new PasswordLock
-            {
-                id = "lock_drawer", nameKey = "lock_drawer", locationId = Science, kind = PasswordKind.Digits,
-                length = 4, answer = DrawerAnswer, hintKey = "lock_drawer_hint", rewardClueId = "clue_labbook",
-                note = DrawerNote,
-            },
-            new PasswordLock
-            {
-                id = "lock_locker", nameKey = "lock_locker", locationId = Locker, kind = PasswordKind.Digits,
-                length = 6, answer = "190527", hintKey = "lock_locker_hint", rewardClueId = "clue_mystery",
-                note = "離館時間 19:05 (門禁紀錄) + 檔案編號 27.",
-            },
-        };
+        s.locks = new List<PasswordLock>();
 
         s.contradictions = new List<Contradiction>
         {
             new Contradiction
             {
                 id = "con_left", suspectId = "sus_chen", statementId = "st_chen_2",
-                evidenceId = "clue_access_full", rebuttalKey = "con_left_rebuttal",
+                evidenceId = "clue_swipe_full", rebuttalKey = "con_left_rebuttal",
             },
         };
 
-        s.accusation = new CaseAccusation
+        s.confrontations = new List<CaseConfrontation>
         {
-            culpritId = "sus_chen",
-            requiredEvidence = new List<string> { "clue_print_match", "clue_shoe_match", "clue_access_full" },
-            wrongPersonKey = "acc_wrong_person",
-            wrongEvidenceKey = "acc_wrong_evidence",
-            correctKey = "acc_correct",
-        };
-
-        s.reportFields = new List<CaseReportField>
-        {
-            new CaseReportField { id = "rep_culprit", labelKey = "rep_culprit", kind = ReportFieldKind.Choice, expectedValue = "sus_chen" },
-            new CaseReportField { id = "rep_motive", labelKey = "rep_motive", kind = ReportFieldKind.Choice, expectedValue = "rep_motive_answer" },
-            new CaseReportField { id = "rep_evidence", labelKey = "rep_evidence", kind = ReportFieldKind.Choice,
-                expectedValue = "clue_print_match,clue_shoe_match,clue_access_full" },
-            new CaseReportField { id = "rep_sign", labelKey = "rep_sign", kind = ReportFieldKind.Signature },
-        };
-
-        s.mysteryFile = new MysteryFile { titleKey = "mystery_title", bodyKey = "mystery_body" };
-
-        s.objectives = new List<CaseObjective>
-        {
-            new CaseObjective { textKey = "obj_redhouse",
-                doneWhen = new List<CaseRequirement> { Req(CaseRequirementKind.LocationCompleted, RedHouse) } },
-            new CaseObjective { textKey = "obj_others",
-                doneWhen = new List<CaseRequirement> { CaseRequirement.Count(3, Science, Teach2, Teach1) },
-                progressLocationIds = new List<string> { Science, Teach2, Teach1 } },
-            new CaseObjective { textKey = "obj_confront",
-                doneWhen = new List<CaseRequirement> { Req(CaseRequirementKind.ConfrontationDone) } },
-            new CaseObjective { textKey = "obj_accuse",
-                doneWhen = new List<CaseRequirement> { Req(CaseRequirementKind.AccusationCorrect) } },
-            new CaseObjective { textKey = "obj_locker",
-                doneWhen = new List<CaseRequirement> { Req(CaseRequirementKind.LockOpened, "lock_locker") } },
-            new CaseObjective { textKey = "obj_report",
-                doneWhen = new List<CaseRequirement> { Req(CaseRequirementKind.ReportSubmitted) } },
-        };
-
-        s.dataVersion = 0;
-        UpgradeD2(s);
-        UpgradeD3(s);
-        UpgradeD4(s);
-    }
-
-    // ---------- D2: sổ tay, HUD quét ----------
-
-    // Nghi phạm liên quan của từng manh mối (hồ sơ nghi phạm trong sổ tay).
-    private static readonly (string clue, string[] suspects)[] ClueSuspects =
-    {
-        ("clue_codenote", new[] { "sus_lin" }),
-        ("clue_labbook", new[] { "sus_lin" }),
-        ("clue_access_a", new[] { "sus_chen" }),
-        ("clue_access_b", new[] { "sus_chen" }),
-        ("clue_access_full", new[] { "sus_chen" }),
-        ("clue_keylog", new[] { "sus_chen", "sus_zhang" }),
-        ("clue_charm", new[] { "sus_chen" }),
-        ("clue_patrol", new[] { "sus_zhang" }),
-        ("clue_belongings", new[] { "sus_chen" }),
-        ("clue_print_sample", new[] { "sus_chen" }),
-        ("clue_sole", new[] { "sus_chen" }),
-        ("clue_print_match", new[] { "sus_chen" }),
-        ("clue_shoe_match", new[] { "sus_chen" }),
-    };
-
-    // Nhãn trạng thái: 林 已排除 khi có 實驗室登記簿, 張 已排除 khi có 巡查紀錄, 陳 說詞矛盾 khi có 完整門禁紀錄.
-    private static readonly (string suspect, SuspectStatus status, string clue)[] SuspectRules =
-    {
-        ("sus_lin", SuspectStatus.Cleared, "clue_labbook"),
-        ("sus_zhang", SuspectStatus.Cleared, "clue_patrol"),
-        ("sus_chen", SuspectStatus.Contradicted, "clue_access_full"),
-    };
-
-    /// <summary>
-    /// Điền dữ liệu D2 vào asset có dataVersion &lt; 2 — CHỈ điền ô còn trống (không ghi đè chỉnh sửa của nhóm).
-    /// Trả về true nếu có thay đổi.
-    /// </summary>
-    public static bool UpgradeD2(CaseScenario s)
-    {
-        if (s == null || s.dataVersion >= 2)
-            return false;
-
-        foreach (CaseLocation l in s.locations)
-            if (string.IsNullOrEmpty(l.scanHintKey))
-                l.scanHintKey = "scan_hint_" + l.id.Replace("loc_", "");
-
-        foreach ((string clueId, string[] suspects) in ClueSuspects)
-        {
-            CaseClue c = s.FindClue(clueId);
-            if (c == null)
-                continue;
-            c.suspectIds ??= new List<string>();
-            if (c.suspectIds.Count == 0)
-                c.suspectIds.AddRange(suspects);
-        }
-
-        foreach ((string suspectId, SuspectStatus status, string clueId) in SuspectRules)
-        {
-            CaseSuspect sus = s.FindSuspect(suspectId);
-            if (sus == null || s.FindClue(clueId) == null)
-                continue;
-            sus.statusRules ??= new List<SuspectStatusRule>();
-            if (sus.statusRules.Count == 0)
-                sus.statusRules.Add(new SuspectStatusRule
-                {
-                    status = status,
-                    when = new List<CaseRequirement> { Req(CaseRequirementKind.ClueCollected, clueId) },
-                });
-        }
-
-        // 2 luật mẫu đều dùng bột lên vật trong cảnh AR (tủ hồ sơ, bình nước).
-        foreach (UseRule r in s.useRules)
-            r.targetInWorld = true;
-
-        s.dataVersion = 2;
-        return true;
-    }
-
-    // ---------- D3: bảng mật mã, 對質 ----------
-
-    // Lời khai chi tiết của 陳宇翔 (đã chốt). Chỉ st_chen_2 mâu thuẫn với chứng cứ đã có
-    // (con_left: bị clue_access_full bác). Các câu khác cố ý không nhắc 紅樓 / 檔案室 / chìa khoá / vân tay / giày,
-    // để đưa chứng cứ khác không thành "đúng mà bị trừ nấc".
-    private static readonly string[] ChenStatements = { "st_chen_1", "st_chen_2", "st_chen_3", "st_chen_4", "st_chen_5" };
-
-    /// <summary>
-    /// Điền dữ liệu D3 vào asset có dataVersion &lt; 3 — chỉ điền ô trống / thêm mục chưa có id
-    /// (không ghi đè chỉnh sửa của nhóm). Trả về true nếu có thay đổi.
-    /// </summary>
-    public static bool UpgradeD3(CaseScenario s)
-    {
-        if (s == null || s.dataVersion >= 3)
-            return false;
-
-        // Kiểu bảng nhập: ngăn kéo lab = khoá xoay, 展示櫃 ở 校史館 = bàn phím (trước D3 chưa có trường này).
-        PasswordLock drawer = s.FindLock("lock_drawer");
-        if (drawer != null) drawer.style = LockStyle.Dial;
-        PasswordLock locker = s.FindLock("lock_locker");
-        if (locker != null) locker.style = LockStyle.Keypad;
-
-        // Lời khai 陳宇翔: thêm câu chưa có id (giữ st_chen_1/2 và chữ nhóm đã sửa), sắp lại theo thứ tự đã chốt.
-        CaseSuspect chen = s.FindSuspect("sus_chen");
-        if (chen != null)
-        {
-            chen.statements ??= new List<CaseStatement>();
-            foreach (string id in ChenStatements)
-            {
-                CaseStatement st = chen.statements.Find(x => x.id == id);
-                if (st == null)
-                    chen.statements.Add(new CaseStatement { id = id, textKey = id, pressKey = id + "_press" });
-                else if (string.IsNullOrEmpty(st.pressKey))
-                    st.pressKey = id + "_press";
-            }
-            chen.statements.Sort((a, b) =>
-            {
-                int ia = System.Array.IndexOf(ChenStatements, a.id), ib = System.Array.IndexOf(ChenStatements, b.id);
-                return (ia < 0 ? int.MaxValue : ia).CompareTo(ib < 0 ? int.MaxValue : ib);
-            });
-        }
-
-        s.confrontations ??= new List<CaseConfrontation>();
-        if (chen != null && s.FindConfrontation("sus_chen") == null)
-            s.confrontations.Add(new CaseConfrontation
+            new CaseConfrontation
             {
                 id = "conf_chen",
                 suspectId = "sus_chen",
-                locationId = Teach1,
-                unlock = new List<CaseRequirement> { CaseRequirement.Count(3, Science, Teach2, Teach1) },
+                locationId = Library,
+                unlock = Reqs(Req(CaseRequirementKind.LocationCompleted, RedHouse),
+                    Req(CaseRequirementKind.LocationCompleted, Library)),
                 requireAtLocation = false,
                 credibility = 5,
                 intro = new List<CaseDialogLine>
@@ -441,38 +292,41 @@ public static class CaseScenarioSeeder
                 },
                 resultKey = "confront_result",
                 restartKey = "confront_reset",
-            });
+            },
+        };
 
-        s.dataVersion = 3;
-        return true;
-    }
-
-    // ---------- D4 dữ liệu: chốt mật mã ngăn kéo lab ----------
-
-    // 密碼紙條: 「我進實驗室的時間＋離開的時間（只寫幾點）」 — 林子謙 khai 19:00 到 21:00 → 19 + 21.
-    private const string DrawerAnswer = "1921";
-    private const string DrawerNote = "林子謙 vào phòng thí nghiệm 19 giờ + rời 21 giờ (密碼紙條 + lời khai 19:00–21:00).";
-    private const string DrawerOldAnswer = "0412";
-
-    /// <summary>
-    /// dataVersion 3 → 4: thay mật mã tạm 0412 của lock_drawer bằng 1921. Chỉ đổi khi asset vẫn là giá trị tạm
-    /// (nhóm đã tự sửa thì giữ nguyên). Trả về true nếu có thay đổi.
-    /// </summary>
-    public static bool UpgradeD4(CaseScenario s)
-    {
-        if (s == null || s.dataVersion >= 4)
-            return false;
-
-        PasswordLock drawer = s.FindLock("lock_drawer");
-        if (drawer != null && drawer.answer == DrawerOldAnswer)
+        s.accusation = new CaseAccusation
         {
-            drawer.answer = DrawerAnswer;
-            if (string.IsNullOrEmpty(drawer.note) || drawer.note.Contains(DrawerOldAnswer))
-                drawer.note = DrawerNote;
-        }
+            culpritId = "sus_chen",
+            requiredEvidence = new List<string> { "clue_swipe_full", "clue_photo", "clue_charm" },
+            wrongPersonKey = "acc_wrong_person",
+            wrongEvidenceKey = "acc_wrong_evidence",
+            correctKey = "acc_correct",
+        };
 
-        s.dataVersion = 4;
-        return true;
+        // D4 (chỉ khai báo dữ liệu).
+        s.reportFields = new List<CaseReportField>
+        {
+            new CaseReportField { id = "rep_culprit", labelKey = "rep_culprit", kind = ReportFieldKind.Choice, expectedValue = "sus_chen" },
+            new CaseReportField { id = "rep_motive", labelKey = "rep_motive", kind = ReportFieldKind.Choice, expectedValue = "rep_motive_answer" },
+            new CaseReportField { id = "rep_evidence", labelKey = "rep_evidence", kind = ReportFieldKind.Choice,
+                expectedValue = "clue_swipe_full,clue_photo,clue_charm" },
+            new CaseReportField { id = "rep_sign", labelKey = "rep_sign", kind = ReportFieldKind.Signature },
+        };
+
+        s.mysteryFile = new MysteryFile { titleKey = "mystery_title", bodyKey = "mystery_body", teaserKey = "mystery_teaser" };
+
+        s.objectives = new List<CaseObjective>
+        {
+            new CaseObjective { textKey = "obj_redhouse", doneWhen = Reqs(Req(CaseRequirementKind.LocationCompleted, RedHouse)) },
+            new CaseObjective { textKey = "obj_library", doneWhen = Reqs(Req(CaseRequirementKind.LocationCompleted, Library)) },
+            new CaseObjective { textKey = "obj_confront", doneWhen = Reqs(Req(CaseRequirementKind.ConfrontationDone)) },
+            new CaseObjective { textKey = "obj_accuse", doneWhen = Reqs(Req(CaseRequirementKind.AccusationCorrect)) },
+            new CaseObjective { textKey = "obj_history", doneWhen = Reqs(Req(CaseRequirementKind.LocationCompleted, History)) },
+            new CaseObjective { textKey = "obj_report", doneWhen = Reqs(Req(CaseRequirementKind.ReportSubmitted)) },
+        };
+
+        s.dataVersion = StoryV2Version;
     }
 }
 #endif

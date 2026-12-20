@@ -13,7 +13,8 @@ public sealed class CaseScenario : ScriptableObject
     [Tooltip("ID vụ án — cũng là khoá lưu tiến độ (PlayerPrefs \"case_{id}\").")]
     public string scenarioId = "redhouse";
     public string titleKey;
-    [Tooltip("Phiên bản dữ liệu (builder tự nâng cấp asset cũ, chỉ điền ô còn trống). 2 = có dữ liệu D2, 3 = D3 (khoá xoay / bàn phím, 對質), 4 = chốt mật mã ngăn kéo lab 1921.")]
+    [Tooltip("Phiên bản dữ liệu. 5 = kịch bản v2 (asset < 5 được builder THAY TOÀN BỘ bằng nội dung v2). " +
+             "Tiến độ đã lưu của bản giả (MockCaseState) khác version này thì tự reset.")]
     public int dataVersion; // asset cũ (D1) không có trường này → 0
 
     public CaseEmail email = new CaseEmail();
@@ -94,9 +95,13 @@ public sealed class CaseScenario : ScriptableObject
 
         Key(titleKey, "Vụ án", optional: true);
         Key(email.senderKey, "Email người gửi");
-        Key(email.subjectKey, "Email tiêu đề");
+        bool hasMessages = email.messageKeys != null && email.messageKeys.Count > 0;
+        Key(email.subjectKey, "Email tiêu đề", optional: hasMessages);
         Key(email.timeKey, "Email thời gian");
-        Key(email.bodyKey, "Email nội dung");
+        Key(email.bodyKey, "Email nội dung", optional: hasMessages);
+        if (hasMessages)
+            for (int i = 0; i < email.messageKeys.Count; i++)
+                Key(email.messageKeys[i], $"Tin nhắn mở đầu {i + 1}");
         Key(email.toKey, "Email người nhận", optional: true);
         Key(email.tagKey, "Email nhãn", optional: true);
         Key(email.senderAddressKey, "Email địa chỉ", optional: true);
@@ -120,6 +125,7 @@ public sealed class CaseScenario : ScriptableObject
             Key(s.roleKey, where);
             Key(s.alibiKey, where);
             Key(s.motiveKey, where, optional: !s.isCulprit);
+            Key(s.noteKey, where + " (備註)", optional: true);
             CheckIds(errors, $"câu khai của {s.id}", s.statements, st => st.id);
             foreach (CaseStatement st in s.statements)
             {
@@ -228,6 +234,7 @@ public sealed class CaseScenario : ScriptableObject
         foreach (CaseReportField f in reportFields) Key(f.labelKey, $"Ô báo cáo {f.id}");
         Key(mysteryFile.titleKey, "Hồ sơ bí ẩn tiêu đề");
         Key(mysteryFile.bodyKey, "Hồ sơ bí ẩn nội dung");
+        Key(mysteryFile.teaserKey, "Hồ sơ bí ẩn câu cuối", optional: true);
 
         for (int i = 0; i < objectives.Count; i++)
         {

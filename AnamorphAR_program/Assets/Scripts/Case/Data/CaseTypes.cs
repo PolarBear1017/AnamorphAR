@@ -103,6 +103,8 @@ public sealed class CaseSuspect
     public string motiveKey;
     [Tooltip("Lời khai cơ bản, công bố ngay từ đầu.")]
     public string alibiKey;
+    [Tooltip("Ghi chú 備註 trong hồ sơ sổ tay (tuỳ chọn), vd 「書包上的吊飾不見了」.")]
+    public string noteKey;
     public List<CaseStatement> statements = new List<CaseStatement>();
     [Tooltip("Chân dung (để trống → D3 vẽ pixel art tạm bằng code).")]
     public Sprite portrait;
@@ -297,19 +299,31 @@ public sealed class MysteryFile
 {
     public string titleKey;
     public string bodyKey;
+    [Tooltip("Câu cuối của hồ sơ (tuỳ chọn), vd 「真正的寶藏……還在某處」 / 「未完待續」.")]
+    public string teaserKey;
 }
 
-/// <summary>Email mở đầu (hộp thư trường).</summary>
+/// <summary>
+/// Tin nhắn mở đầu (v2: tin nhắn riêng của người nhờ điều tra; tên kiểu giữ là CaseEmail).
+/// messageKeys: mỗi khoá là một bong bóng chat. Không có messageKeys → một bong bóng chứa bodyKey.
+/// </summary>
 [Serializable]
 public sealed class CaseEmail
 {
+    [Tooltip("Tên người gửi (header khung chat).")]
     public string senderKey;
+    [Tooltip("Dòng phụ dưới tên người gửi, vd 「圖書館工讀生」.")]
     public string senderAddressKey;
     public string toKey;
     public string tagKey;
     public string subjectKey;
+    [Tooltip("Thời gian (dải ngày giữa khung chat), vd 「今天 08:12」.")]
     public string timeKey;
     public string bodyKey;
+    [Tooltip("Các bong bóng tin nhắn, theo thứ tự.")]
+    public List<string> messageKeys = new List<string>();
+    [Tooltip("Avatar người gửi (pixel). Trống → avatar tròn mặc định.")]
+    public Sprite avatar;
 }
 
 /// <summary>

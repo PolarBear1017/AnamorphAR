@@ -7,10 +7,11 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Sprite pixel TẠM của D3, vẽ bằng code: chân dung nghi phạm (陳宇翔 3 biểu cảm, 林子謙 / 張志明 bình thường),
-/// nền phòng học 第一教學大樓 (sáng / tối), hình tủ ngăn kéo và tủ trưng bày (展示櫃, 校史館) cho bảng mật mã.
-/// Ghi PNG (KHÔNG ghi đè file đã có — nhóm vẽ lại thì giữ nguyên) và gán chân dung vào ô còn trống:
-/// CaseSuspect.portrait, CaseConfrontation.portraitConfused / portraitBroken.
+/// Sprite pixel TẠM, vẽ bằng code (kịch bản v2): chân dung 陳學長 (3 biểu cảm), 李同學, 張同學, avatar 林學姊
+/// (người nhờ điều tra, khung chat mở đầu), nền màn 對質 = quảng trường trước thư viện (sáng / tối);
+/// hình tủ ngăn kéo và tủ trưng bày cho bảng mật mã (v2 chưa dùng khoá, giữ cho sau này).
+/// Ghi PNG (KHÔNG ghi đè file đã có — nhóm vẽ lại thì giữ nguyên) và gán vào ô còn trống:
+/// CaseSuspect.portrait, CaseConfrontation.portraitConfused / portraitBroken, CaseEmail.avatar.
 /// Menu: AnamorphAR → Case → Generate D3 Sprites (builder cũng tự gọi).
 /// </summary>
 public static class CaseD3SpriteGenerator
@@ -20,8 +21,10 @@ public static class CaseD3SpriteGenerator
     public const string LockFolder = "Assets/Sprites/Case/Locks";
 
     public static string PortraitPath(string name) => $"{PortraitFolder}/{name}.png";
-    public static string ClassroomLightPath => $"{ConfrontFolder}/classroom_light.png";
-    public static string ClassroomDarkPath => $"{ConfrontFolder}/classroom_dark.png";
+    /// <summary>Avatar 林學姊 (không phải nghi phạm) — CaseEmail.avatar.</summary>
+    public static string HelperAvatarPath => PortraitPath("npc_lin");
+    public static string PlazaLightPath => $"{ConfrontFolder}/library_plaza_light.png";
+    public static string PlazaDarkPath => $"{ConfrontFolder}/library_plaza_dark.png";
     public static string DrawerCabinetPath => $"{LockFolder}/drawer_cabinet.png";
     public static string DrawerFrontPath => $"{LockFolder}/drawer_front.png";
     /// <summary>展示櫃 ở 臺北科技大學校史館 (khoá lock_locker, bàn phím). Id khoá giữ "locker".</summary>
@@ -35,7 +38,7 @@ public static class CaseD3SpriteGenerator
     {
         int assigned = Generate(CaseScenarioSeeder.EnsureAssets().scenario);
         EditorUtility.DisplayDialog("D3 Sprites",
-            $"Đã tạo sprite trong {PortraitFolder}, {ConfrontFolder}, {LockFolder}.\nGán mới: {assigned} ô chân dung (ô đã có sprite giữ nguyên).", "OK");
+            $"Đã tạo sprite trong {PortraitFolder}, {ConfrontFolder}, {LockFolder}.\nGán mới: {assigned} ô chân dung / avatar (ô đã có sprite giữ nguyên).", "OK");
     }
 
     /// <summary>Ghi PNG còn thiếu, gán chân dung vào ô trống; trả về số ô được gán.</summary>
@@ -59,10 +62,11 @@ public static class CaseD3SpriteGenerator
         Write(PortraitPath("sus_chen"), () => Portrait(Chen, Face.Normal));
         Write(PortraitPath("sus_chen_confused"), () => Portrait(Chen, Face.Confused));
         Write(PortraitPath("sus_chen_broken"), () => Portrait(Chen, Face.Broken));
-        Write(PortraitPath("sus_lin"), () => Portrait(Lin, Face.Normal));
+        Write(PortraitPath("sus_li"), () => Portrait(Li, Face.Normal));
         Write(PortraitPath("sus_zhang"), () => Portrait(Zhang, Face.Normal));
-        Write(ClassroomLightPath, () => Classroom(dark: false));
-        Write(ClassroomDarkPath, () => Classroom(dark: true));
+        Write(HelperAvatarPath, () => Portrait(Lin, Face.Normal));
+        Write(PlazaLightPath, () => LibraryPlaza(dark: false));
+        Write(PlazaDarkPath, () => LibraryPlaza(dark: true));
         Write(DrawerCabinetPath, DrawerCabinet);
         Write(DrawerFrontPath, DrawerFront);
         Write(ShowcaseBodyPath, ShowcaseBody);
@@ -85,6 +89,8 @@ public static class CaseD3SpriteGenerator
                 if (c.portraitBroken == null && AssignIfExists(PortraitPath(c.suspectId + "_broken"), sp => c.portraitBroken = sp))
                     assigned++;
             }
+            if (scenario.email != null && scenario.email.avatar == null && AssignIfExists(HelperAvatarPath, sp => scenario.email.avatar = sp))
+                assigned++;
             if (assigned > 0)
             {
                 EditorUtility.SetDirty(scenario);
@@ -187,43 +193,65 @@ public static class CaseD3SpriteGenerator
     // Chân dung 32 × 36
 
     private enum Face { Normal, Confused, Broken }
-    private enum Hair { Messy, SidePart, Cap }
+    private enum Hair { Messy, SidePart, Beanie, Long }
 
     private sealed class Look
     {
         public Hair hair;
-        public Color32 hairColor, hairLight, skin, skinShade, shirt, shirtShade, accent;
-        public bool glasses, mustache, labCoat, hood;
+        public Color32 hairColor, hairLight, skin, skinShade, shirt, shirtShade, accent, gear;
+        public bool glasses;
+        public bool vNeck;         // áo khoác / vest mở cổ chữ V, lớp áo trong = accent
+        public bool backpackStrap; // quai cặp hai bên vai (màu gear)
+        public bool cameraStrap;   // dây máy ảnh chéo + máy ảnh trước ngực (màu gear)
+        public bool lanyard;       // dây đeo thẻ nhân viên (màu gear, thẻ trắng)
     }
 
     private static readonly Color32 Ink = C(0x2B2B36), White = C(0xFFFDF7), Eye = C(0x1C1C24), Mouth = C(0xA0544A),
         MouthIn = C(0x6E2A2A), Sweat = C(0x8FD0F0), Blush = C(0xE79A8C);
 
-    // 陳宇翔: sinh viên 資工, tóc rối, áo hoodie xanh.
+    // 陳學長: 碩士生 — tóc rẽ ngôi gọn, kính, sơ mi xanh nhạt, quai cặp sẫm hai bên vai.
     private static readonly Look Chen = new Look
     {
-        hair = Hair.Messy, hairColor = C(0x2A2230), hairLight = C(0x4A3A52), skin = C(0xE8C3A0), skinShade = C(0xC99A78),
-        shirt = C(0x3F63B8), shirtShade = C(0x2E4A8C), accent = C(0xE9E6DE), hood = true,
+        hair = Hair.SidePart, hairColor = C(0x2A2230), hairLight = C(0x4A3A52), skin = C(0xE8C3A0), skinShade = C(0xC99A78),
+        shirt = C(0x9DB9D8), shirtShade = C(0x7896BA), accent = C(0xE9E6DE), gear = C(0x3A3A48),
+        glasses = true, backpackStrap = true,
     };
 
-    // 林子謙: 研究所助教, tóc rẽ ngôi, kính, áo blouse phòng thí nghiệm.
-    private static readonly Look Lin = new Look
+    // 李同學: 攝影社 — mũ len đỏ, hoodie vàng nghệ, dây máy ảnh chéo + máy ảnh.
+    private static readonly Look Li = new Look
     {
-        hair = Hair.SidePart, hairColor = C(0x3A2A22), hairLight = C(0x5C4434), skin = C(0xF0CDAE), skinShade = C(0xD0A684),
-        shirt = C(0xEDEBE4), shirtShade = C(0xC9C6BC), accent = C(0x5E8C5A), glasses = true, labCoat = true,
+        hair = Hair.Beanie, hairColor = C(0x3A2A22), hairLight = C(0xC8463B), skin = C(0xF0CDAE), skinShade = C(0xD0A684),
+        shirt = C(0xE0A43A), shirtShade = C(0xB98228), accent = C(0xC8463B), gear = C(0x2B2B36),
+        cameraStrap = true,
     };
 
-    // 張志明: bảo vệ, lớn tuổi, mũ + đồng phục xanh đậm, ria mép.
+    // 張同學: 圖書館晚班工讀生 — tóc ngắn rối, vest xanh lá của thư viện ngoài sơ mi trắng, dây thẻ.
     private static readonly Look Zhang = new Look
     {
-        hair = Hair.Cap, hairColor = C(0x8A8A94), hairLight = C(0xB0B0B8), skin = C(0xD9B08C), skinShade = C(0xB88C68),
-        shirt = C(0x2F3B56), shirtShade = C(0x222B40), accent = C(0xF0B34A), mustache = true,
+        hair = Hair.Messy, hairColor = C(0x3A2E2A), hairLight = C(0x5C4A40), skin = C(0xD9B08C), skinShade = C(0xB88C68),
+        shirt = C(0x4E7A55), shirtShade = C(0x3A5E40), accent = C(0xF2EFE6), gear = C(0x3F63B8),
+        vNeck = true, lanyard = true,
+    };
+
+    // 林學姊: sinh viên làm thêm thư viện — tóc dài nâu sẫm, áo cardigan be ngoài áo trong xanh, dây thẻ.
+    private static readonly Look Lin = new Look
+    {
+        hair = Hair.Long, hairColor = C(0x4A3026), hairLight = C(0x6E4A3A), skin = C(0xF2D2B6), skinShade = C(0xD6AE8E),
+        shirt = C(0xD8C3A0), shirtShade = C(0xB9A27E), accent = C(0x5E86B8), gear = C(0xC8463B),
+        vNeck = true, lanyard = true,
     };
 
     private static Pix Portrait(Look l, Face f)
     {
         var p = new Pix(32, 36);
         const float cx = 16f;
+
+        // Tóc dài: phần sau lưng vẽ trước thân để nằm dưới vai áo.
+        if (l.hair == Hair.Long)
+        {
+            p.Ellipse(cx, 16f, 10.5f, 13f, l.hairColor, (x, y) => y >= 12);
+            p.Rect(6, 16, 25, 31, l.hairColor);
+        }
 
         // Thân + cổ.
         for (int y = 27; y < 36; y++)
@@ -235,18 +263,9 @@ public static class CaseD3SpriteGenerator
         }
         p.Rect(13, 23, 18, 27, l.skin);
         p.Rect(13, 23, 18, 24, l.skinShade);
-        if (l.hood)
+        if (l.vNeck)
         {
-            // mũ trùm sau cổ + dây rút
-            for (int x = 9; x <= 22; x++) p.Set(x, 27, l.shirtShade);
-            p.Rect(10, 26, 12, 27, l.shirtShade);
-            p.Rect(19, 26, 21, 27, l.shirtShade);
-            p.Rect(13, 28, 13, 32, l.accent);
-            p.Rect(18, 28, 18, 32, l.accent);
-        }
-        if (l.labCoat)
-        {
-            // áo sơ mi xanh lá hình chữ V giữa hai vạt áo blouse
+            // lớp áo trong hình chữ V giữa hai vạt áo ngoài
             for (int y = 27; y < 36; y++)
             {
                 float hw = 1f + (y - 27) * 0.45f;
@@ -255,11 +274,32 @@ public static class CaseD3SpriteGenerator
             }
             p.Points(l.shirtShade, 12, 28, 12, 29, 19, 28, 19, 29, 11, 33, 20, 33);
         }
-        if (l.hair == Hair.Cap)
+        if (l.backpackStrap)
         {
-            p.Rect(13, 27, 18, 28, C(0xDCE3F0)); // cổ áo sơ mi
-            p.Rect(9, 30, 11, 31, l.accent);     // phù hiệu
-            p.Set(10, 29, l.accent);
+            p.Rect(9, 28, 10, 35, l.gear);
+            p.Rect(21, 28, 22, 35, l.gear);
+            p.Points(C(0x8A8A98), 9, 32, 10, 32, 21, 32, 22, 32); // khoá quai
+        }
+        if (l.lanyard)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                p.Set(13 + i / 2, 28 + i, l.gear);
+                p.Set(18 - i / 2, 28 + i, l.gear);
+            }
+            p.Rect(13, 32, 18, 35, White); // thẻ
+            p.Rect(14, 33, 15, 34, C(0x9DB9D8));
+            p.Rect(16, 33, 17, 33, Ink);
+        }
+        if (l.cameraStrap)
+        {
+            for (int i = 0; i < 9; i++)
+                p.Set(10 + i, 27 + i * 2 / 3, l.gear);
+            p.Rect(17, 30, 24, 35, l.gear);          // thân máy ảnh
+            p.Rect(18, 29, 20, 29, l.gear);
+            p.Ellipse(21f, 33f, 2.2f, 2.2f, C(0x8A90A8));
+            p.Ellipse(21f, 33f, 1.1f, 1.1f, C(0x141A2E));
+            p.Set(23, 31, C(0xF3EEDF));                // đèn flash
         }
 
         // Đầu.
@@ -272,10 +312,10 @@ public static class CaseD3SpriteGenerator
         {
             case Hair.Messy:
                 p.Ellipse(cx, 10.5f, 8.8f, 6.8f, l.hairColor, (x, y) => y <= 12);
-                p.Rect(7, 11, 8, 16, l.hairColor);
-                p.Rect(23, 11, 24, 16, l.hairColor);
+                p.Rect(7, 11, 8, 15, l.hairColor);
+                p.Rect(23, 11, 24, 15, l.hairColor);
                 p.Points(l.hairColor, 9, 13, 10, 13, 12, 13, 13, 13, 16, 13, 17, 13, 19, 13, 21, 13, 22, 13, 10, 14, 17, 14, 21, 14);
-                p.Points(l.hairColor, 10, 3, 14, 2, 15, 3, 20, 3, 23, 4, 7, 6, 25, 7); // ngọn tóc dựng
+                p.Points(l.hairColor, 11, 3, 15, 2, 20, 3, 8, 6, 24, 6); // ngọn tóc dựng
                 p.Points(l.hairLight, 12, 6, 13, 6, 14, 5, 18, 6, 19, 7, 11, 8);
                 break;
             case Hair.SidePart:
@@ -287,18 +327,29 @@ public static class CaseD3SpriteGenerator
                 p.Points(l.hairLight, 18, 6, 19, 6, 20, 7, 21, 8, 13, 7);
                 p.Points(l.skin, 17, 5, 17, 6); // đường rẽ ngôi
                 break;
-            case Hair.Cap:
-                p.Rect(8, 12, 8, 16, l.hairColor); // tóc mai bạc
-                p.Rect(23, 12, 23, 16, l.hairColor);
-                p.Ellipse(cx, 9f, 8.6f, 6f, l.shirt, (x, y) => y <= 10);
-                p.Rect(6, 10, 25, 11, l.shirtShade); // lưỡi trai
-                p.Rect(14, 5, 17, 7, l.accent);      // huy hiệu mũ
-                p.Points(C(0x4A5A80), 11, 6, 12, 5, 20, 5);
+            case Hair.Beanie:
+                p.Rect(7, 11, 8, 16, l.hairColor); // tóc lộ dưới mũ
+                p.Rect(23, 11, 24, 16, l.hairColor);
+                p.Points(l.hairColor, 9, 13, 10, 13, 21, 13, 22, 13);
+                p.Ellipse(cx, 10f, 9f, 7f, l.accent, (x, y) => y <= 11);
+                p.Rect(6, 10, 25, 12, C(0x9A3028)); // vành mũ gập
+                for (int x = 7; x <= 24; x += 2) p.Set(x, 11, l.accent);
+                p.Ellipse(cx, 2.5f, 2f, 1.6f, C(0xF3EEDF)); // quả bông
+                p.Points(C(0xE06A5E), 11, 6, 12, 5, 19, 5);
+                break;
+            case Hair.Long:
+                p.Ellipse(cx, 10.8f, 8.8f, 6.8f, l.hairColor, (x, y) => y <= 13);
+                p.Rect(6, 11, 8, 24, l.hairColor);
+                p.Rect(23, 11, 25, 24, l.hairColor);
+                for (int x = 9; x <= 22; x++) p.Set(x, 12, l.hairColor); // mái thưa
+                p.Points(l.hairColor, 9, 13, 10, 13, 11, 13, 14, 13, 20, 13, 21, 13, 22, 13, 9, 14, 22, 14);
+                p.Points(l.hairLight, 12, 6, 13, 6, 14, 5, 19, 6, 20, 7, 7, 18, 24, 18);
+                p.Points(l.gear, 23, 9, 24, 9, 24, 10); // kẹp tóc
                 break;
         }
 
         // Nét mặt.
-        Color32 brow = l.hair == Hair.Cap ? l.hairColor : C(0x2A2230);
+        Color32 brow = C(0x2A2230);
         switch (f)
         {
             case Face.Normal:
@@ -307,7 +358,13 @@ public static class CaseD3SpriteGenerator
                 p.Rect(11, 16, 12, 17, Eye);
                 p.Rect(19, 16, 20, 17, Eye);
                 p.Points(White, 11, 16, 19, 16); // ánh mắt
-                p.Rect(14, 22, 17, 22, Mouth);
+                if (l.hair == Hair.Long)
+                {
+                    p.Points(Mouth, 14, 21, 15, 22, 16, 22, 17, 21); // mỉm cười
+                    p.Points(Blush, 10, 19, 11, 19, 20, 19, 21, 19);
+                }
+                else
+                    p.Rect(14, 22, 17, 22, Mouth);
                 break;
             case Face.Confused:
                 p.Points(brow, 10, 15, 11, 14, 12, 13, 19, 13, 20, 14, 21, 15); // lông mày nhíu, đầu trong nhướng lên
@@ -343,8 +400,6 @@ public static class CaseD3SpriteGenerator
             p.Rect(14, 16, 17, 16, Ink);
             p.Points(C(0xBFD8F0), 10, 16, 19, 16);
         }
-        if (l.mustache)
-            p.Rect(13, 20, 18, 20, l.hairColor);
         p.Points(l.skinShade, 15, 19, 16, 19); // mũi
 
         p.Outline(Ink);
@@ -352,101 +407,110 @@ public static class CaseD3SpriteGenerator
     }
 
     // ======================================================================
-    // Nền phòng học 第一教學大樓 96 × 200 (sáng = buổi chiều, tối = buổi tối đèn mờ)
+    // Nền màn 對質: quảng trường trước thư viện 96 × 200 (sáng = ban ngày, tối = ban đêm đèn đường)
 
-    private static Pix Classroom(bool dark)
+    private static Pix LibraryPlaza(bool dark)
     {
         var p = new Pix(96, 200);
-        Color32 wall = dark ? C(0x2A2F45) : C(0xE9E2D0);
-        Color32 wallLow = dark ? C(0x232739) : C(0xD9CFB8);
-        Color32 ceiling = dark ? C(0x1E2233) : C(0xD2C8B2);
-        Color32 lamp = dark ? C(0x7E86A6) : C(0xFFFDF0);
-        Color32 lampGlow = dark ? C(0x353B58) : C(0xF5F0DE);
-        Color32 frame = dark ? C(0x4A3828) : C(0x7A5A3A);
-        Color32 board = dark ? C(0x1C3329) : C(0x2F5D46);
-        Color32 chalk = dark ? C(0x9AA7A0) : C(0xE8EEE6);
-        Color32 floorA = dark ? C(0x3E3128) : C(0xB8865A);
-        Color32 floorB = dark ? C(0x342920) : C(0xA77650);
-        Color32 desk = dark ? C(0x5A4636) : C(0xC9A06E);
-        Color32 deskDark = dark ? C(0x3E3026) : C(0x8E6A44);
-        Color32 metal = dark ? C(0x4B5068) : C(0x8A90A8);
-        Color32 window = dark ? C(0x141A2E) : C(0xBFD8F0);
-        Color32 windowFrame = dark ? C(0x4B5068) : C(0xF5F2EA);
-        Color32 sky2 = dark ? C(0x1E2742) : C(0xD6E6F5);
+        Color32 skyTop = dark ? C(0x121830) : C(0x9CC8EC);
+        Color32 skyLow = dark ? C(0x232B4A) : C(0xD6E8F6);
+        Color32 wall = dark ? C(0x3A3F58) : C(0xC9C3B4);
+        Color32 wallShade = dark ? C(0x2E3248) : C(0xAFA898);
+        Color32 trim = dark ? C(0x585E7C) : C(0xE9E4D8);
+        Color32 glass = dark ? C(0xE8C46A) : C(0x7FA6C8);   // ban đêm: cửa sổ sáng đèn vàng
+        Color32 glassDim = dark ? C(0x2A3048) : C(0x9DBCD8);
+        Color32 sign = dark ? C(0x6E3A30) : C(0x8E4A3A);
+        Color32 step = dark ? C(0x4A4E62) : C(0xB8B2A4);
+        Color32 stepEdge = dark ? C(0x383C4E) : C(0x9A9486);
+        Color32 tileA = dark ? C(0x3A3E50) : C(0xC9BFAE);
+        Color32 tileB = dark ? C(0x333647) : C(0xBBB09E);
+        Color32 tree = dark ? C(0x1E3328) : C(0x4E8A55);
+        Color32 treeDark = dark ? C(0x162820) : C(0x3A6E42);
+        Color32 trunk = dark ? C(0x3A2C22) : C(0x6E4E34);
+        Color32 pole = dark ? C(0x5A6078) : C(0x5E6578);
+        Color32 lampHead = dark ? C(0xFFE9A8) : C(0xE8E4D8);
+        Color32 bench = dark ? C(0x4A3828) : C(0x8E6A44);
 
-        p.Rect(0, 0, 95, 199, wall);
-        p.Rect(0, 118, 95, 149, wallLow);       // ốp chân tường
-        p.Rect(0, 117, 95, 117, frame);
-        p.Rect(0, 0, 95, 9, ceiling);
-        // đèn huỳnh quang
-        foreach (int x0 in new[] { 10, 56 })
-        {
-            p.Rect(x0 - 2, 10, x0 + 31, 14, lampGlow);
-            p.Rect(x0, 11, x0 + 29, 12, lamp);
-        }
-
-        // cửa sổ hai bên
-        foreach (int x0 in new[] { 0, 86 })
-        {
-            p.Rect(x0, 30, x0 + 9, 96, window);
-            p.Rect(x0, 30, x0 + 9, 52, sky2);
-            p.Frame(x0, 30, x0 + 9, 96, windowFrame);
-            p.Rect(x0, 63, x0 + 9, 63, windowFrame);
-        }
+        // trời (2 dải)
+        p.Rect(0, 0, 95, 23, skyTop);
+        p.Rect(0, 24, 95, 47, skyLow);
         if (dark)
-            p.Points(C(0xF3EEDF), 4, 38, 5, 38, 4, 39, 5, 39, 6, 39, 91, 70, 2, 80, 89, 44); // trăng + sao
+        {
+            p.Ellipse(80f, 12f, 4f, 4f, C(0xF3EEDF));                 // trăng
+            p.Ellipse(82f, 11f, 3.2f, 3.2f, skyTop);                  // trăng khuyết
+            p.Points(C(0xF3EEDF), 8, 6, 20, 14, 33, 4, 47, 10, 61, 3, 70, 18, 14, 22, 40, 20);
+        }
         else
-            p.Points(C(0xFFFFFF), 3, 40, 4, 40, 5, 40, 6, 41, 90, 36, 91, 36, 92, 37);
+        {
+            p.Rect(10, 10, 26, 13, White); p.Rect(14, 8, 22, 9, White);   // mây
+            p.Rect(60, 18, 78, 21, White); p.Rect(64, 16, 74, 17, White);
+        }
 
-        // bảng đen + khay phấn
-        p.Rect(14, 34, 81, 84, frame);
-        p.Rect(16, 36, 79, 82, board);
-        p.Rect(14, 85, 81, 86, deskDark);
-        // chữ phấn nguệch ngoạc (không phải chữ thật)
-        p.Rect(20, 42, 38, 42, chalk);
-        p.Rect(20, 47, 32, 47, chalk);
-        p.Rect(20, 52, 41, 52, chalk);
-        p.Rect(50, 44, 52, 44, chalk);
-        p.Points(chalk, 56, 42, 57, 43, 58, 44, 57, 45, 56, 46, 62, 42, 62, 43, 62, 44, 62, 45, 62, 46, 63, 44, 64, 44);
-        p.Frame(48, 58, 74, 74, chalk);
-        p.Rect(52, 62, 60, 62, chalk);
-        p.Rect(52, 66, 68, 66, chalk);
-        p.Rect(52, 70, 64, 70, chalk);
-        p.Points(C(0xF0B34A), 24, 60, 25, 61, 26, 62, 27, 61, 28, 60, 29, 59, 30, 58); // vệt phấn vàng
-        // đồng hồ
-        p.Ellipse(48f, 23f, 5f, 5f, frame);
-        p.Ellipse(48f, 23f, 3.8f, 3.8f, dark ? C(0xC9C2AE) : White);
-        p.Points(Ink, 47, 21, 47, 22, 48, 22, 49, 22);
-        // bục giảng
-        p.Rect(62, 96, 84, 116, deskDark);
-        p.Rect(60, 94, 86, 96, desk);
-        // sàn gỗ
-        for (int y = 150; y < 200; y++)
+        // toà thư viện: khối chính + mái, lưới cửa sổ, sảnh kính ở giữa, bảng tên (không có chữ thật)
+        p.Rect(4, 40, 91, 124, wall);
+        p.Rect(4, 36, 91, 40, trim);
+        p.Rect(4, 116, 91, 124, wallShade);
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 8; col++)
+            {
+                if (col == 3 || col == 4)
+                    continue; // chỗ sảnh
+                int x0 = 8 + col * 10, y0 = 48 + row * 18;
+                bool lit = !dark || (row * 8 + col) % 3 != 1;
+                p.Rect(x0, y0, x0 + 6, y0 + 11, lit ? glass : glassDim);
+                p.Rect(x0 + 3, y0, x0 + 3, y0 + 11, trim);
+            }
+        p.Rect(36, 44, 59, 52, sign);                        // bảng tên
+        p.Rect(40, 47, 55, 48, dark ? C(0xD9B47A) : C(0xF3E3C0));
+        p.Rect(38, 56, 57, 116, trim);                       // sảnh kính
+        p.Rect(40, 58, 55, 116, glass);
+        p.Rect(47, 58, 48, 116, trim);
+        p.Rect(40, 86, 55, 86, trim);
+        if (dark)
+            p.Rect(41, 100, 54, 115, C(0xF5DC8E));           // ánh đèn sảnh
+
+        // bậc thềm
+        for (int i = 0; i < 4; i++)
+        {
+            int y0 = 125 + i * 4;
+            p.Rect(26 - i * 4, y0, 69 + i * 4, y0 + 3, step);
+            p.Rect(26 - i * 4, y0 + 3, 69 + i * 4, y0 + 3, stepEdge);
+        }
+
+        // sân lát gạch
+        for (int y = 141; y < 200; y++)
             for (int x = 0; x < 96; x++)
-                p.Set(x, y, ((y - 150) / 6 + (x + (y / 6 % 2) * 12) / 24) % 2 == 0 ? floorA : floorB);
-        for (int y = 150; y < 200; y += 6)
-            p.Rect(0, y, 95, y, deskDark);
-        // bàn học (hai hàng, hàng trước to hơn)
-        foreach (int x0 in new[] { 2, 34, 66 })
+                p.Set(x, y, ((y - 141) / 8 + (x + ((y - 141) / 8 % 2) * 6) / 12) % 2 == 0 ? tileA : tileB);
+        p.Rect(0, 140, 95, 140, stepEdge);
+        if (dark)
+            foreach (int lx in new[] { 9, 86 })
+                p.Ellipse(lx, 176f, 14f, 6f, C(0x5A5644), (x, y) => (x + y) % 2 == 0); // vệt sáng đèn trên sân
+
+        // cây hai bên
+        foreach (int tx in new[] { 2, 93 })
         {
-            p.Rect(x0, 140, x0 + 27, 143, desk);
-            p.Rect(x0, 144, x0 + 27, 145, deskDark);
-            p.Rect(x0 + 2, 146, x0 + 3, 156, metal);
-            p.Rect(x0 + 24, 146, x0 + 25, 156, metal);
+            p.Rect(tx - 1, 112, tx + 1, 140, trunk);
+            p.Ellipse(tx, 100f, 11f, 16f, tree);
+            p.Ellipse(tx + 2, 106f, 8f, 10f, treeDark);
         }
-        foreach (int x0 in new[] { -6, 28, 62 })
+
+        // đèn đường
+        foreach (int lx in new[] { 12, 83 })
         {
-            p.Rect(x0, 172, x0 + 33, 177, desk);
-            p.Rect(x0, 178, x0 + 33, 180, deskDark);
-            p.Rect(x0 + 3, 181, x0 + 5, 199, metal);
-            p.Rect(x0 + 28, 181, x0 + 30, 199, metal);
+            if (dark)
+                p.Ellipse(lx, 96f, 7f, 7f, C(0x6A6550), (x, y) => (x + y) % 2 == 0);
+            p.Rect(lx - 1, 98, lx, 168, pole);
+            p.Rect(lx - 3, 92, lx + 2, 97, pole);
+            p.Rect(lx - 2, 93, lx + 1, 96, lampHead);
+            p.Rect(lx - 3, 167, lx + 2, 169, pole);
         }
-        // sách để quên trên bàn
-        p.Rect(40, 168, 50, 171, C(0x3F63B8));
-        p.Rect(41, 167, 49, 167, White);
+
+        // ghế đá bên trái
+        p.Rect(20, 160, 38, 162, bench);
+        p.Rect(21, 163, 22, 168, pole);
+        p.Rect(36, 163, 37, 168, pole);
         return p;
     }
-
     // ======================================================================
     // Tủ ngăn kéo gỗ (khoá xoay) và tủ trưng bày gỗ + kính (bàn phím)
 

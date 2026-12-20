@@ -327,7 +327,7 @@ public static partial class AnamorphARUIFlowBuilder
         hud.hintText = hint.text.GetComponent<LocalizedText>();
         hud.hintFit = hint;
 
-        PillFit focus = AddLabelPill(content.transform, "Focus Name", K("clue_cabinet"), ThemeToken.Warm, ThemeToken.OnWarm, 16,
+        PillFit focus = AddLabelPill(content.transform, "Focus Name", K("clue_door"), ThemeToken.Warm, ThemeToken.OnWarm, 16,
             bold: true, padding: new Vector2(16, 7), radius: 12,
             anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 1), position: new Vector2(0, HudHintY));
         focus.gameObject.SetActive(false);
@@ -390,7 +390,7 @@ public static partial class AnamorphARUIFlowBuilder
         caption.alignment = TextAlignmentOptions.TopLeft;
         caption.textWrappingMode = TextWrappingModes.NoWrap;
         SetRect(caption.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -7), new Vector2(0, 14));
-        TextMeshProUGUI heldName = UseBoldFont(AddText(heldText, "Name", K("item_powder"), 15, FontStyles.Normal));
+        TextMeshProUGUI heldName = UseBoldFont(AddText(heldText, "Name", K("clue_door"), 15, FontStyles.Normal));
         Themed(heldName, ThemeToken.Ink);
         heldName.alignment = TextAlignmentOptions.BottomLeft;
         heldName.textWrappingMode = TextWrappingModes.NoWrap;
@@ -451,7 +451,7 @@ public static partial class AnamorphARUIFlowBuilder
         SetRect(pin.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(12, 12));
         (Image icon, GameObject fallback) = AddClueIcon(frame.transform, 96);
 
-        TextMeshProUGUI name = NbColumnText(paper.transform, "Name", K("clue_cabinet"), 22, NotebookTone.Ink, hand: true);
+        TextMeshProUGUI name = NbColumnText(paper.transform, "Name", K("clue_door"), 22, NotebookTone.Ink, hand: true);
         name.alignment = TextAlignmentOptions.Top;
 
         RectTransform badges = AddFixedRow(paper.transform, "Badges", 24);
@@ -463,7 +463,7 @@ public static partial class AnamorphARUIFlowBuilder
         item.Fit();
         item.gameObject.SetActive(false);
 
-        TextMeshProUGUI desc = NbColumnText(paper.transform, "Description", K("clue_cabinet_desc"), 14, NotebookTone.Ink);
+        TextMeshProUGUI desc = NbColumnText(paper.transform, "Description", K("clue_door_desc"), 14, NotebookTone.Ink);
         desc.lineSpacing = 6;
         TextMeshProUGUI proves = NbColumnText(paper.transform, "Proves", Lit("證明：…"), 13, NotebookTone.Stamp, hand: true);
         TextMeshProUGUI message = NbColumnText(paper.transform, "Message", Lit(""), 14, NotebookTone.Highlight, hand: true);
@@ -884,6 +884,14 @@ public static partial class AnamorphARUIFlowBuilder
         s.nameText = name;
         s.roleText = role;
 
+        // 備註 (CaseSuspect.noteKey, tuỳ chọn) — ẩn khi trống.
+        GameObject note = CreateRect("Note", card.transform);
+        AddColumnLayout(note, new RectOffset(0, 0, 2, 0), 4);
+        NbColumnText(note.transform, "Caption", K("nb_note"), 12, NotebookTone.Sub, hand: true);
+        s.noteText = NbColumnText(note.transform, "Text", Lit(""), 14, NotebookTone.Ink);
+        note.SetActive(false);
+        s.noteRoot = note;
+
         GameObject motive = CreateRect("Motive", card.transform);
         AddColumnLayout(motive, new RectOffset(0, 0, 4, 0), 4);
         NbColumnText(motive.transform, "Caption", K("nb_motive"), 12, NotebookTone.Stamp, hand: true);
@@ -1008,12 +1016,12 @@ public static partial class AnamorphARUIFlowBuilder
 
     private static void AddCaseDebugD2(RectTransform debugCard, CaseDebugPanel debug)
     {
-        AddColumnText(debugCard, Lit("Giả lập B (AR)"), 12, ThemeToken.Sub);
+        AddColumnText(debugCard, Lit("模擬 B（AR）Simulate B (AR)"), 12, ThemeToken.Sub);
         var actions = new List<(string label, UnityAction action)>
         {
-            ("Tìm manh mối tiếp theo ở địa điểm này", debug.SimulateFindNextClue),
-            ("Focus vật AR", debug.SimulateCycleFocus),
-            ("Chạm vật AR với món đang cầm", debug.SimulateUseHeld),
+            ("找下一個線索 Find next clue here", debug.SimulateFindNextClue),
+            ("切換 AR 焦點 Cycle AR focus", debug.SimulateCycleFocus),
+            ("使用手上物品 Use held item", debug.SimulateUseHeld),
         };
         foreach ((string label, UnityAction action) in actions)
             BuildDashedButton(debugCard, "Sim " + label, 40, action, Lit(label), out _);
