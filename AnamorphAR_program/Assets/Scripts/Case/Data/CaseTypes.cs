@@ -265,15 +265,37 @@ public sealed class CaseConfrontation
     public Sprite portraitBroken;
 }
 
-/// <summary>Chỉ định thủ phạm (D4).</summary>
+/// <summary>Thoại của một nghi phạm (D4: lời phản bác khi bị 指認 nhầm).</summary>
+[Serializable]
+public sealed class SuspectLines
+{
+    public string suspectId;
+    public List<CaseDialogLine> lines = new List<CaseDialogLine>();
+}
+
+/// <summary>
+/// Chỉ định thủ phạm (D4). Màn 指認: chọn nghi phạm → bỏ requiredEvidence.Count chứng cứ vào ô → 「指認」.
+/// Đúng → 「就是你！」 + confession → thẻ kết quả (correctKey). Sai người → người bị chỉ nói wrongPersonLines của mình
+/// (không có → wrongPersonKey) rồi quay về bước 1; đúng người sai chứng cứ → wrongEvidenceLines (không có →
+/// wrongEvidenceKey) rồi quay về bước 2. Thoại phản bác chỉ được dùng thông tin không lộ đáp án.
+/// </summary>
 [Serializable]
 public sealed class CaseAccusation
 {
     public string culpritId;
     public List<string> requiredEvidence = new List<string>();
+    [Tooltip("Câu dự phòng khi người bị chỉ nhầm chưa có thoại riêng trong wrongPersonLines.")]
     public string wrongPersonKey;
+    [Tooltip("Câu dự phòng khi wrongEvidenceLines trống.")]
     public string wrongEvidenceKey;
+    [Tooltip("Nội dung thẻ kết quả khi chỉ đúng.")]
     public string correctKey;
+    [Tooltip("D4: thủ phạm thú nhận sau 「就是你！」 (speaker trống = thám tử).")]
+    public List<CaseDialogLine> confession = new List<CaseDialogLine>();
+    [Tooltip("D4: lời phản bác của từng người vô tội khi bị chỉ nhầm.")]
+    public List<SuspectLines> wrongPersonLines = new List<SuspectLines>();
+    [Tooltip("D4: thủ phạm cãi lại khi chỉ đúng người nhưng chứng cứ sai / thiếu / thừa.")]
+    public List<CaseDialogLine> wrongEvidenceLines = new List<CaseDialogLine>();
 }
 
 public enum ReportFieldKind
@@ -324,6 +346,10 @@ public sealed class CaseEmail
     public List<string> messageKeys = new List<string>();
     [Tooltip("Avatar người gửi (pixel). Trống → avatar tròn mặc định.")]
     public Sprite avatar;
+    [Tooltip("D4: tin nhắn cảm ơn ở màn kết (mỗi khoá một bong bóng). \"%s\" trong chữ = tên thám tử đã ký.")]
+    public List<string> endingMessageKeys = new List<string>();
+    [Tooltip("D4: dải thời gian của khung chat màn kết, vd 「今天 23:40」.")]
+    public string endingTimeKey;
 }
 
 /// <summary>

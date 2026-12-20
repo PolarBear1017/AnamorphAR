@@ -19,6 +19,9 @@ public static class CaseScenarioSeeder
     /// <summary>dataVersion của kịch bản v2.</summary>
     public const int StoryV2Version = 5;
 
+    /// <summary>D4: thêm thoại 指認 (thú nhận / phản bác) + tin nhắn kết thúc. Nâng 5 → 6 chỉ điền ô trống.</summary>
+    public const int D4Version = 6;
+
     // ID địa điểm + ghim (spot). spotId giữ ĐÚNG ánh xạ câu đố của PuzzleUIBridge (puzzleList[spotId − 1]):
     // 紅樓前廣場 = spot 2, 圖書館前廣場 = spot 1, 校史館 = spot 5. Spot 3, 4 không còn trong vụ án.
     public const string RedHouse = "loc_redhouse", Library = "loc_library", History = "loc_history";
@@ -60,7 +63,14 @@ public static class CaseScenarioSeeder
             FillSample(scenario);
             EditorUtility.SetDirty(scenario);
             rebuildSpots = true;
-            Debug.Log($"[Case] {ScenarioPath}: dataVersion {old} (kịch bản cũ) → thay toàn bộ bằng kịch bản v2 (dataVersion {StoryV2Version}).");
+            Debug.Log($"[Case] {ScenarioPath}: dataVersion {old} (kịch bản cũ) → thay toàn bộ bằng kịch bản v2 (dataVersion {scenario.dataVersion}).");
+        }
+        else if (scenario.dataVersion < D4Version)
+        {
+            int old = scenario.dataVersion;
+            int filled = UpgradeToD4(scenario);
+            EditorUtility.SetDirty(scenario);
+            Debug.Log($"[Case] {ScenarioPath}: dataVersion {old} → {D4Version} (D4: điền {filled} ô / danh sách còn trống; nội dung khác giữ nguyên).");
         }
 
         var spots = AssetDatabase.LoadAssetAtPath<CampusSpots>(SpotsPath);
@@ -303,6 +313,8 @@ public static class CaseScenarioSeeder
             wrongEvidenceKey = "acc_wrong_evidence",
             correctKey = "acc_correct",
         };
+        FillAccusationD4(s.accusation);
+        FillEmailD4(s.email);
 
         // D4 (chỉ khai báo dữ liệu).
         s.reportFields = new List<CaseReportField>
@@ -326,7 +338,70 @@ public static class CaseScenarioSeeder
             new CaseObjective { textKey = "obj_report", doneWhen = Reqs(Req(CaseRequirementKind.ReportSubmitted)) },
         };
 
-        s.dataVersion = StoryV2Version;
+        s.dataVersion = D4Version;
+        s.minSaveVersion = StoryV2Version;
+    }
+
+    // ---------- D4 ----------
+
+    /// <summary>Nâng asset v2 (5) lên D4 (6): chỉ điền các danh sách / ô đang trống. Trả về số mục đã điền.</summary>
+    public static int UpgradeToD4(CaseScenario s)
+    {
+        int filled = FillAccusationD4(s.accusation ??= new CaseAccusation());
+        filled += FillEmailD4(s.email ??= new CaseEmail());
+        if (s.minSaveVersion <= 0)
+        {
+            s.minSaveVersion = StoryV2Version;
+            filled++;
+        }
+        s.dataVersion = D4Version;
+        return filled;
+    }
+
+    private static int FillAccusationD4(CaseAccusation a)
+    {
+        int filled = 0;
+        if (a.confession == null || a.confession.Count == 0)
+        {
+            a.confession = new List<CaseDialogLine>
+            {
+                CaseDialogLine.Of("sus_chen", "acc_confess_1"),
+                CaseDialogLine.Of("sus_chen", "acc_confess_2"),
+                CaseDialogLine.Of(null, "acc_confess_3"),
+            };
+            filled++;
+        }
+        if (a.wrongPersonLines == null || a.wrongPersonLines.Count == 0)
+        {
+            a.wrongPersonLines = new List<SuspectLines>
+            {
+                new SuspectLines { suspectId = "sus_li", lines = new List<CaseDialogLine> { CaseDialogLine.Of("sus_li", "acc_rebut_li") } },
+                new SuspectLines { suspectId = "sus_zhang", lines = new List<CaseDialogLine> { CaseDialogLine.Of("sus_zhang", "acc_rebut_zhang") } },
+            };
+            filled++;
+        }
+        if (a.wrongEvidenceLines == null || a.wrongEvidenceLines.Count == 0)
+        {
+            a.wrongEvidenceLines = new List<CaseDialogLine> { CaseDialogLine.Of("sus_chen", "acc_rebut_evidence") };
+            filled++;
+        }
+        return filled;
+    }
+
+    private static int FillEmailD4(CaseEmail e)
+    {
+        int filled = 0;
+        if (e.endingMessageKeys == null || e.endingMessageKeys.Count == 0)
+        {
+            e.endingMessageKeys = new List<string> { "end_msg_1", "end_msg_2", "end_msg_3", "end_msg_4" };
+            filled++;
+        }
+        if (string.IsNullOrEmpty(e.endingTimeKey))
+        {
+            e.endingTimeKey = "end_chat_time";
+            filled++;
+        }
+        return filled;
     }
 }
 #endif

@@ -1,6 +1,6 @@
 ﻿key,zh-Hant,en,vi
 case_title,紅樓失竊案,The Red House Theft,Vụ trộm ở Hồng Lâu
-case_email_sender,林學姊,Senior Lin,Chị Lâm (khóa trên)
+case_email_sender,林學姊,Senior Lin,Chị Lâm
 case_email_sender_role,圖書館工讀生・紅樓值班,Library student worker · Red House duty,Sinh viên làm thêm thư viện · trực Hồng Lâu
 case_email_time,今天 08:12,Today 08:12,Hôm nay 08:12
 caseChatTitle,私人訊息,Private message,Tin nhắn riêng
@@ -17,7 +17,7 @@ loc_history,校史館,History Museum,Bảo tàng Lịch sử Trường
 loc_history_desc,臺北科技大學校史館。失蹤的檔案可能就藏在這附近。,The NTUT History Museum. The missing file may be hidden somewhere around here.,Bảo tàng Lịch sử Trường NTUT. Hồ sơ bị mất có thể đang được giấu quanh đây.
 case_locked_after_redhouse,完成紅樓前廣場調查後開放,Opens after you investigate the Red House Plaza,Mở sau khi điều tra xong quảng trường trước Hồng Lâu
 case_locked_after_accuse,指認犯人後開放,Opens after you name the culprit,Mở sau khi chỉ ra thủ phạm
-sus_chen,陳學長,Senior Chen,Anh Trần (khóa trên)
+sus_chen,陳學長,Senior Chen,Anh Trần
 sus_chen_role,碩士生,Master's student,Học viên cao học
 sus_chen_alibi,「晚上 20:30 之後我一直在圖書館寫論文。」,"""After 20:30 I was in the library writing my thesis the whole time.""","""Sau 20:30 tối tôi ở thư viện viết luận văn suốt."""
 sus_chen_note,書包上的吊飾不見了。,The charm on his backpack is missing.,Móc treo trên cặp của anh ấy không còn nữa.
@@ -139,11 +139,11 @@ obj_confront,與陳學長對質,Confront Senior Chen,Đối chất với anh Tr�
 obj_accuse,指認犯人,Name the culprit,Chỉ ra thủ phạm
 obj_history,前往校史館找回檔案,Go to the History Museum and recover the file,Đến Bảo tàng Lịch sử Trường tìm lại hồ sơ
 obj_report,完成結案報告,Complete the case report,Hoàn thành báo cáo kết án
-obj_done,案件已結案,Case closed,Vụ án đã khép lại
+obj_done,案件已解決,Case solved,Đã phá được vụ án
 caseSplashTagline,CAMPUS MYSTERY · 紅樓失竊案,CAMPUS MYSTERY · RED HOUSE THEFT,CAMPUS MYSTERY · VỤ TRỘM HỒNG LÂU
 caseStart,開始調查,Start investigating,Bắt đầu điều tra
 caseBack,返回,Back,Quay lại
-caseReopenEmail,重看學姊的訊息,Read Lin's messages again,Xem lại tin nhắn của chị Lâm
+caseReopenEmail,重看學姊的訊息,Read Lin's messages again,Xem lại tin nhắn chị Lâm
 caseListTitle,調查地點,Investigation sites,Địa điểm điều tra
 caseClose,關閉,Close,Đóng
 caseStateDone,已完成,Done,Đã xong
@@ -212,3 +212,58 @@ hintTilt_up,把手機稍微往上傾斜,Tilt your phone up slightly,Nghiêng đi
 hintTilt_down,把手機稍微往下傾斜,Tilt your phone down slightly,Nghiêng điện thoại xuống một chút
 hintTurn_left,把手機稍微往左轉,Turn your phone slightly left,Xoay điện thoại sang trái một chút
 hintTurn_right,把手機稍微往右轉,Turn your phone slightly right,Xoay điện thoại sang phải một chút
+acc_start,指認犯人,Name the culprit,Chỉ ra thủ phạm
+acc_replay,重看指認,Replay accusation,Xem lại phần chỉ định
+acc_title,指認犯人,Name the Culprit,Chỉ ra thủ phạm
+acc_step1,第一步：誰是犯人？,Step 1: Who did it?,Bước 1: Ai là thủ phạm?
+acc_step2,第二步：出示關鍵證據,Step 2: Present the key evidence,Bước 2: Đưa ra chứng cứ then chốt
+acc_step2_hint,點擊空格，從筆記本選擇 %s 項證據,Tap a slot and pick %s pieces of evidence from your notebook,Chạm vào ô để chọn %s chứng cứ từ sổ tay
+acc_next,下一步,Next,Tiếp
+acc_back,上一步,Back,Quay lại
+acc_submit,指認！,Accuse!,Chỉ định!
+acc_slot_empty,證據,Evidence,Chứng cứ
+acc_itwasyou,就是你！,It was you!,Chính là anh!
+acc_confess_1,「……沒錯，檔案是我拿走的。我只是想在建檔之前，親眼看看那張藏寶圖。」,"""...Yes. I took the file. I just wanted to see that treasure map with my own eyes before it was registered.""","""...Đúng vậy, tôi đã lấy hồ sơ. Tôi chỉ muốn tận mắt xem tấm bản đồ kho báu trước khi nó được đăng ký."""
+acc_confess_2,「檔案和鑰匙都藏在校史館門口的展示看板後面……我本來打算看完就還回去的。」,"""The file and the key are behind the display board at the History Museum entrance... I meant to return them once I'd read it.""","""Hồ sơ và chìa khoá ở sau tấm bảng trưng bày trước cửa Bảo tàng Lịch sử Trường... Tôi định xem xong sẽ trả lại."""
+acc_confess_3,「走吧，去校史館把檔案拿回來。」,"""Let's go. Time to get that file back from the History Museum.""","""Đi thôi, đến Bảo tàng Lịch sử Trường lấy lại hồ sơ."""
+acc_rebut_li,「我只是在拍夜景！照片你也看過了吧？」,"""I was just shooting the night view! You've seen the photo, right?""","""Tôi chỉ đang chụp cảnh đêm thôi! Bạn cũng xem ảnh rồi mà?"""
+acc_rebut_zhang,「我承認我太大意，但我整晚都在圖書館裡！」,"""I admit I was careless, but I was inside the library all night!""","""Tôi thừa nhận mình quá sơ ý, nhưng cả tối tôi đều ở trong thư viện!"""
+acc_rebut_evidence,「就憑這些？證據根本不夠。」,"""That's all you've got? That's not nearly enough.""","""Chỉ bằng mấy thứ này à? Chứng cứ chưa đủ đâu."""
+acc_result_title,指認成功,Culprit identified,Chỉ định thành công
+acc_next_goal,下一步：%s,Next: %s,Tiếp theo: %s
+acc_locked,與陳學長對質之後才能指認犯人。,You can name the culprit after confronting Senior Chen.,Chỉ có thể chỉ ra thủ phạm sau khi đối chất với anh Trần.
+nb_pick_evidence,選擇要放進空格的證據,Choose evidence for this slot,Chọn chứng cứ cho ô này
+nb_pick_choose,選擇,Choose,Chọn
+nb_pick_remove,移除,Remove,Bỏ ra
+rep_title,結案報告,Case Report,Báo cáo kết án
+rep_case,案件：%s,Case: %s,Vụ án: %s
+rep_date,日期,Date,Ngày
+rep_date_fmt,yyyy年M月d日,"MMMM d, yyyy",dd/MM/yyyy
+rep_sign_hint,在這裡簽名,Sign here,Ký tên tại đây
+rep_close,結案,Close the case,Kết án
+rep_stamp,結案,CLOSED,ĐÃ KẾT ÁN
+rep_open,撰寫結案報告,Write the case report,Viết báo cáo kết án
+rep_view,查看結案報告,View the case report,Xem báo cáo kết án
+rep_sign_needed,請先在報告上簽名。,Please sign the report first.,Hãy ký tên vào báo cáo trước.
+end_tap,點擊繼續,Tap to continue,Chạm để tiếp tục
+end_tbc,未完待續,To be continued,Còn tiếp
+end_chat_time,今天 18:30,Today 18:30,Hôm nay 18:30
+end_msg_1,檔案找回來了！！真的太謝謝你了，我剛剛差點哭出來……,"The file is back!! Thank you so, so much. I nearly cried just now...","Hồ sơ tìm lại được rồi!! Cảm ơn em nhiều lắm, chị suýt khóc luôn đó..."
+end_msg_2,老師說檔案已經正式登記建檔，現在收在校史館的典藏室，很安全。,The professor says the file has been officially registered and is now kept safe in the History Museum archive.,Thầy nói hồ sơ đã được đăng ký chính thức và đang được cất an toàn trong kho lưu trữ của Bảo tàng Lịch sử Trường.
+end_msg_3,結案報告我也看到了，簽名「%s」超有偵探的感覺！,"I saw the case report too. That signature, ""%s"", really looks like a detective's!","Chị cũng xem báo cáo kết án rồi. Chữ ký ""%s"" đúng chất thám tử luôn!"
+end_msg_4,下次請你喝飲料！不過……那張藏寶圖被撕掉的那一角，你不覺得很奇怪嗎？,Drinks are on me next time! But... don't you think the torn-off corner of that treasure map is strange?,Lần sau chị mời em đi uống nước nhé! Mà... em không thấy góc bị xé của tấm bản đồ kho báu lạ lắm sao?
+end_default_name,無名偵探,Anonymous Detective,Thám tử vô danh
+end_stats_title,調查紀錄,Case record,Hồ sơ điều tra
+end_stat_clues,找到的線索,Clues found,Manh mối đã tìm
+end_stat_wrong_present,對質時出示錯誤證據,Wrong evidence in the confrontation,Đưa sai chứng cứ khi đối chất
+end_stat_wrong_accuse,指認錯誤,Wrong accusations,Chỉ định sai
+end_stat_time,調查時間,Time spent,Thời gian điều tra
+end_stat_name,偵探,Detective,Thám tử
+end_times,%s 次,%s,%s lần
+end_back_map,回到地圖,Back to map,Về bản đồ
+end_replay,重看結局,Replay the ending,Xem lại kết thúc
+case_restart,從頭開始調查,Restart the investigation,Điều tra lại từ đầu
+case_restart_title,重新開始？,Start over?,Bắt đầu lại?
+case_restart_body,確定要重新開始嗎？所有調查進度都會清除。,Are you sure? All investigation progress will be erased.,Bạn chắc chứ? Toàn bộ tiến độ điều tra sẽ bị xoá.
+case_ok,確定,OK,Đồng ý
+case_cancel,取消,Cancel,Huỷ

@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CaseScenario
   scenarioId: redhouse
   titleKey: case_title
-  dataVersion: 5
+  dataVersion: 6
+  minSaveVersion: 5
   email:
     senderKey: case_email_sender
     senderAddressKey: case_email_sender_role
@@ -30,6 +31,12 @@ MonoBehaviour:
     - case_msg_4
     - case_msg_5
     avatar: {fileID: 21300000, guid: a55057dfaa45db64e9e7a817bcc2ccac, type: 3}
+    endingMessageKeys:
+    - end_msg_1
+    - end_msg_2
+    - end_msg_3
+    - end_msg_4
+    endingTimeKey: end_chat_time
   locations:
   - id: loc_redhouse
     nameKey: loc_redhouse
@@ -331,6 +338,25 @@ MonoBehaviour:
     wrongPersonKey: acc_wrong_person
     wrongEvidenceKey: acc_wrong_evidence
     correctKey: acc_correct
+    confession:
+    - speaker: sus_chen
+      textKey: acc_confess_1
+    - speaker: sus_chen
+      textKey: acc_confess_2
+    - speaker: 
+      textKey: acc_confess_3
+    wrongPersonLines:
+    - suspectId: sus_li
+      lines:
+      - speaker: sus_li
+        textKey: acc_rebut_li
+    - suspectId: sus_zhang
+      lines:
+      - speaker: sus_zhang
+        textKey: acc_rebut_zhang
+    wrongEvidenceLines:
+    - speaker: sus_chen
+      textKey: acc_rebut_evidence
   reportFields:
   - id: rep_culprit
     labelKey: rep_culprit

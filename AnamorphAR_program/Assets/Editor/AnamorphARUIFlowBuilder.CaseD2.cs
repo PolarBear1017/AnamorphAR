@@ -321,7 +321,9 @@ public static partial class AnamorphARUIFlowBuilder
             anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 1), position: new Vector2(0, HudHintY));
         FixedColor(hint.GetComponent<Image>(), HudPill);
         FixedColor(hint.text, HudText);
-        hint.text.textWrappingMode = TextWrappingModes.NoWrap;
+        // Câu dài (en) xuống dòng trong khung tối đa = bề ngang màn trừ lề, không tràn ra ngoài.
+        hint.text.textWrappingMode = TextWrappingModes.Normal;
+        hint.maxWidthMargin = 16;
         hint.Fit();
         hud.hintPill = hint.gameObject;
         hud.hintText = hint.text.GetComponent<LocalizedText>();
@@ -599,15 +601,16 @@ public static partial class AnamorphARUIFlowBuilder
 
         // Tiêu đề viết tay + số đã thu + nút đóng.
         TextMeshProUGUI title = NbText(pageT, "Title", K("nb_title"), 24, NotebookTone.Ink, hand: true);
-        title.alignment = TextAlignmentOptions.MidlineLeft;
-        title.textWrappingMode = TextWrappingModes.NoWrap;
-        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(40, -10), new Vector2(-40 - 150, 36));
-        EnableAutoSize(title, 16, 24);
+        // Tiêu đề chiếm hết bề ngang trừ nút X; tự giảm tối đa 20% (24 → 19) rồi mới xuống dòng. Dòng đếm nằm ngay dưới.
+        title.alignment = TextAlignmentOptions.BottomLeft;
+        title.textWrappingMode = TextWrappingModes.Normal;
+        SetRect(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(40, -4), new Vector2(-40 - 54, 30));
+        EnableAutoSize(title, 19, 24);
 
         TextMeshProUGUI count = NbText(pageT, "Count", Lit("0/0"), 12, NotebookTone.Sub, hand: true);
-        count.alignment = TextAlignmentOptions.MidlineRight;
+        count.alignment = TextAlignmentOptions.TopLeft;
         count.textWrappingMode = TextWrappingModes.NoWrap;
-        SetRect(count.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-56, -10), new Vector2(120, 36));
+        SetRect(count.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(40, -34), new Vector2(-40 - 54, 16));
         EnableAutoSize(count, 9, 12);
         nb.evidenceCount = count;
 
@@ -673,6 +676,13 @@ public static partial class AnamorphARUIFlowBuilder
         var filterSize = filter.gameObject.AddComponent<LayoutElement>();
         filterSize.minWidth = 48;
         nb.filterParent = filterContent;
+
+        // Mép phải mờ dần: báo còn bộ lọc bên phải (ẩn khi đã cuộn hết / vừa khung).
+        CaseD4SpriteGenerator.Generate(); // sprite chưa có thì tạo (không ghi đè)
+        Image fade = NbImage(filters.transform, "Fade Right", NotebookTone.Paper, CaseD4SpriteGenerator.Load(CaseD4SpriteGenerator.FadeRightPath));
+        SetRect(fade.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(28, 0));
+        fade.raycastTarget = false;
+        fade.gameObject.AddComponent<ScrollEdgeFade>().scroll = filters;
         nb.filterTemplate = filterButton;
 
         // Lưới manh mối 3 cột.

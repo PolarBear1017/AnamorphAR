@@ -79,6 +79,18 @@ public sealed class CaseNotebook : MonoBehaviour
     public RectTransform locationParent;
     public NotebookLocationRow locationTemplate;
 
+    [Header("D4")]
+    [Tooltip("Nút 「移除」 trên dải chọn chứng cứ (chỉ hiện khi màn 指認 cho phép bỏ món đang ở ô).")]
+    public GameObject pickRemoveButton;
+    [Tooltip("Tab 嫌疑人: nút 「指認犯人」 / 「重看指認」.")]
+    public GameObject accuseButton;
+    public LocalizedText accuseLabel;
+    [Tooltip("Tab 地點: nút 「撰寫結案報告」 / 「查看結案報告」.")]
+    public GameObject reportButton;
+    public LocalizedText reportLabel;
+    [Tooltip("Tab 地點: nút 「重看結局」 (sau khi nộp báo cáo).")]
+    public GameObject endingButton;
+
     public bool IsOpen => root != null && root.activeSelf;
     public bool IsModal { get; private set; }
 
@@ -159,6 +171,9 @@ public sealed class CaseNotebook : MonoBehaviour
 
     private System.Action<string> _onPresent;
     private System.Action _onPresentCancel;
+    private System.Action _onPresentRemove;
+    private readonly HashSet<string> _pickExclude = new HashSet<string>();
+    private string _pickBannerKey;
 
     /// <summary>Sổ đang mở để chọn chứng cứ (出示證據).</summary>
     public bool IsPicking => _pick == PickMode.Present;
@@ -171,13 +186,30 @@ public sealed class CaseNotebook : MonoBehaviour
     /// tắt kéo thả; chạm ô → trang chi tiết có nút 「出示」 → <paramref name="onPicked"/>(id) rồi đóng sổ.
     /// 取消 / đóng sổ → <paramref name="onCancel"/>. Sổ nổi trên màn 對質 (Canvas riêng, sort pickerSortingOrder).
     /// </summary>
-    public void OpenPicker(System.Action<string> onPicked, System.Action onCancel)
+    public void OpenPicker(System.Action<string> onPicked, System.Action onCancel) =>
+        OpenPicker(onPicked, onCancel, null, null, null, null);
+
+    /// <summary>
+    /// D4 (màn 指認): như trên, thêm <paramref name="exclude"/> (ẩn các món đã nằm ở ô khác — không chọn trùng),
+    /// <paramref name="bannerKey"/> / <paramref name="confirmKey"/> (chữ dải trên / nút xác nhận, trống = như 對質),
+    /// <paramref name="onRemove"/> (khác null → hiện nút 「移除」 trên dải: bỏ món đang ở ô rồi đóng sổ).
+    /// </summary>
+    public void OpenPicker(System.Action<string> onPicked, System.Action onCancel, IEnumerable<string> exclude,
+        string bannerKey, string confirmKey, System.Action onRemove)
     {
         Open(modal: true);
         if (root == null || !root.activeSelf)
             return;
         _onPresent = onPicked;
         _onPresentCancel = onCancel;
+        _onPresentRemove = onRemove;
+        _pickExclude.Clear();
+        if (exclude != null)
+            foreach (string id in exclude)
+                if (!string.IsNullOrEmpty(id))
+                    _pickExclude.Add(id);
+        _pickBannerKey = bannerKey;
+        SetPresentLabel(string.IsNullOrEmpty(confirmKey) ? "nb_present" : confirmKey);
         _pick = PickMode.Present;
         _pickSource = null;
         if (pickerCanvas != null)
@@ -201,10 +233,31 @@ public sealed class CaseNotebook : MonoBehaviour
         cb?.Invoke(id);
     }
 
+    /// <summary>Nút 「移除」 trên dải chọn (D4).</summary>
+    public void RemoveSelected()
+    {
+        if (_pick != PickMode.Present || _onPresentRemove == null)
+            return;
+        System.Action cb = _onPresentRemove;
+        EndPresent();
+        Close();
+        cb.Invoke();
+    }
+
+    private void SetPresentLabel(string key)
+    {
+        LocalizedText label = presentButton != null ? presentButton.GetComponentInChildren<LocalizedText>(true) : null;
+        if (label != null) label.SetKey(key);
+    }
+
     private void EndPresent()
     {
         _onPresent = null;
         _onPresentCancel = null;
+        _onPresentRemove = null;
+        _pickExclude.Clear();
+        _pickBannerKey = null;
+        SetPresentLabel("nb_present");
         _pick = PickMode.None;
         if (pickerCanvas != null)
             pickerCanvas.overrideSorting = false;
@@ -316,7 +369,8 @@ public sealed class CaseNotebook : MonoBehaviour
 
         var shown = new List<CaseClue>();
         foreach (CaseClue c in scenario.clues)
-            if ((_filter == null || (c.locationId ?? string.Empty) == _filter) && !(_pick == PickMode.Present && c.isItem))
+            if ((_filter == null || (c.locationId ?? string.Empty) == _filter)
+                && !(_pick == PickMode.Present && (c.isItem || _pickExclude.Contains(c.id))))
                 shown.Add(c);
 
         if (cellTemplate != null)
@@ -337,8 +391,19 @@ public sealed class CaseNotebook : MonoBehaviour
         }
 
         if (pickBanner != null) pickBanner.SetActive(_pick != PickMode.None);
+        if (pickRemoveButton != null)
+        {
+            bool showRemove = _pick == PickMode.Present && _onPresentRemove != null;
+            pickRemoveButton.SetActive(showRemove);
+            // Chữ trên dải chừa chỗ cho 「取消」 (82) hoặc 「移除」 + 「取消」 (154).
+            if (pickText != null)
+            {
+                RectTransform r = pickText.rectTransform;
+                r.offsetMax = new Vector2(showRemove ? -154f : -82f, r.offsetMax.y);
+            }
+        }
         if (_pick == PickMode.Present && pickText != null)
-            pickText.text = LocalizationManager.Get("nb_present_pick");
+            pickText.text = LocalizationManager.Get(string.IsNullOrEmpty(_pickBannerKey) ? "nb_present_pick" : _pickBannerKey);
         else if (_pick != PickMode.None && pickText != null)
         {
             CaseClue src = scenario.FindClue(_pickSource);
@@ -567,6 +632,16 @@ public sealed class CaseNotebook : MonoBehaviour
             if (used)
                 _suspects[i].Show(state, list[i]);
         }
+
+        // D4: nút 指認 cuối trang (sau khi đối chất xong).
+        bool canAccuse = CaseRules.CanAccuse(state);
+        if (accuseButton != null)
+        {
+            accuseButton.SetActive(canAccuse);
+            accuseButton.transform.SetAsLastSibling();
+        }
+        if (canAccuse && accuseLabel != null)
+            accuseLabel.SetKey(state.AccusationCorrect ? "acc_replay" : "acc_start");
     }
 
     // ---------- 地點 ----------
@@ -593,6 +668,12 @@ public sealed class CaseNotebook : MonoBehaviour
             bool solved = spot != null && SpotProgress.IsSolved(spot.id);
             _locations[i].Show(state, l, solved, solved ? ArtNames.Get(spot) : null);
         }
+
+        // D4: 結案報告 (viết khi tới lượt, xem lại sau khi nộp) + 重看結局.
+        bool canReport = CaseRules.CanWriteReport(state) || state.ReportSubmitted;
+        if (reportButton != null) reportButton.SetActive(canReport);
+        if (canReport && reportLabel != null) reportLabel.SetKey(state.ReportSubmitted ? "rep_view" : "rep_open");
+        if (endingButton != null) endingButton.SetActive(CaseRules.IsCaseSolved(state));
     }
 
     /// <summary>Chạm hàng địa điểm: đóng sổ → bản đồ khuôn viên, mở bottom sheet đúng ghim.</summary>
@@ -613,6 +694,29 @@ public sealed class CaseNotebook : MonoBehaviour
         SpotData spot = spots.spots.Find(s => s.id == spotId);
         if (spot != null)
             renameDialog.Open(spot);
+    }
+
+    // ---------- D4 ----------
+
+    /// <summary>Nút 「指認犯人」 / 「重看指認」 (tab 嫌疑人). Đóng sổ trước; overlay đóng thì sổ tự mở lại nếu còn ở màn Collection.</summary>
+    public void StartAccusation()
+    {
+        Close();
+        CaseUI.StartAccusation();
+    }
+
+    /// <summary>Nút 「撰寫結案報告」 / 「查看結案報告」 (tab 地點).</summary>
+    public void OpenReport()
+    {
+        Close();
+        CaseUI.OpenReport();
+    }
+
+    /// <summary>Nút 「重看結局」 (tab 地點).</summary>
+    public void PlayEnding()
+    {
+        Close();
+        CaseUI.PlayEnding();
     }
 
     /// <summary>Nút 「重看委託信」.</summary>

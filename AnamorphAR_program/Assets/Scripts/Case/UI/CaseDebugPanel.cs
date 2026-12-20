@@ -18,6 +18,7 @@ public sealed class CaseDebugPanel : MonoBehaviour
     public void ApplyAllCluesCollected() => Apply(CaseDebugPreset.AllCluesCollected);
     public void ApplyConfrontationDone() => Apply(CaseDebugPreset.ConfrontationDone);
     public void ApplyAccusationCorrect() => Apply(CaseDebugPreset.AccusationCorrect);
+    public void ApplyFileRecovered() => Apply(CaseDebugPreset.FileRecovered);
 
     // D2 — giả lập lời gọi của B (AR).
     public void SimulateFindNextClue() => CaseDebugActions.FindNextClue();
@@ -26,6 +27,11 @@ public sealed class CaseDebugPanel : MonoBehaviour
 
     // D3 — 對質 (kịch bản v2 không có khoá mật mã; CaseDebugActions.OpenLock vẫn còn cho sau này).
     public void StartChenConfrontation() => CaseDebugActions.StartConfrontation("sus_chen");
+
+    // D4 — 指認, 結案報告, màn kết.
+    public void StartAccusation() => CaseDebugActions.StartAccusation();
+    public void OpenReport() => CaseDebugActions.OpenReport();
+    public void PlayEnding() => CaseDebugActions.PlayEnding();
 
     private static void Apply(CaseDebugPreset preset)
     {

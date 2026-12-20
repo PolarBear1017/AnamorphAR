@@ -351,6 +351,8 @@ public static partial class AnamorphARUIFlowBuilder
         BuildCaseD2(root, flow, spots, caseScenario, playPanel, collectionPanel, campusMap);
         // Phần D (D3): bảng mật mã, màn 對質, nút 開始對質 (sheet + HUD), sổ tay chọn chứng cứ.
         BuildCaseD3(root, caseScenario, playPanel, campusMap);
+        // Phần D (D4): 指認, 結案報告, màn kết, hộp xác nhận, đồng hồ thời gian chơi, nút 指認 / báo cáo.
+        BuildCaseD4(root, flow, caseScenario, playPanel, campusMap);
 
         // Thanh dưới dùng chung, nằm trên mọi màn.
         BuildBottomNav(root.transform, flow);
@@ -1700,12 +1702,14 @@ public static partial class AnamorphARUIFlowBuilder
         TextMeshProUGUI campus = AddText(safe, "Campus", K("ntutShort"), 12, FontStyles.Normal);
         FixedColor(campus, HudSub);
         SetRect(campus.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(-30, -18), new Vector2(-220, 16));
+            new Vector2(-30, -17), new Vector2(-220, 18));
         TextMeshProUGUI spotName = UseBoldFont(AddText(safe, "Spot Name", K("scene1"), 19, FontStyles.Normal));
         FixedColor(spotName, HudText);
         SetRect(spotName.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
             new Vector2(-30, -34), new Vector2(-220, 28));
-        EnableAutoSize(spotName, 13, 19);
+        EnableAutoSize(spotName, 12, 19);
+        spotName.textWrappingMode = TextWrappingModes.NoWrap; // một dòng: không xuống dòng đè lên tên trường
+        spotName.overflowMode = TextOverflowModes.Ellipsis;
         screen.spotName = spotName.GetComponent<LocalizedText>();
 
         // Phần D: thanh mục tiêu ngay dưới hàng trên (con mới, không đổi tên con cũ); % và "Giữ yên" lùi xuống 52 px.

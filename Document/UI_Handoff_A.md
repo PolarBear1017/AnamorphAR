@@ -308,7 +308,7 @@ public interface ILevelController {
 
 > Phần D = giao diện người chơi + thao tác điện thoại cho vụ án 「紅樓失竊案」 (giữ tên First Light, không đồng hồ, 1 màn).
 > Làm theo 4 đợt: **D1** dữ liệu + email + địa điểm + thanh mục tiêu · D2 HUD quét AR + thẻ manh mối + 偵探筆記本 · D3 bảng mật mã + màn 對質 · D4 指認 + tủ + 結案報告 + hồ sơ + màn kết.
-> Mục này mô tả những gì đã có sau **D3** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý; 11.8: D3 bảng mật mã + 對質 + phản hồi 保持不動 / 完成！).
+> Mục này mô tả những gì đã có sau **D4** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý; 11.8: D3 bảng mật mã + 對質 + phản hồi 保持不動 / 完成！; **11.11: D4 指認 + 結案報告 + màn kết**, bản 繁中 **11.12**). Phần D đến đây là xong (v2 không có tủ / khoá nên D4 không làm phần 「tủ」).
 > **Nội dung vụ án là kịch bản v2** (`dataVersion` 5, nhánh `feature/story-v2`): hồ sơ 日治 bị lấy khỏi 紅樓 bằng chìa ở quầy thư viện, thủ phạm 陳學長. Chi tiết và bảng ID: **11.9**; bản tóm tắt 繁體中文 cho nhóm: **11.10**. Các ví dụ id trong 11.1–11.8 đã đổi theo v2; chỗ nào còn nhắc kịch bản cũ thì ghi rõ "(kịch bản cũ)".
 
 ### 11.1 Luồng màn hình mới
@@ -402,7 +402,7 @@ public interface ICaseState {                       // Assets/Scripts/Case/State
   | Đã xong | 已完成 | nút 「再次調查」 |
 - **Thanh mục tiêu** (`ObjectiveStrip`):
   - Bản đồ khuôn viên: thay thẻ tiến độ cũ. Màn Play: ngay dưới hàng trên; % và "Giữ yên" lùi xuống 52 px.
-  - Nội dung: mục tiêu hiện tại theo thứ tự 前往紅樓前廣場調查 → 前往圖書館前廣場調查 → 與陳學長對質 → 指認犯人 → 前往校史館找回檔案 → 完成結案報告 → 案件已結案, kèm số manh mối "đã có/tổng".
+  - Nội dung: mục tiêu hiện tại theo thứ tự 前往紅樓前廣場調查 → 前往圖書館前廣場調查 → 與陳學長對質 → 指認犯人 → 前往校史館找回檔案 → 完成結案報告 → 案件已解決 (D4 đổi từ 「案件已結案」), kèm số manh mối "đã có/tổng".
 - **Danh sách địa điểm** (`CaseLocationListSheet`, gắn trên root, Canvas riêng nằm trên thanh dưới):
   - mở khi chạm thanh mục tiêu;
   - các hàng nhân bản từ hàng mẫu theo dữ liệu, nên thêm/bớt địa điểm không cần dựng lại UI;
@@ -674,8 +674,8 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 **Đối chất / 指認 / mục tiêu / D4**
 - `conf_chen`: `suspectId = sus_chen`, `locationId = loc_library`, unlock = xong `loc_redhouse` + `loc_library`. Mâu thuẫn duy nhất `con_left` = `st_chen_2` + `clue_swipe_full`. Lời khai: bảng ở 11.8.
 - 指認 đúng: `sus_chen` + đúng 3 chứng cứ `clue_swipe_full`, `clue_photo`, `clue_charm`.
-- Mục tiêu: `obj_redhouse` 前往紅樓前廣場調查 → `obj_library` 前往圖書館前廣場調查 → `obj_confront` 與陳學長對質 → `obj_accuse` 指認犯人 → `obj_history` 前往校史館找回檔案 (xong khi `loc_history` xong) → `obj_report` 完成結案報告 → `obj_done` 案件已結案.
-- D4 (chỉ khai báo dữ liệu, chưa có UI): `reportFields` = `rep_culprit` 犯人 (= `sus_chen`), `rep_motive` 犯案動機 (đáp án `rep_motive_answer` 「想在建檔前私下研究大森公的藏寶圖」), `rep_evidence` 主要證據 (3 chứng cứ trên), `rep_sign` 偵探簽名. `mysteryFile`: `mystery_title` 《大森公藏寶圖》, `mystery_body` (bản đồ chỉ thấy một phần, một góc bị rách / mờ), `teaserKey` mới → `mystery_teaser` 「真正的寶藏……還在某處。 / 未完待續」.
+- Mục tiêu: `obj_redhouse` 前往紅樓前廣場調查 → `obj_library` 前往圖書館前廣場調查 → `obj_confront` 與陳學長對質 → `obj_accuse` 指認犯人 → `obj_history` 前往校史館找回檔案 (xong khi `loc_history` xong) → `obj_report` 完成結案報告 → `obj_done` 案件已解決 (D4 đổi chữ, trước là 「案件已結案」).
+- D4 (UI ở **11.11**): `reportFields` = `rep_culprit` 犯人 (= `sus_chen`), `rep_motive` 犯案動機 (đáp án `rep_motive_answer` 「想在建檔前私下研究大森公的藏寶圖」), `rep_evidence` 主要證據 (3 chứng cứ trên), `rep_sign` 偵探簽名. `mysteryFile`: `mystery_title` 《大森公藏寶圖》, `mystery_body` (bản đồ chỉ thấy một phần, một góc bị rách / mờ), `teaserKey` mới → `mystery_teaser` 「真正的寶藏……還在某處。 / 未完待續」.
 
 **Field mới** (đều tuỳ chọn, asset cũ không cần sửa):
 - `CaseEmail.messageKeys` (`List<string>`, mỗi khoá một bong bóng chat) và `CaseEmail.avatar` (`Sprite`). Có `messageKeys` thì `subjectKey` / `bodyKey` không bắt buộc.
@@ -758,3 +758,156 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 | 目標 | `obj_redhouse` → `obj_library` → `obj_confront` → `obj_accuse` → `obj_history` → `obj_report` → `obj_done` |
 | 結案報告 | `rep_culprit` · `rep_motive`（`rep_motive_answer`） · `rep_evidence` · `rep_sign` |
 | 神秘檔案 | `mystery_title` · `mystery_body` · `mystery_teaser` |
+
+### 11.11 D4 — 指認, 結案報告, màn kết (`dataVersion` 6)
+
+> Đợt cuối phần D. Mọi màn D4 là **lớp phủ** (Canvas riêng, không gọi `flow.Show`), mở trên màn Play thì AR vẫn chạy. Chỉ nút 「回到地圖」 của màn kết (người chơi tự bấm) và 「從頭開始調查」 trong Cài đặt mới đổi màn.
+> Thứ tự Canvas: thanh dưới 10 · sheet / danh sách địa điểm 30 · khoá 35 · **對質 / 指認 / 結案報告 36** · sổ tay khi chọn chứng cứ 37 · **màn kết 38** · **hộp xác nhận 39** · thẻ manh mối / toast 40.
+
+**API cho B/C** (gọi tĩnh như D2/D3):
+
+| Lời gọi | Khi nào | Kết quả |
+| --- | --- | --- |
+| `CaseUI.CanAccuse()` | trước khi hiện nút / gợi ý riêng | `ConfrontationDone` hoặc `AccusationCorrect` |
+| `CaseUI.StartAccusation()` | mở 指認 từ chỗ khác (vd vật AR) | chưa đối chất → toast `acc_locked` + `false`; đã chỉ đúng → chế độ xem lại (không ghi gì) |
+| `CaseUI.OnAccusationFinished` (event `Action<string>`, culpritId) | chạy hiệu ứng riêng sau khi chỉ đúng lần đầu | phát sau thú nhận, trước thẻ kết quả |
+| `CaseUI.OpenReport()` | mở 結案報告 | chưa tới lượt (`CaseRules.CanWriteReport` = false và chưa nộp) → `false`; đã nộp → xem lại (chỉ đọc) |
+| `CaseUI.OnReportSubmitted` (event `Action<string>`, tên đã ký) | sau khi đóng dấu 「結案」 | phát sau `MarkReportSubmitted(name)`, trước màn kết |
+| `CaseUI.PlayEnding()` | phát lại màn kết | luôn mở được (số liệu lấy từ trạng thái hiện tại) |
+
+- Debug dùng `StartAccusation(force: true)` / `OpenReport(force: true)`: mở được kể cả khi chưa đủ luật, nhưng khi đó là **chế độ thử**, không ghi trạng thái, không tăng bộ đếm.
+- 結案報告 **tự mở** khi `CanWriteReport` chuyển false → true (lấy `clue_file` ở 校史館) và thẻ 「發現線索」 đã cất vào sổ, không còn lớp phủ / picker nào khác đang mở.
+
+**指認** (`Case Accusation`, script `CaseAccusationScreen` + `AccuseSuspectCard`, `AccuseEvidenceSlot`):
+- **Nút mở** 「指認犯人」 (sau khi đúng: 「重看指認」):
+  - sheet 圖書館前廣場: con mới `Accuse Action`, ngay trên `Confront Action`;
+  - HUD Play tại 圖書館前廣場: `Accuse Button`, trái dưới, ngay trên `Confront Button` (đáy 174);
+  - sổ tay, tab 嫌疑人: nút cuối trang.
+- **Bước 1**: 3 thẻ (khung chân dung pixel, tên, thân phận, nhãn trạng thái 調查中 / 已排除 / 說詞矛盾). Chạm chọn (viền vàng) → 「下一步」.
+- **Bước 2**: số ô = `requiredEvidence.Count` (v2: 3).
+  - Chạm ô trống → sổ tay chế độ chọn: chỉ tab 證據, ẩn vật phẩm, ẩn món đã nằm ở ô khác (không chọn trùng), nút 「選擇」.
+  - Chạm ô đã có → như trên + nút 「移除」 trên dải chọn.
+  - 「上一步」 về bước 1 (giữ chứng cứ). Đủ ô thì 「指認！」 sáng.
+- **Đúng**: chữ 「就是你！」 / "It was you!" / "Chính là anh!" (`acc_itwasyou`) nổ + chớp + rung (dùng chung `ScreenShake` với 「異議！」) → chân dung 陳 sụp đổ (`conf_chen.portraitBroken`) → thú nhận `accusation.confession` (chữ chạy, `ConfrontTypewriter`) → `TryAccuse` → thẻ kết quả: `acc_correct` + 「下一步：前往校史館找回檔案」 (chữ của mục tiêu hiện tại) + nút 「撰寫結案報告」 (chỉ hiện khi đã tới lượt).
+- **Sai người**: chân dung người bị chỉ + `wrongPersonLines` của người đó → về **bước 1**. **Đúng người, thiếu / thừa / sai chứng cứ**: 陳 + `wrongEvidenceLines` → về **bước 2**. Giữ lựa chọn cũ, không phạt, dòng gợi ý trên đầu hiện `wrongPersonKey` / `wrongEvidenceKey` màu vàng.
+- Thoại phản bác chỉ dùng thông tin người chơi đã thấy, không lộ đáp án.
+- Mở từ sổ ở chế độ tab: sổ đóng trước, đóng overlay thì sổ mở lại nếu vẫn ở màn 筆記本.
+
+**結案報告** (`Case Report`, script `CaseReportOverlay`):
+- Giấy kẻ dòng kiểu sổ D2 (lề đỏ, băng dính, màu `NotebookColor`), chữ LXGW WenKai TC Bold.
+- Các ô tự điền lần lượt như đang viết: 犯人 (khung chân dung nhỏ + tên), 犯案動機 (`rep_motive_answer`), 主要證據 (icon + tên từng món), 日期 (hôm nay, `rep_date_fmt` theo ngôn ngữ). Chạm giấy = hiện hết ngay.
+- **偵探簽名**: `TMP_InputField` một dòng, tối đa 12 ký tự, chữ WenKai nghiêng. Trống / toàn khoảng trắng → 「結案」 tắt (và `MarkReportSubmitted` cũng trả `false`).
+- 「結案」 → con dấu đỏ 「結案」 / CLOSED / ĐÃ KẾT ÁN (`rep_stamp`, chữ TMP đặt trên `stamp_ring.png`) đập xuống (2.2 → 1 + rung nhẹ) → `MarkReportSubmitted(name)` (lưu tên) → `OnReportSubmitted` → màn kết.
+- Sau khi nộp: tab 地點 của sổ có 「查看結案報告」 (chỉ đọc, có sẵn dấu) và 「重看結局」.
+
+**Chữ ký: font và ký tự** (người chơi gõ tự do):
+- Cả 4 font asset (Noto Sans TC Regular / Bold, LXGW WenKai TC Regular / Bold) đều **Dynamic**, có tham chiếu file .ttf/.otf gốc (`includeFontData` bật) nên bản build vẫn vẽ thêm glyph lúc chạy, không ra ô vuông vì thiếu atlas.
+- Noto → fallback WenKai (có sẵn). **WenKai không có fallback**: D4 **không sửa** font asset dùng chung, mà dùng script `SignatureFontGuard` trên ô ký và ô tên ở bảng thành tích: chữ ký có ký tự WenKai không vẽ được → riêng ô đó đổi sang Noto Sans TC Bold.
+- Ký tự cả hai font đều không có (chữ Ả Rập, emoji…) bị **chặn ngay khi gõ** (`onValidateInput`), nên chữ ký không bao giờ có ô vuông và không có emoji.
+- Đã thử trong batchmode: 「阮玉」, "Nguyễn Ngọc", "Zoë", "Ngọc Trần", "Trần Thị Ỷ", "Đặng Ưng", 「鄧麗君」, 「龘靐」, "François", "Łódź", "José Ñúñez", "Иван" → WenKai vẽ đủ cả. Chữ Ả Rập và emoji bị chặn.
+
+**Màn kết** (`Case Ending`, script `CaseEndingOverlay`; chạm để sang phần tiếp):
+- **a) Bản đồ kho báu**: sprite pixel 《大森公藏寶圖》 (giấy cũ, mép cháy, núi / sông / cây, đường nét đứt, la bàn, dấu X, góc phải dưới bị rách) + lớp nhoè nhấp nháy nhẹ, `mystery_title`, `mystery_body`, `mystery_teaser`, nhãn 「未完待續」 (`end_tbc`).
+- **b) Tin nhắn 林學姊**: khung chat như màn mở đầu (avatar, tên, dải giờ `endingTimeKey`), bong bóng hiện lần lượt có 「. . .」 đang gõ, theo `CaseEmail.endingMessageKeys`. `%s` trong chữ = tên đã ký (chưa ký → `end_default_name` 「無名偵探」). Chạm khi đang hiện = hiện hết.
+- **c) Thành tích** (giấy sổ tay): 「案件已解決」, manh mối x/tổng, số lần đưa sai chứng cứ khi 對質, số lần 指認 sai, thời gian chơi (h:mm:ss, chỉ để xem), tên thám tử. Nút 「回到地圖」 → bản đồ khuôn viên (tiến độ giữ nguyên, sổ / báo cáo / kết xem lại được).
+
+**Thành tích (trạng thái mới, `ICaseState`)** — bản thật của B/C cần thêm các thành viên này:
+- `int WrongPresentCount` — tăng bằng `RecordWrongPresent()`, màn 對質 gọi khi đưa sai chứng cứ (không tính lúc xem lại).
+- `int WrongAccuseCount` — `TryAccuse` sai (người / chứng cứ) khi chưa `AccusationCorrect` thì tăng.
+- `float PlaySeconds` + `AddPlayTime(float)` — lưu nhưng **không** phát `OnChanged`. Đếm bởi `CasePlayTimer` (trên root `FirstLight_UI`, phía UI): chỉ đếm khi đã đọc tin nhắn mở đầu, chưa nộp báo cáo, app ở tiền cảnh (dừng khi `OnApplicationPause` / mất focus), ghi mỗi 5 giây và ngay khi vào nền / thoát.
+- `string DetectiveName` + `bool MarkReportSubmitted(string signature)` (tên trim; rỗng → `false`, không ghi). Bản cũ `MarkReportSubmitted()` vẫn còn (preset debug).
+- `void ResetProgress()` — xoá toàn bộ tiến độ, cờ đã đọc tin nhắn, bộ đếm, tên.
+- `CaseRules` thêm: `CanAccuse`, `CanWriteReport`, `IsCaseSolved`, `ReturnStep`, `AccusationLinesFor`, `FormatPlayTime`.
+
+**Save cũ**: `CaseScenario.minSaveVersion` (mới, seeder đặt 5). Save có `dataVersion` trong [5, 6] được giữ, bộ đếm mới = 0, tên trống. Save < 5 vẫn reset như cũ; JSON hỏng → bắt đầu lại; bộ đếm âm / NaN → 0. Asset chưa có `minSaveVersion` (= 0) thì giữ luật cũ (phải khớp đúng version).
+
+**Cài đặt**: thẻ 紅樓失竊案 có thêm 「從頭開始調查」 → hộp xác nhận (`Case Confirm Dialog`, script `CaseConfirmDialog`: 「重新開始？」 / 「確定要重新開始嗎？所有調查進度都會清除。」 / 取消 · 確定) → `ResetProgress()` → màn tin nhắn mở đầu.
+
+**Dữ liệu mới** (asset tự nâng `dataVersion` 5 → 6 khi chạy builder / Create Sample Case Data: **chỉ điền ô / danh sách đang trống**, chỉnh sửa tay khác giữ nguyên; đã kiểm: diff asset chỉ thêm dòng + đổi số version):
+- `CaseAccusation.confession` (`List<CaseDialogLine>`): `sus_chen` `acc_confess_1`, `sus_chen` `acc_confess_2`, thám tử `acc_confess_3`.
+- `CaseAccusation.wrongPersonLines` (`List<SuspectLines { suspectId, lines }>`): `sus_li` → `acc_rebut_li`, `sus_zhang` → `acc_rebut_zhang`. Validator: suspectId phải có thật, không phải thủ phạm, không trùng.
+- `CaseAccusation.wrongEvidenceLines`: `sus_chen` `acc_rebut_evidence`. Danh sách trống thì dùng `wrongPersonKey` / `wrongEvidenceKey` cũ (người bị chỉ / thủ phạm nói).
+- `CaseEmail.endingMessageKeys` (`end_msg_1..4`), `CaseEmail.endingTimeKey` (`end_chat_time`).
+- `CaseScenario.minSaveVersion`.
+- Chữ mới (`Case_Localization.csv`, 3 ngôn ngữ): `acc_*`, `rep_title / case / date / date_fmt / sign_hint / sign_needed / close / stamp / open / view`, `end_*`, `nb_pick_evidence / choose / remove`, `case_restart*`, `case_ok`, `case_cancel`. Sửa `obj_done` → 案件已解決 / Case solved / Đã phá được vụ án.
+
+**Sprite pixel mới** (AnamorphAR → Case → **Generate D4 Sprites**, builder cũng gọi; không ghi đè PNG có sẵn):
+- `Assets/Sprites/Case/Ending/treasure_map.png` (96 × 72), `treasure_map_fog.png` (lớp nhoè cùng cỡ).
+- `Assets/Sprites/Case/Report/stamp_ring.png` (vòng dấu 48 × 48, chữ là TMP), `portrait_frame.png` (khung 16 × 16, 9-slice viền 5).
+
+**Object mới trong prefab** (chỉ thêm, không đổi tên / xoá con có sẵn): con root `Case Accusation`, `Case Report`, `Case Ending`, `Case Confirm Dialog`; component `CasePlayTimer` trên root; `Accuse Action` (sheet), `Accuse Button` (HUD); trong sổ: `Suspects Page/…/Accuse Button`, `Locations Page/…/Report Button`, `Ending Button`, `Pick Banner/Remove Button`; Cài đặt: `Case Card/Fill/Restart Case Button`, các nút debug D4.
+
+**Debug**:
+- Thẻ Case Debug ở Cài đặt: preset 「已找回檔案 / File recovered」 (đã chỉ đúng + có `clue_file` + xong `loc_history` → báo cáo tự mở được); khối 「D4：指認・結案 Accusation & ending」 với 「開始指認 / Start accusation」, 「撰寫結案報告 / Open case report」, 「播放結局 / Play ending」.
+- Menu **AnamorphAR → Case Debug → D4/…** và preset 「已找回檔案 File recovered」 (khi đang Play); ContextMenu `MockCaseState` tương ứng.
+
+**Kiểm tra đã chạy** (batchmode, Unity 6000.6.7f1, script tạm đã xoá):
+- Asset 5 → 6 (log upgrade, diff chỉ thêm). Dựng lại `A_UI_Test` (xoá root cũ), Validate 0 lỗi, mọi field D4 đã gán.
+- Luật: 李 / 張 → bước 1 + thoại đúng người; 陳 thiếu / thừa / sai chứng cứ → bước 2 + thoại 陳; thứ tự chứng cứ đảo vẫn đúng; `WrongAccuseCount` tăng mỗi lần sai, không tăng sau khi đã đúng; `RecordWrongPresent`; `AddPlayTime` cộng dồn, bỏ giá trị âm / NaN, không phát `OnChanged`; `MarkReportSubmitted("")` / `"   "` → false, có tên → true + lưu tên (trim); nhặt `clue_file` → `CanWriteReport`; nộp → `obj_done`; nạp lại giữ bộ đếm + tên; preset 已找回檔案; `ResetProgress`.
+- Save: v5 giữ tiến độ, bộ đếm = 0; v3 → reset; JSON hỏng → bắt đầu lại; bộ đếm âm → 0.
+- Font: 4 font Dynamic, có file gốc; chữ D4 3 ngôn ngữ đủ với **từng** font (không tính fallback); chữ ký (danh sách ở trên).
+- `TestScene_UI_Integration` (chỉ đọc): 3 source object và 44/48 mục override trỏ đúng object, cùng tên. 4 mục còn lại (`m_AnchorMin.y` / `m_AnchorMax.y` của 2 object fileID `2138082916369467865`, `3109511033407267220`) trỏ tới object **đã không còn trong prefab ở HEAD** (có từ trước D4, Unity bỏ qua). Nhóm có thể dọn bằng Revert trong Inspector nếu muốn.
+- **Lưu ý khi dựng lại**: builder lưu bằng `SaveAsPrefabAssetAndConnect`, Unity giữ fileID theo prefab *đang có*. Nếu dựng chồng nhiều lần, fileID có thể trôi (đã gặp: TMP 「Tap Hint」 của splash, một target override, đổi ID). Trước khi commit, trả prefab về bản trên nhánh chính (`git checkout <base> -- Assets/Prefabs/UI/FirstLight_UI.prefab`), dựng lại **một lần** rồi so override.
+- ProjectSettings và SDF trả về HEAD.
+- **Chưa thử bấm tay trong Play mode / trên máy thật** (hiệu ứng, chữ chạy, bàn phím ảo khi ký).
+
+**Sửa sau khi thử bằng tiếng Việt / tiếng Anh**
+- **Hộp thoại 指認 trống**: dự án bật *Enter Play Mode Options* (không reload domain). Khi Unity reload domain giữa lúc Play (sửa script, đổi define), các trường không serialize tạo trong `Awake` bị xoá mà `Awake` không chạy lại. Hệ quả: `_typer` null, `Say()` ném lỗi sau khi đã hiện hộp thoại, nên hộp thoại trống.
+  - Sửa: `ConfrontTypewriter` của 對質 / 指認 / 結案報告 tạo khi cần (lazy).
+  - `MockCaseState` khởi tạo sẵn các tập dữ liệu.
+  - `CaseReportOverlay.OnEnable` không còn ném lỗi khi trạng thái chưa nạp.
+  - Đã có ▼ nhấp nháy khi câu hiện hết (như 對質).
+- **Thanh tiêu đề 指認**:
+  - Dải phẳng đặc `Header Band` tràn ngang, phủ lên tới mép trên (gồm cả vùng tai thỏ), viền vàng mảnh ở đáy.
+  - 「指認犯人」 21pt.
+  - Viên `Step Counter` 1/2 · 2/2 (chỉ hiện khi đang chọn).
+  - Tiêu đề bước và gợi ý nằm dưới dải, có lớp tối `Step Shade`, nên mây / mái nhà của nền không lẫn vào chữ.
+- **對質**: thêm `Header Band` phía sau, tiêu đề 「對質」 13 → 15pt.
+- **Sổ tay**:
+  - Tiêu đề chiếm hết bề ngang trừ nút X, tự giảm 24 → 19pt rồi mới xuống dòng.
+  - 「Đã thu thập x/y」 nằm ngay dưới tiêu đề.
+  - Hàng lọc địa điểm có mép phải mờ dần (`Fade Right` + `ScrollEdgeFade`, sprite `Sprites/Case/UI/fade_right.png`), chỉ hiện khi bên phải còn bộ lọc.
+- **Tên**: vi 「Anh Trần (khóa trên)」 → 「Anh Trần」, 「Chị Lâm (khóa trên)」 → 「Chị Lâm」, nút 「Xem lại tin nhắn chị Lâm」. en giữ "Senior Chen / Senior Lin / Li / Zhang" (khớp thoại).
+- **Khác**:
+  - Bảng thành tích: nhãn dài xuống 2 dòng thay vì thu nhỏ quá mức.
+  - 「Chạm để tiếp tục」 ở trang chat dùng màu chữ phụ của theme.
+  - Tên địa điểm trên HUD Play một dòng, có "…".
+  - Gợi ý quét (`PillFit.maxWidthMargin`) xuống dòng trong màn.
+  - Viên 「私訊」 ở đầu tin nhắn đẩy cột tên sang trái (`shrinkNeighbor`); thân phận dài cắt bằng "…".
+  - Nút trong danh sách địa điểm một dòng, tự thu nhỏ.
+- **Kiểm tra bằng ảnh render** (Play trong batchmode, scene nạp lại để `Awake` chạy như máy thật):
+  - Đo bounds TMP ở 390×844 và 360×780 cho vi / en (zh-Hant ở 390): D1 tin nhắn / bản đồ + sheet / danh sách địa điểm; D2 sổ tay 3 tab / HUD / thẻ manh mối; D3 對質; D4 指認 bước 1 / 2 / phản bác / quay lại / 「就是你！」 / thú nhận / kết quả, báo cáo trước và sau đóng dấu, màn kết 3 trang, Cài đặt + hộp xác nhận.
+  - Còn lại chỉ là chênh 1px do làm tròn chiều cao dòng, và chữ nằm dưới sheet / mask (ghi chú bản đồ, nhãn ghim). Nhãn ghim gần mép màn bị cắt khi bản đồ chưa kéo là hành vi của bản đồ.
+
+**Chờ nhóm duyệt**
+- Thoại thú nhận `acc_confess_1..3` (câu 2 nói nơi giấu hồ sơ, khớp `clue_file`), thoại phản bác `acc_rebut_li`, `acc_rebut_zhang`, `acc_rebut_evidence`.
+- 4 tin nhắn kết `end_msg_1..4` và giờ 「今天 18:30」; tên mặc định 「無名偵探」.
+- Chữ 「案件已解決」 (đổi từ 「案件已結案」), nhãn thành tích, hộp xác nhận 從頭開始.
+- Hình tạm vẽ bằng code: bản đồ kho báu, con dấu, khung chân dung.
+- Bản dịch English / Tiếng Việt của mọi chữ D4.
+
+### 11.12 D4 摘要（繁體中文，給組員）
+
+**新增畫面**（都是覆蓋層，在 AR 畫面上開啟也不會關掉相機）
+1. **指認犯人**：與陳學長對質完成後，在圖書館前廣場的地點卡片、AR 畫面左下角、偵探筆記本「嫌疑人」分頁都會出現「指認犯人」按鈕（指認正確後變成「重看指認」）。
+   - 第一步：從 3 張嫌疑人卡片選 1 人 →「下一步」。
+   - 第二步：放入 3 項證據（點空格開啟筆記本選擇，不能重複；點已放的格子可以更換或「移除」）→「指認！」。
+   - 正確：「就是你！」＋畫面震動，陳學長崩潰並認罪，接著顯示「下一步：前往校史館找回檔案」。
+   - 錯誤：被指認的人會反駁（指錯人回到第一步；證據不對由陳學長反駁並回到第二步），保留原本的選擇，沒有懲罰。
+2. **結案報告**：在校史館拿到「神秘檔案＋紅樓鑰匙」後自動打開。犯人、犯案動機、主要證據、日期會像手寫一樣逐行出現；玩家在「偵探簽名」欄輸入自己的名字（最多 12 字，空白時不能按「結案」）。按下「結案」後紅色印章蓋下。
+3. **結局**（點擊繼續）：大森公藏寶圖（像素地圖，一角被撕掉、模糊閃爍）＋「真正的寶藏……還在某處」「未完待續」→ 林學姊的感謝訊息（會提到玩家簽的名字）→ 成績表（找到的線索數、對質時出示錯誤證據次數、指認錯誤次數、遊玩時間、偵探名字）→「回到地圖」。
+4. **設定 →「從頭開始調查」**：確認後清除所有調查進度（包含開場訊息已讀）。
+
+**簽名字型**：簽名使用霞鶩文楷（LXGW WenKai TC）。四個字型檔都是 Dynamic 模式，實機上也能即時產生字形；文楷缺字時該欄自動改用 Noto Sans TC Bold；兩個字型都沒有的字（阿拉伯文、emoji）輸入時直接擋掉，不會出現方框。已測試「阮玉」、Nguyễn Ngọc、Zoë 等名字。共用的字型檔沒有修改。
+
+**資料**：`dataVersion` 6（只新增欄位，舊存檔進度保留）：認罪台詞、反駁台詞（李同學、張同學、陳學長）、結局訊息 4 則、成績計數。
+
+**測試後修正**：
+- 指認畫面台詞框空白的問題已修正（打字機改為需要時才建立）。
+- 標題列改為實色橫條＋步驟 1/2、2/2，背景雲朵不再壓到標題。
+- 筆記本標題與「已收集 x/y」不再重疊，地點篩選列右側有漸層提示。
+- 越南文名稱簡化為「Anh Trần」「Chị Lâm」。
+
+**待組員確認**：認罪與反駁台詞、4 則結局訊息與時間「今天 18:30」、「案件已解決」字樣、暫時的像素圖（藏寶圖、印章、頭像框）、英文／越南文翻譯。
+
+**API（給 B/C）**：`CaseUI.StartAccusation()`、`CaseUI.OpenReport()`、`CaseUI.PlayEnding()`、`CaseUI.CanAccuse()`，事件 `CaseUI.OnAccusationFinished`、`CaseUI.OnReportSubmitted`。正式版 `ICaseState` 需要實作新的成績欄位（詳見 11.11）。

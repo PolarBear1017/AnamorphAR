@@ -50,4 +50,22 @@ public interface ICaseState
     void MarkConfrontationDone();
     void MarkReportSubmitted();
     void MarkEmailRead();
+
+    // ---------- D4: 結案報告 + thành tích ----------
+    /// <summary>Số lần 出示證據 sai trong màn 對質 (không tính khi xem lại).</summary>
+    int WrongPresentCount { get; }
+    /// <summary>Số lần 指認 sai (sai người hoặc sai chứng cứ) trước khi chỉ đúng. TryAccuse tự tăng.</summary>
+    int WrongAccuseCount { get; }
+    /// <summary>Tổng số giây chơi vụ án (app đang mở, sau khi đọc tin nhắn mở đầu, trước khi nộp báo cáo).</summary>
+    float PlaySeconds { get; }
+    /// <summary>Tên thám tử đã ký trong 結案報告 (rỗng nếu chưa ký).</summary>
+    string DetectiveName { get; }
+    /// <summary>Đối chất: đưa sai chứng cứ một lần.</summary>
+    void RecordWrongPresent();
+    /// <summary>Cộng thời gian chơi. Lưu lại nhưng KHÔNG phát OnChanged (gọi vài giây một lần).</summary>
+    void AddPlayTime(float seconds);
+    /// <summary>Nộp 結案報告 với chữ ký. Tên rỗng / chỉ có khoảng trắng → false, không ghi gì.</summary>
+    bool MarkReportSubmitted(string signature);
+    /// <summary>"Chơi lại từ đầu": xoá toàn bộ tiến độ vụ án, kể cả cờ đã đọc tin nhắn, bộ đếm và chữ ký.</summary>
+    void ResetProgress();
 }

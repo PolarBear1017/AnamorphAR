@@ -81,8 +81,9 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
     private Phase _phase;
     private readonly Queue<(string speaker, string text, Action before)> _lines = new Queue<(string, string, Action)>();
     private Action _afterLines;
-    private Coroutine _typing;
-    private bool _typingDone = true;
+    private ConfrontTypewriter _typerInst;
+    private ConfrontTypewriter _typer => _typerInst ??= CreateTyper();
+    private bool TypingDone => _typerInst == null || _typerInst.Done;
     private float _blink;
     private Vector2 _stageHome;
     private string _shownSpeaker;
@@ -91,6 +92,7 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
 
     private void Awake()
     {
+        _ = _typer;
         if (stage != null) _stageHome = stage.anchoredPosition;
         if (continueMark != null) _markHome = ((RectTransform)continueMark.transform).anchoredPosition;
         if (overlay != null) overlay.SetActive(false);
@@ -121,6 +123,7 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
             return false;
 
         StopAllCoroutines();
+        _typer?.Stop();
         _session = session;
         _lines.Clear();
         overlay.SetActive(true);
@@ -147,7 +150,7 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
         if (_phase == Phase.Busy)
             return;
         StopAllCoroutines();
-        _typing = null;
+        _typer?.Stop();
         _lines.Clear();
         _afterLines = null;
         if (notebook != null && notebook.IsPicking)
@@ -204,37 +207,22 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
         SetSpeakerName(speaker);
         if (dialogText == null)
             return;
-        if (_typing != null) StopCoroutine(_typing);
-        _typing = StartCoroutine(Type(text));
-    }
-
-    private IEnumerator Type(string text)
-    {
-        _typingDone = false;
         if (continueMark != null) continueMark.SetActive(false);
-        dialogText.text = text;
-        dialogText.maxVisibleCharacters = 0;
-        dialogText.ForceMeshUpdate();
-        int total = dialogText.textInfo.characterCount;
-        float shown = 0f;
-        while (shown < total)
-        {
-            shown += Time.unscaledDeltaTime * charsPerSecond;
-            dialogText.maxVisibleCharacters = Mathf.Min(total, Mathf.FloorToInt(shown));
-            yield return null;
-        }
-        FinishTyping();
+        _typer.CharsPerSecond = charsPerSecond;
+        _typer.Play(text);
     }
 
-    private void FinishTyping()
+    private ConfrontTypewriter CreateTyper()
     {
-        if (_typing != null)
-        {
-            StopCoroutine(_typing);
-            _typing = null;
-        }
-        if (dialogText != null) dialogText.maxVisibleCharacters = 99999;
-        _typingDone = true;
+        var t = new ConfrontTypewriter(this, dialogText) { CharsPerSecond = charsPerSecond };
+        t.OnFinished += OnTypingFinished;
+        return t;
+    }
+
+    private void FinishTyping() => _typer?.Finish();
+
+    private void OnTypingFinished()
+    {
         if (continueMark != null) continueMark.SetActive(_phase == Phase.Lines);
     }
 
@@ -243,7 +231,7 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
     {
         if (_session == null)
             return;
-        if (!_typingDone)
+        if (!TypingDone)
         {
             FinishTyping();
             return;
@@ -313,6 +301,8 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
             return;
         }
 
+        if (!_session.Replay)
+            CaseService.Current?.RecordWrongPresent(); // D4: thành tích
         RefreshHeader();
         _lines.Clear();
         Enqueue(_session.Suspect.id, _session.WrongReplyKey ?? "confront_wrong_1");
@@ -380,30 +370,7 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
         if (objection == null)
             yield break;
         if (objectionText != null) objectionText.text = LocalizationManager.Get("confront_objection");
-        objection.gameObject.SetActive(true);
-        if (flash != null) flash.SetActive(true);
-        if (Application.isMobilePlatform) Handheld.Vibrate();
-
-        const float popIn = 0.22f, hold = 0.85f, fade = 0.2f;
-        for (float t = 0f; t < popIn + hold + fade; t += Time.unscaledDeltaTime)
-        {
-            float s = t < popIn ? Mathf.Lerp(2.4f, 1f, 1f - Mathf.Pow(1f - t / popIn, 3f))
-                : 1f + 0.03f * Mathf.Sin((t - popIn) * 30f) * Mathf.Clamp01(1f - (t - popIn) / hold);
-            objection.localScale = new Vector3(s, s, 1f);
-            objection.localRotation = Quaternion.Euler(0, 0, -6f);
-            if (objectionGroup != null)
-                objectionGroup.alpha = t < popIn + hold ? 1f : 1f - (t - popIn - hold) / fade;
-            if (flash != null && t > 0.12f) flash.SetActive(false);
-            if (stage != null)
-            {
-                float k = Mathf.Clamp01(1f - t / 0.45f);
-                stage.anchoredPosition = _stageHome + new Vector2(Mathf.Sin(t * 85f), Mathf.Cos(t * 70f)) * 12f * k;
-            }
-            yield return null;
-        }
-        if (stage != null) stage.anchoredPosition = _stageHome;
-        objection.gameObject.SetActive(false);
-        if (flash != null) flash.SetActive(false);
+        yield return ScreenShake.Burst(objection, objectionGroup, flash, stage, _stageHome);
     }
 
     private void ShowResult(CaseStatement statement, string evidenceId)

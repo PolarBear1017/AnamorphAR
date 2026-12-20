@@ -78,11 +78,16 @@ public static partial class AnamorphARUIFlowBuilder
         role.textWrappingMode = TextWrappingModes.NoWrap;
         SetRect(role.rectTransform, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(0, -2), Vector2.zero);
         EnableAutoSize(role, 9, 12);
+        role.overflowMode = TextOverflowModes.Ellipsis; // thân phận dài (vi) cắt bằng "…" thay vì tràn
         screen.senderRole = role.GetComponent<LocalizedText>();
 
-        AddLabelPill(header, "Tag", K("caseChatTitle"), ThemeToken.Warm, ThemeToken.OnWarm, 11, bold: true,
+        PillFit tag = AddLabelPill(header, "Tag", K("caseChatTitle"), ThemeToken.Warm, ThemeToken.OnWarm, 11, bold: true,
             padding: new Vector2(8, 3), radius: 8,
             anchor: new Vector2(1, 0.5f), pivot: new Vector2(1, 0.5f), position: Vector2.zero);
+        // Viên 「私訊」 dài (en "Private message") đẩy cột tên / thân phận sang trái, không đè lên chữ.
+        tag.shrinkNeighbor = nameColumn;
+        tag.neighborGap = 8;
+        tag.Fit();
 
         Image line = AddImage(header, "Divider", null, ThemeToken.Line);
         SetRect(line.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(0, 1));
@@ -336,7 +341,8 @@ public static partial class AnamorphARUIFlowBuilder
         TextMeshProUGUI label = UseBoldFont(AddText(content, "Label", text, 15, FontStyles.Normal));
         Themed(label, ThemeToken.Ink);
         Inset(label.rectTransform, 8);
-        EnableAutoSize(label, 11, 15);
+        label.textWrappingMode = TextWrappingModes.NoWrap; // một dòng, tự thu nhỏ (không tràn chiều cao nút)
+        EnableAutoSize(label, 10, 15);
     }
 
     /// <summary>Hàng mẫu (ẩn): icon trạng thái · tên + dòng phụ · nhãn trạng thái bên phải.</summary>

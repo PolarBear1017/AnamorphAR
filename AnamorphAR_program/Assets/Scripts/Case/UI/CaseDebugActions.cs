@@ -95,6 +95,29 @@ public static class CaseDebugActions
             Debug.Log($"[Case Debug] Không mở được bảng mật mã {lockId}.");
     }
 
+    // ---------- D4 ----------
+
+    /// <summary>「開始指認 / Start accusation」: mở màn 指認 kể cả khi chưa đối chất (khi đó chạy thử, không ghi trạng thái).</summary>
+    public static void StartAccusation()
+    {
+        if (!CaseUI.StartAccusation(force: true))
+            Debug.Log("[Case Debug] Không mở được màn 指認.");
+    }
+
+    /// <summary>「撰寫結案報告 / Open case report」: mở 結案報告 kể cả khi chưa tới lượt (khi đó đóng dấu không ghi trạng thái).</summary>
+    public static void OpenReport()
+    {
+        if (!CaseUI.OpenReport(force: true))
+            Debug.Log("[Case Debug] Không mở được 結案報告.");
+    }
+
+    /// <summary>「播放結局 / Play ending」: phát màn kết (thành tích lấy từ trạng thái hiện tại).</summary>
+    public static void PlayEnding()
+    {
+        if (!CaseUI.PlayEnding())
+            Debug.Log("[Case Debug] Không mở được màn kết.");
+    }
+
     /// <summary>"Bắt đầu đối chất": mở màn 對質 kể cả khi chưa đủ điều kiện (chứng cứ vẫn lấy từ sổ tay).</summary>
     public static void StartConfrontation(string suspectId)
     {
