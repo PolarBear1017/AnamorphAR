@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -162,7 +163,7 @@ public sealed class CaseNotebook : MonoBehaviour
     public void Close()
     {
         CancelPick();
-        EndCellDrag();
+        CancelCellDrag();
         if (root != null)
             root.SetActive(false);
     }
@@ -370,7 +371,8 @@ public sealed class CaseNotebook : MonoBehaviour
         var shown = new List<CaseClue>();
         foreach (CaseClue c in scenario.clues)
             if ((_filter == null || (c.locationId ?? string.Empty) == _filter)
-                && !(_pick == PickMode.Present && (c.isItem || _pickExclude.Contains(c.id))))
+                && !(_pick == PickMode.Present && (c.isItem || _pickExclude.Contains(c.id)))
+                && !CaseRules.IsClueHidden(state, c.id)) // nguyên liệu ghép đã dùng xong → ẩn (vẫn "đã có")
                 shown.Add(c);
 
         if (cellTemplate != null)
@@ -428,7 +430,8 @@ public sealed class CaseNotebook : MonoBehaviour
         {
             string a = _pickSource;
             CancelPick();
-            CaseUI.TryCombine(a, cell.ClueId);
+            if (CaseUI.TryCombine(a, cell.ClueId))
+                PopResult(a, cell.ClueId);
             return;
         }
         if (_pick == PickMode.Use)
@@ -569,47 +572,192 @@ public sealed class CaseNotebook : MonoBehaviour
         if (had) Refresh();
     }
 
-    // ---------- Kéo thả (phụ) ----------
+    // ---------- Kéo thả ----------
 
     public bool IsDraggingCell(NotebookClueCell cell) => _dragSource == cell;
 
+    private NotebookClueCell _dropTarget;
+    private Coroutine _ghostAnim;
+    private readonly List<RaycastResult> _dragHits = new List<RaycastResult>();
+
     public void BeginCellDrag(NotebookClueCell cell, PointerEventData e)
     {
-        _dragSource = cell;
-        if (dragGhost == null)
-            return;
-        dragGhost.gameObject.SetActive(true);
-        if (dragGhostIcon != null)
+        if (_ghostAnim != null)
         {
-            CaseClue clue = CaseService.Current?.Scenario?.FindClue(cell.ClueId);
-            dragGhostIcon.sprite = clue?.icon;
-            dragGhostIcon.enabled = clue?.icon != null;
+            StopCoroutine(_ghostAnim);
+            _ghostAnim = null;
+        }
+        _dragSource = cell;
+        _dropTarget = null;
+        cell.SetFaded(true);
+        if (dragGhost != null)
+        {
+            dragGhost.gameObject.SetActive(true);
+            dragGhost.SetAsLastSibling();
+            dragGhost.localScale = Vector3.one;
+            if (dragGhostIcon != null)
+            {
+                dragGhostIcon.sprite = cell.IconSprite;
+                dragGhostIcon.enabled = dragGhostIcon.sprite != null;
+            }
         }
         MoveCellDrag(e);
     }
 
     public void MoveCellDrag(PointerEventData e)
     {
-        if (dragGhost == null || _dragSource == null)
+        if (_dragSource == null)
             return;
-        var parent = (RectTransform)dragGhost.parent;
-        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(parent, e.position, e.pressEventCamera, out Vector3 world))
-            dragGhost.position = world;
+        if (dragGhost != null)
+        {
+            var parent = (RectTransform)dragGhost.parent;
+            if (RectTransformUtility.ScreenPointToWorldPointInRectangle(parent, e.position, e.pressEventCamera, out Vector3 world))
+                dragGhost.position = world;
+        }
+        SetDropTarget(CellUnder(e));
     }
 
-    public void EndCellDrag()
+    /// <summary>Ô đã có (khác ô đang kéo) nằm dưới ngón tay — raycast thật, không dựa vào OnDrop.</summary>
+    private NotebookClueCell CellUnder(PointerEventData e)
     {
+        if (EventSystem.current == null)
+            return null;
+        _dragHits.Clear();
+        EventSystem.current.RaycastAll(e, _dragHits);
+        foreach (RaycastResult hit in _dragHits)
+        {
+            if (hit.gameObject == null)
+                continue;
+            NotebookClueCell cell = hit.gameObject.GetComponentInParent<NotebookClueCell>();
+            if (cell != null)
+                return cell != _dragSource && cell.Collected ? cell : null;
+        }
+        return null;
+    }
+
+    private void SetDropTarget(NotebookClueCell target)
+    {
+        if (_dropTarget == target)
+            return;
+        if (_dropTarget != null)
+            _dropTarget.SetDropHighlight(false);
+        _dropTarget = target;
+        if (_dropTarget != null)
+            _dropTarget.SetDropHighlight(true);
+    }
+
+    /// <summary>Huỷ kéo (đóng sổ giữa chừng): ẩn bóng, trả ô gốc, không ghép.</summary>
+    private void CancelCellDrag()
+    {
+        if (_ghostAnim != null)
+        {
+            StopCoroutine(_ghostAnim);
+            _ghostAnim = null;
+        }
+        SetDropTarget(null);
+        if (_dragSource != null)
+            _dragSource.SetFaded(false);
         _dragSource = null;
-        if (dragGhost != null) dragGhost.gameObject.SetActive(false);
+        if (dragGhost != null)
+        {
+            dragGhost.gameObject.SetActive(false);
+            dragGhost.localScale = Vector3.one;
+        }
     }
 
-    public void DropCellOn(NotebookClueCell source, NotebookClueCell target)
+    /// <summary>Thả: trên một ô khác → ghép (hiệu ứng hai ô nhập một); sai chỗ / không ghép được → bóng bay về ô gốc.</summary>
+    public void EndCellDrag(PointerEventData e)
     {
-        EndCellDrag();
-        if (!target.Collected)
+        NotebookClueCell source = _dragSource;
+        if (source == null)
             return;
+        NotebookClueCell target = e != null ? CellUnder(e) : _dropTarget;
+        SetDropTarget(null);
+        _dragSource = null;
+
+        ICaseState state = CaseService.Current;
+        CombineRecipe recipe = target != null && state?.Scenario != null
+            ? CaseRules.FindRecipe(state.Scenario, source.ClueId, target.ClueId) : null;
+        if (target != null && recipe != null && !state.HasClue(recipe.result))
+        {
+            _ghostAnim = StartCoroutine(MergeAnim(source, target));
+            return;
+        }
+        if (target != null)
+        {
+            CancelPick();
+            CaseUI.TryCombine(source.ClueId, target.ClueId); // không có công thức → toast 「無法組合」
+        }
+        _ghostAnim = StartCoroutine(ReturnAnim(source));
+    }
+
+    private IEnumerator ReturnAnim(NotebookClueCell source)
+    {
+        if (dragGhost != null && dragGhost.gameObject.activeSelf)
+        {
+            Vector3 from = dragGhost.position, to = source.transform.position;
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.18f)
+            {
+                dragGhost.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t));
+                yield return null;
+            }
+            dragGhost.gameObject.SetActive(false);
+        }
+        source.SetFaded(false);
+        _ghostAnim = null;
+    }
+
+    /// <summary>Hai ô nhập một: bóng bay vào ô đích và thu nhỏ, ô đích co lại → ghép → ô kết quả bật lên.</summary>
+    private IEnumerator MergeAnim(NotebookClueCell source, NotebookClueCell target)
+    {
+        string a = source.ClueId, b = target.ClueId;
+        if (dragGhost != null && dragGhost.gameObject.activeSelf)
+        {
+            Vector3 from = dragGhost.position, to = target.transform.position;
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.22f)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t);
+                dragGhost.position = Vector3.Lerp(from, to, k);
+                dragGhost.localScale = Vector3.one * Mathf.Lerp(1f, 0.4f, k);
+                target.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.88f, k);
+                yield return null;
+            }
+            dragGhost.gameObject.SetActive(false);
+            dragGhost.localScale = Vector3.one;
+        }
+        target.transform.localScale = Vector3.one;
+        source.SetFaded(false);
+        _ghostAnim = null;
         CancelPick();
-        CaseUI.TryCombine(source.ClueId, target.ClueId);
+        if (CaseUI.TryCombine(a, b))
+            PopResult(a, b);
+    }
+
+    /// <summary>Sau khi ghép (bằng kéo thả hoặc chọn → 合成): ô kết quả bật lên.</summary>
+    private void PopResult(string a, string b)
+    {
+        ICaseState state = CaseService.Current;
+        CombineRecipe recipe = state?.Scenario != null ? CaseRules.FindRecipe(state.Scenario, a, b) : null;
+        if (recipe == null || !isActiveAndEnabled)
+            return;
+        Refresh();
+        foreach (NotebookClueCell cell in _cells)
+            if (cell.gameObject.activeSelf && cell.ClueId == recipe.result)
+            {
+                StartCoroutine(Pop(cell.transform));
+                break;
+            }
+    }
+
+    private static IEnumerator Pop(Transform t)
+    {
+        for (float x = 0f; x < 1f; x += Time.unscaledDeltaTime / 0.3f)
+        {
+            float s = x < 0.4f ? Mathf.Lerp(0.6f, 1.12f, x / 0.4f) : Mathf.Lerp(1.12f, 1f, (x - 0.4f) / 0.6f);
+            t.localScale = new Vector3(s, s, 1f);
+            yield return null;
+        }
+        t.localScale = Vector3.one;
     }
 
     // ---------- 嫌疑人 ----------
@@ -677,11 +825,15 @@ public sealed class CaseNotebook : MonoBehaviour
     }
 
     /// <summary>Chạm hàng địa điểm: đóng sổ → bản đồ khuôn viên, mở bottom sheet đúng ghim.</summary>
-    public void GoToLocation(NotebookLocationRow row)
+    public void GoToLocation(NotebookLocationRow row) => GoToSpot(row.SpotId);
+
+    /// <summary>Đóng sổ (nếu đang mở), sang bản đồ khuôn viên và mở sẵn bottom sheet của ghim <paramref name="spotId"/>.</summary>
+    public void GoToSpot(int spotId)
     {
-        Close();
+        if (IsOpen)
+            Close();
         if (campusMap != null)
-            campusMap.OpenSpotOnShow(row.SpotId);
+            campusMap.OpenSpotOnShow(spotId);
         if (flow != null)
             flow.ShowMapCampus();
     }

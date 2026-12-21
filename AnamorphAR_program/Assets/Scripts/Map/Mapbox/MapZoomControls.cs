@@ -24,6 +24,12 @@ public sealed class MapZoomControls : MonoBehaviour
     public float locateMinZoom = 15f;
     [Range(0f, 1f)] public float disabledAlpha = 0.4f;
 
+    /// <summary>
+    /// Tuỳ chọn: mức zoom tối thiểu thêm cho ⊕ (bản đồ khuôn viên: mức để các ghim vụ án cách nhau đủ xa, gán lúc chạy).
+    /// Optional extra zoom floor for the locate button (campus map: zoom at which case pins are far enough apart).
+    /// </summary>
+    public System.Func<float> locateZoomFloor;
+
     private IGeoLocationSource Geo => locationSource as IGeoLocationSource;
 
     private void Awake()
@@ -68,7 +74,10 @@ public sealed class MapZoomControls : MonoBehaviour
         IGeoLocationSource geo = Geo;
         if (layer == null || geo == null || !geo.HasFix || !geo.TryGetLatLon(out double lat, out double lon))
             return;
-        layer.AnimateTo(lat, lon, Mathf.Max(layer.Zoom, locateMinZoom), animationSeconds);
+        float zoom = Mathf.Max(layer.Zoom, locateMinZoom);
+        if (locateZoomFloor != null)
+            zoom = Mathf.Max(zoom, locateZoomFloor());
+        layer.AnimateTo(lat, lon, zoom, animationSeconds);
     }
 
     private void SetEnabled(Button button, bool enabled)

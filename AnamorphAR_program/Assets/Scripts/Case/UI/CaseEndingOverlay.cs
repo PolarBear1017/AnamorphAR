@@ -184,7 +184,8 @@ public sealed class CaseEndingOverlay : MonoBehaviour
                 Set(chatTime, string.IsNullOrEmpty(s.email.endingTimeKey) ? s.email.timeKey : s.email.endingTimeKey);
                 if (chatAvatar != null)
                 {
-                    if (s.email.avatar != null) chatAvatar.sprite = s.email.avatar;
+                    Sprite endAvatar = CaseRules.EndingAvatar(s.email); // 林學姊 vui, trống thì avatar mở đầu
+                    if (endAvatar != null) chatAvatar.sprite = endAvatar;
                     chatAvatar.enabled = chatAvatar.sprite != null;
                 }
                 ShowBubbles(_shownBubbles);
@@ -253,7 +254,7 @@ public sealed class CaseEndingOverlay : MonoBehaviour
             _bubbles.Add(b);
         }
         string name = DetectiveName(CaseService.Current);
-        Sprite avatar = CaseService.Current?.Scenario?.email.avatar;
+        Sprite avatar = CaseRules.EndingAvatar(CaseService.Current?.Scenario?.email);
         for (int i = 0; i < _bubbles.Count; i++)
         {
             bool used = i < _shownBubbles;

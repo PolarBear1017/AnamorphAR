@@ -158,6 +158,14 @@ public static class CaseRules
     }
 
     /// <summary>Manh mối có ghi nghi phạm này trong suspectIds.</summary>
+    /// <summary>Chân dung cho ô nhỏ (sổ tay, thẻ 指認, báo cáo): portraitSmall, trống thì portrait.</summary>
+    public static UnityEngine.Sprite SmallPortrait(CaseSuspect suspect) =>
+        suspect == null ? null : suspect.portraitSmall != null ? suspect.portraitSmall : suspect.portrait;
+
+    /// <summary>Avatar khung chat màn kết: endingAvatar, trống thì avatar.</summary>
+    public static UnityEngine.Sprite EndingAvatar(CaseEmail email) =>
+        email == null ? null : email.endingAvatar != null ? email.endingAvatar : email.avatar;
+
     public static IEnumerable<CaseClue> CluesForSuspect(CaseScenario scenario, string suspectId) =>
         scenario == null ? Enumerable.Empty<CaseClue>()
             : scenario.clues.Where(c => c.suspectIds != null && c.suspectIds.Contains(suspectId));
@@ -166,7 +174,7 @@ public static class CaseRules
     public static CaseLocation LocationOfSpot(CaseScenario scenario, int spotId) =>
         scenario == null ? null : scenario.FindLocationBySpot(spotId);
 
-    /// <summary>Số manh mối (countsTowardTotal) của địa điểm: đã có / tổng.</summary>
+    /// <summary>Số manh mối được đếm (<see cref="CountsInTotal"/>) của địa điểm: đã có / tổng.</summary>
     public static (int have, int total) LocationClueCount(ICaseState state, string locationId)
     {
         int have = 0, total = 0;
@@ -174,7 +182,7 @@ public static class CaseRules
             return (0, 0);
         foreach (CaseClue c in CluesAt(state.Scenario, locationId))
         {
-            if (!c.countsTowardTotal)
+            if (!CountsInTotal(state.Scenario, c))
                 continue;
             total++;
             if (state.HasClue(c.id))
@@ -232,12 +240,108 @@ public static class CaseRules
         return null;
     }
 
-    /// <summary>Tổng số manh mối tính trên thanh mục tiêu (countsTowardTotal).</summary>
+    /// <summary>
+    /// Tổng số manh mối tính trên thanh mục tiêu / sổ tay: countsTowardTotal, trừ nguyên liệu ghép sẽ tự ẩn
+    /// (đếm sản phẩm thay cho nguyên liệu, nên luôn đạt được y/y). v2: 10 manh mối − 2 nửa 刷卡紀錄 = 8.
+    /// </summary>
     public static int TotalClues(CaseScenario scenario) =>
-        scenario == null ? 0 : scenario.clues.Count(c => c.countsTowardTotal);
+        scenario == null ? 0 : scenario.clues.Count(c => CountsInTotal(scenario, c));
 
     public static int CollectedClueCount(ICaseState state) =>
-        state?.Scenario == null ? 0 : state.Scenario.clues.Count(c => c.countsTowardTotal && state.HasClue(c.id));
+        state?.Scenario == null ? 0 : state.Scenario.clues.Count(c => CountsInTotal(state.Scenario, c) && state.HasClue(c.id));
+
+    /// <summary>Manh mối được đếm: countsTowardTotal và không phải nguyên liệu ghép sẽ tự ẩn.</summary>
+    public static bool CountsInTotal(CaseScenario scenario, CaseClue clue) =>
+        clue != null && clue.countsTowardTotal && !IsConsumableInput(scenario, clue.id);
+
+    // ---------- Nguyên liệu ghép tự ẩn ----------
+
+    /// <summary>
+    /// Nguyên liệu của một công thức ghép (không keepInputs) mà không luật cố định nào khác dùng
+    /// (UseRule, Contradiction, chứng cứ 指認, 結案報告, công thức khác giữ nguyên liệu).
+    /// Đây là các món "đổi thành sản phẩm" khi đếm.
+    /// </summary>
+    public static bool IsConsumableInput(CaseScenario scenario, string clueId)
+    {
+        if (scenario == null || string.IsNullOrEmpty(clueId))
+            return false;
+        bool consumed = false;
+        foreach (CombineRecipe r in scenario.recipes)
+        {
+            if (r.a != clueId && r.b != clueId)
+                continue;
+            if (r.keepInputs)
+                return false;
+            consumed = true;
+        }
+        return consumed && !IsReferencedByRules(scenario, clueId);
+    }
+
+    private static bool IsReferencedByRules(CaseScenario scenario, string clueId)
+    {
+        foreach (UseRule u in scenario.useRules)
+            if (u.itemId == clueId || u.targetId == clueId)
+                return true;
+        foreach (Contradiction c in scenario.contradictions)
+            if (c.evidenceId == clueId)
+                return true;
+        if (scenario.accusation != null && scenario.accusation.requiredEvidence.Contains(clueId))
+            return true;
+        foreach (CaseReportField f in scenario.reportFields)
+            if (!string.IsNullOrEmpty(f.expectedValue) && f.expectedValue.Split(',').Any(v => v.Trim() == clueId))
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Ẩn khỏi lưới 證據 của sổ tay và khỏi picker: đã có, là nguyên liệu của một công thức (không keepInputs) đã ghép xong,
+    /// và không còn được tham chiếu bởi: công thức ghép chưa làm, UseRule chưa dùng, Contradiction, chứng cứ 指認,
+    /// 結案報告, điều kiện (mở khoá / mục tiêu / đối chất / con dấu nghi phạm) chưa đạt. Trạng thái vẫn "đã có".
+    /// Hidden from the notebook grid / picker: an owned input of a finished recipe (no keepInputs) that nothing still needs.
+    /// </summary>
+    public static bool IsClueHidden(ICaseState state, string clueId)
+    {
+        CaseScenario scenario = state?.Scenario;
+        if (scenario == null || string.IsNullOrEmpty(clueId) || !state.HasClue(clueId))
+            return false;
+        bool usedUp = false;
+        foreach (CombineRecipe r in scenario.recipes)
+        {
+            if (r.a != clueId && r.b != clueId)
+                continue;
+            if (r.keepInputs)
+                return false;
+            if (!state.HasClue(r.result))
+                return false; // còn công thức chưa làm cần món này
+            usedUp = true;
+        }
+        if (!usedUp || IsReferencedByRules(scenario, clueId))
+            return false;
+        foreach (UseRule u in scenario.useRules)
+            if ((u.itemId == clueId || u.targetId == clueId) && !state.HasClue(u.resultClueId))
+                return false;
+        if (NeededByUnmet(state, clueId, scenario.objectives.Select(o => o.doneWhen)))
+            return false;
+        if (NeededByUnmet(state, clueId, scenario.locations.Select(l => l.unlock)))
+            return false;
+        if (NeededByUnmet(state, clueId, scenario.confrontations.Select(c => c.unlock)))
+            return false;
+        if (NeededByUnmet(state, clueId, scenario.suspects.SelectMany(s => s.statusRules).Select(r => r.when)))
+            return false;
+        return true;
+    }
+
+    private static bool NeededByUnmet(ICaseState state, string clueId, IEnumerable<List<CaseRequirement>> lists)
+    {
+        foreach (List<CaseRequirement> list in lists)
+        {
+            if (list == null || !list.Any(r => r.kind == CaseRequirementKind.ClueCollected && r.id == clueId))
+                continue;
+            if (!AllMet(state, list))
+                return true;
+        }
+        return false;
+    }
 
     // ---------- D4: 指認 / 結案報告 ----------
 

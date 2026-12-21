@@ -42,8 +42,35 @@ public sealed class CaseScenarioEditor : Editor
                 Debug.Log($"[Case] {scenario.name}: dữ liệu ổn.", scenario);
             else
                 Debug.LogWarning($"[Case] {scenario.name}: {errors.Count} lỗi\n" + string.Join("\n", errors), scenario);
+            WarnLowResPortraits(scenario);
         }
         return errors;
+    }
+
+    /// <summary>
+    /// Cảnh báo (không tính là lỗi): chân dung lớn (對質 / 指認) là ảnh thật nhưng cao &lt; 512 px sẽ nhoè trên điện thoại.
+    /// Sprite pixel tạm của D3 (Portraits/*.png) cố ý nhỏ nên bỏ qua.
+    /// </summary>
+    private static void WarnLowResPortraits(CaseScenario scenario)
+    {
+        const float minHeight = 512f;
+        void Check(Sprite s, string where)
+        {
+            if (s == null || s.rect.height >= minHeight)
+                return;
+            string path = AssetDatabase.GetAssetPath(s);
+            bool pixelPlaceholder = System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/') == CaseD3SpriteGenerator.PortraitFolder;
+            if (!pixelPlaceholder)
+                Debug.LogWarning($"[Case] {where}: chân dung chỉ cao {s.rect.height:0} px (< {minHeight:0}), có thể nhoè. " +
+                                 $"Portrait only {s.rect.height:0} px tall, may look blurry. ({path})", s);
+        }
+        foreach (CaseSuspect s in scenario.suspects)
+            Check(s.portrait, s.id + ".portrait");
+        foreach (CaseConfrontation c in scenario.confrontations)
+        {
+            Check(c.portraitConfused, c.id + ".portraitConfused");
+            Check(c.portraitBroken, c.id + ".portraitBroken");
+        }
     }
 
     [MenuItem("AnamorphAR/Case/Validate Case Data")]

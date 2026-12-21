@@ -71,6 +71,8 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
     public TMP_Text resultStatement;
     public Image resultEvidenceIcon;
     public TMP_Text resultEvidenceName;
+    [Tooltip("Chữ trên nút chính của thẻ kết quả: 「好，出發！」 (lần đầu → mở 指認) hoặc 「關閉」 (xem lại).")]
+    public LocalizedText resultActionLabel;
 
     public bool IsOpen => overlay != null && overlay.activeSelf;
     public ConfrontationSession Session => _session;
@@ -373,6 +375,18 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
         yield return ScreenShake.Burst(objection, objectionGroup, flash, stage, _stageHome);
     }
 
+    /// <summary>
+    /// Nút chính của thẻ kết quả: lần đầu 「好，出發！」 → đóng và mở luôn màn 指認; xem lại (重看) → chỉ đóng.
+    /// Nút X ở góc thẻ đóng mà không đi tiếp.
+    /// </summary>
+    public void OnResultAction()
+    {
+        bool go = _session != null && !_session.Replay && CaseRules.CanAccuse(CaseService.Current);
+        Close();
+        if (go)
+            CaseUI.StartAccusation();
+    }
+
     private void ShowResult(CaseStatement statement, string evidenceId)
     {
         _phase = Phase.Result;
@@ -382,6 +396,8 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
         if (resultCard == null)
             return;
         resultCard.SetActive(true);
+        if (resultActionLabel != null)
+            resultActionLabel.SetKey(!_session.Replay && CaseRules.CanAccuse(CaseService.Current) ? "confront_go_accuse" : "nb_close");
         if (resultBody != null)
             resultBody.text = LocalizationManager.Get(string.IsNullOrEmpty(_session.Data.resultKey) ? "confront_result" : _session.Data.resultKey);
         if (resultStatement != null && statement != null)

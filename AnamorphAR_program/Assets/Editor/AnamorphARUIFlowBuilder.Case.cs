@@ -36,6 +36,7 @@ public static partial class AnamorphARUIFlowBuilder
         (scenario, caseSpots) = CaseScenarioSeeder.EnsureAssets();
         // Sprite (chân dung, avatar tin nhắn, icon) cần có trước khi dựng màn tin nhắn mở đầu.
         CaseD3SpriteGenerator.Generate(scenario);
+        CaseRealPortraits.Apply(scenario); // ảnh nhân vật thật (nếu có) thay chân dung pixel tạm
         CaseIconGenerator.Generate(scenario);
         return CaseScenarioEditor.Validate(scenario, log: true).Count;
     }
@@ -51,7 +52,7 @@ public static partial class AnamorphARUIFlowBuilder
         (GameObject panel, Transform safe) = CreateThemedPanel(parent, UIScreen.CaseEmail);
         var screen = panel.AddComponent<CaseEmailScreen>();
         screen.flow = flow;
-        Sprite avatarSprite = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.HelperAvatarPath);
+        Sprite avatarSprite = CaseRealPortraits.HelperAvatarPreview;
 
         // Header: [avatar] tên 林學姊 / dòng phụ 「圖書館工讀生」 · nhãn 「私人訊息」 bên phải · đường kẻ dưới.
         var header = (RectTransform)CreateRect("Header", safe).transform;
@@ -161,9 +162,11 @@ public static partial class AnamorphARUIFlowBuilder
         disc.gameObject.AddComponent<Mask>().showMaskGraphic = true;
         Image face = AddFixedImage(disc.transform, "Face", portrait, Color.white);
         face.preserveAspect = true;
-        // Chân dung 32 × 36: phóng to một chút, đẩy lên để mặt nằm giữa vòng tròn.
-        SetRect(face.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0, -size * 0.12f), new Vector2(size * 1.15f, size * 1.3f));
+        if (portrait != null && Mathf.Approximately(portrait.rect.width, portrait.rect.height))
+            Stretch(face.rectTransform); // ảnh thật: crop mặt vuông (_face) → trải kín vòng tròn
+        else // chân dung pixel 32 × 36: phóng to một chút, đẩy lên để mặt nằm giữa vòng tròn.
+            SetRect(face.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, -size * 0.12f), new Vector2(size * 1.15f, size * 1.3f));
         face.enabled = portrait != null;
         return face;
     }

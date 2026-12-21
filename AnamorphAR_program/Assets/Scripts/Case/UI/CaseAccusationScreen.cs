@@ -80,6 +80,11 @@ public sealed class CaseAccusationScreen : MonoBehaviour
     public TMP_Text resultNext;
     [Tooltip("Nút 「撰寫結案報告」 trong thẻ kết quả — chỉ hiện khi đã tới lượt viết báo cáo.")]
     public GameObject resultReportButton;
+    [Tooltip("Nút 「前往校史館！」: chỉ đúng lần đầu → đóng và mở bản đồ khuôn viên, chọn sẵn ghim địa điểm vừa mở.")]
+    public GameObject resultGoButton;
+    public TMP_Text resultGoLabel;
+    [Tooltip("Nút 「關閉」 thường (ẩn khi đang hiện nút đi tiếp; nút X ở góc thẻ vẫn đóng được).")]
+    public GameObject resultCloseButton;
 
     public bool IsOpen => overlay != null && overlay.activeSelf;
 
@@ -251,8 +256,9 @@ public sealed class CaseAccusationScreen : MonoBehaviour
         CaseSuspect s = scenario.FindSuspect(_selected);
         if (chosenPortrait != null)
         {
-            chosenPortrait.sprite = s?.portrait;
-            chosenPortrait.enabled = s?.portrait != null;
+            Sprite small = CaseRules.SmallPortrait(s);
+            chosenPortrait.sprite = small;
+            chosenPortrait.enabled = small != null;
         }
         if (chosenName != null) chosenName.text = s != null ? LocalizationManager.Get(s.nameKey) : string.Empty;
 
@@ -412,7 +418,32 @@ public sealed class CaseAccusationScreen : MonoBehaviour
             string goal = obj != null ? LocalizationTable.ApplyArgs(LocalizationManager.Get(obj.textKey), args) : LocalizationManager.Get("obj_done");
             resultNext.text = LocalizationManager.Format("acc_next_goal", goal);
         }
-        if (resultReportButton != null) resultReportButton.SetActive(CaseRules.CanWriteReport(state));
+        bool report = CaseRules.CanWriteReport(state);
+        if (resultReportButton != null) resultReportButton.SetActive(report);
+        CaseLocation next = report || ReadOnly ? null : NextOpenLocation(state);
+        if (resultGoButton != null) resultGoButton.SetActive(next != null);
+        if (resultGoLabel != null && next != null)
+            resultGoLabel.text = LocalizationManager.Format("acc_go_location", LocalizationManager.Get(next.nameKey));
+        if (resultCloseButton != null) resultCloseButton.SetActive(next == null);
+    }
+
+    /// <summary>Địa điểm đang mở (chưa xong) đầu tiên — v2: 校史館, mở nhờ chỉ đúng.</summary>
+    private static CaseLocation NextOpenLocation(ICaseState state)
+    {
+        foreach (CaseLocation l in state.Scenario.locations)
+            if (CaseRules.LocationState(state, l) == CaseLocationState.Open)
+                return l;
+        return null;
+    }
+
+    /// <summary>Nút 「前往校史館！」 trong thẻ kết quả: đóng, mở bản đồ khuôn viên và chọn sẵn ghim địa điểm đó.</summary>
+    public void GoToNextLocation()
+    {
+        ICaseState state = CaseService.Current;
+        CaseLocation next = state?.Scenario != null ? NextOpenLocation(state) : null;
+        Close();
+        if (next != null && notebook != null)
+            notebook.GoToSpot(next.spotId);
     }
 
     /// <summary>Nút 「撰寫結案報告」 trong thẻ kết quả.</summary>

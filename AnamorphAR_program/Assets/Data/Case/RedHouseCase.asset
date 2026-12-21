@@ -30,7 +30,8 @@ MonoBehaviour:
     - case_msg_3
     - case_msg_4
     - case_msg_5
-    avatar: {fileID: 21300000, guid: a55057dfaa45db64e9e7a817bcc2ccac, type: 3}
+    avatar: {fileID: 21300000, guid: 6f0408d305d60f240bf0c5055314fe63, type: 3}
+    endingAvatar: {fileID: 21300000, guid: c7f31166aafd14447b92ad7ee99ed307, type: 3}
     endingMessageKeys:
     - end_msg_1
     - end_msg_2
@@ -93,7 +94,8 @@ MonoBehaviour:
     - id: st_chen_5
       textKey: st_chen_5
       pressKey: st_chen_5_press
-    portrait: {fileID: 21300000, guid: e6b7813b9e667fa44b36d676188ff12f, type: 3}
+    portrait: {fileID: 21300000, guid: 40b7ecceda2adf740af5451e3c07ee30, type: 3}
+    portraitSmall: {fileID: 21300000, guid: 7111ad31881a3684f8008e44de9755d7, type: 3}
     isCulprit: 1
     statusRules:
     - status: 2
@@ -112,7 +114,8 @@ MonoBehaviour:
     - id: st_li_1
       textKey: sus_li_alibi
       pressKey: 
-    portrait: {fileID: 21300000, guid: 8c94827c6d9045c4492f63bef25e8b61, type: 3}
+    portrait: {fileID: 21300000, guid: c4583850dc1a9c044a26a3f43293a360, type: 3}
+    portraitSmall: {fileID: 21300000, guid: 8222a9538a1c0b64c8c4c8402b895acf, type: 3}
     isCulprit: 0
     statusRules:
     - status: 1
@@ -131,7 +134,8 @@ MonoBehaviour:
     - id: st_zhang_1
       textKey: sus_zhang_alibi
       pressKey: 
-    portrait: {fileID: 21300000, guid: 1c66a4f8222c84443a165a6846a193cc, type: 3}
+    portrait: {fileID: 21300000, guid: b7ed93128d852c940ad8c7188b650d1c, type: 3}
+    portraitSmall: {fileID: 21300000, guid: d4733ff9d5324264993323b33686e18e, type: 3}
     isCulprit: 0
     statusRules:
     - status: 1
@@ -327,8 +331,8 @@ MonoBehaviour:
       textKey: confront_outro_2
     resultKey: confront_result
     restartKey: confront_reset
-    portraitConfused: {fileID: 21300000, guid: 75c94e3c7affcaf40a06dc04a64be944, type: 3}
-    portraitBroken: {fileID: 21300000, guid: d1d1644e2135629418a75b92bf59820a, type: 3}
+    portraitConfused: {fileID: 21300000, guid: ac1dd830ad92a7641985aa955a3ad7c9, type: 3}
+    portraitBroken: {fileID: 21300000, guid: 2b0b198959d2c5c47becb4e016eda499, type: 3}
   accusation:
     culpritId: sus_chen
     requiredEvidence:

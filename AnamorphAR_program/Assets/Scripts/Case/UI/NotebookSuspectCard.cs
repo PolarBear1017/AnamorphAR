@@ -34,12 +34,13 @@ public sealed class NotebookSuspectCard : MonoBehaviour
 
     public void Show(ICaseState state, CaseSuspect suspect)
     {
+        Sprite small = CaseRules.SmallPortrait(suspect); // crop đầu + vai nếu có, không thì chân dung lớn
         if (portrait != null)
         {
-            portrait.sprite = suspect.portrait;
-            portrait.enabled = suspect.portrait != null;
+            portrait.sprite = small;
+            portrait.enabled = small != null;
         }
-        if (portraitPlaceholder != null) portraitPlaceholder.SetActive(suspect.portrait == null);
+        if (portraitPlaceholder != null) portraitPlaceholder.SetActive(small == null);
         if (nameText != null) nameText.text = LocalizationManager.Get(suspect.nameKey);
         if (roleText != null) roleText.text = LocalizationManager.Get(suspect.roleKey);
         if (alibiText != null) alibiText.text = LocalizationManager.Get(suspect.alibiKey);
@@ -61,10 +62,10 @@ public sealed class NotebookSuspectCard : MonoBehaviour
         if (motiveRoot != null) motiveRoot.SetActive(showMotive);
         if (showMotive && motiveText != null) motiveText.text = LocalizationManager.Get(suspect.motiveKey);
 
-        // Chip chứng cứ liên quan (chỉ những món đã có).
+        // Chip chứng cứ liên quan (chỉ những món đã có, trừ nguyên liệu ghép đã tự ẩn).
         _chipIds.Clear();
         foreach (CaseClue clue in CaseRules.CluesForSuspect(state.Scenario, suspect.id))
-            if (state.HasClue(clue.id))
+            if (state.HasClue(clue.id) && !CaseRules.IsClueHidden(state, clue.id))
                 _chipIds.Add(clue.id);
         if (chipTemplate != null)
         {

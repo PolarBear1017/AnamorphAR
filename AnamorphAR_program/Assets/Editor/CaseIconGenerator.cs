@@ -47,10 +47,10 @@ public static class CaseIconGenerator
             "....KKKK....", "....KSSK....", ".KKKKKKKKKK.", ".KWWWWWWWWK.", ".KWLLWWWWWK.", ".KWLLWBBBWK.",
             ".KWLLWWWWWK.", ".KWWWWBBWWK.", ".KWGGGGGGWK.", ".KWWWWWWWWK.", ".KKKKKKKKKK.", "............",
         },
-        ["clue_charm"] = new[]
+        ["clue_charm"] = new[] // 向日葵吊飾: khoen móc + dây + hoa hướng dương (cánh vàng / cam, nhuỵ nâu)
         {
-            ".....KK.....", "....K..K....", "....K..K....", ".....KK.....", ".....K......", "...KKKKK....",
-            "..KRRRRRK...", "..KRWWWRK...", "..KRWBWRK...", "..KRWWWRK...", "..KRRRRRK...", "...KKKKK....",
+            "....KKK.....", "...K...K....", "....KKK.....", ".....K......", "...Y.YY.Y...", "..YYOYYOYY..",
+            "...OMMMMO...", ".YYMMDDMMYY.", ".YYMMDDMMYY.", "...OMMMMO...", "..YYOYYOYY..", "...Y.YY.Y...",
         },
         ["clue_photo"] = new[]
         {

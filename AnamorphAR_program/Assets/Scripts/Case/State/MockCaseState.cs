@@ -8,7 +8,7 @@ public enum CaseDebugPreset
 {
     Reset,              // như mới: chỉ có vật phẩm ban đầu
     RedHouseDone,       // đã đọc tin nhắn mở đầu + xong các địa điểm mở từ đầu (紅樓前廣場)
-    LocationsDone,      // xong mọi địa điểm mở được trước khi đối chất (紅樓前廣場 + 圖書館前廣場)
+    LocationsDone,      // xong mọi địa điểm mở được trước khi đối chất (紅樓前廣場 + 圖書館前廣場), đã ghép sẵn (clue_swipe_full)
     AllCluesCollected,  // + mọi manh mối ghép / dùng / mật mã (trừ địa điểm còn khoá)
     ConfrontationDone,  // + đã bác lời khai + đối chất xong
     AccusationCorrect,  // + đã chỉ đúng thủ phạm
@@ -233,6 +233,15 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
                         CompleteWithClues(l, directOnly: true);
                         changed = true;
                     }
+            }
+            // Đã ghép sẵn mọi công thức có đủ nguyên liệu (v2: 2 nửa 刷卡紀錄 → clue_swipe_full; 2 nửa thành "đã ghép", tự ẩn).
+            bool combined = true;
+            while (combined)
+            {
+                combined = false;
+                foreach (CombineRecipe r in scenario.recipes)
+                    if (HasClue(r.a) && HasClue(r.b) && _clues.Add(r.result))
+                        combined = true;
             }
         }
         if (preset >= CaseDebugPreset.AllCluesCollected)

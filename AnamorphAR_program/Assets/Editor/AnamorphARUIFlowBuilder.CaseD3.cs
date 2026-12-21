@@ -47,6 +47,7 @@ public static partial class AnamorphARUIFlowBuilder
     private static void BuildCaseD3(GameObject root, CaseScenario scenario, GameObject playPanel, GameObject campusPanel)
     {
         CaseD3SpriteGenerator.Generate(scenario);
+        CaseRealPortraits.Apply(scenario);
 
         var controller = root.GetComponent<CaseUIController>();
         if (controller == null)
@@ -443,15 +444,15 @@ public static partial class AnamorphARUIFlowBuilder
         // Sân khấu (rung khi 「異議！」): nền quảng trường trước thư viện + chân dung (object giữ tên "Classroom").
         var stage = (RectTransform)CreateRect("Stage", overlay.transform).transform;
         Stretch(stage);
-        Image bg = AddFixedImage(stage, "Classroom", CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaLightPath), Color.white);
+        Image bg = AddFixedImage(stage, "Classroom", CaseRealPortraits.PlazaLight, Color.white);
         Centered(bg.rectTransform, Vector2.zero, new Vector2(390, 844));
         var fitter = bg.gameObject.AddComponent<AspectRatioFitter>();
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         fitter.aspectRatio = 96f / 200f;
-        Image vignette = AddFixedImage(stage, "Dim", null, new Color(0, 0, 0, 0.18f));
+        Image vignette = AddFixedImage(stage, "Dim", null, new Color(0, 0, 0, 0.32f)); // nền mờ + tối: ảnh nhân vật nổi lên
         Stretch(vignette.rectTransform);
 
-        Image portrait = AddFixedImage(stage, "Portrait", CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PortraitPath("sus_chen")), Color.white);
+        Image portrait = AddFixedImage(stage, "Portrait", CaseRealPortraits.ChenPreview, Color.white);
         portrait.preserveAspect = true;
         SetRect(portrait.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0), new Vector2(0, -150), new Vector2(32 * 8, 36 * 8));
 
@@ -612,10 +613,11 @@ public static partial class AnamorphARUIFlowBuilder
         screen.stage = stage;
         screen.closeButton = close.gameObject;
         screen.background = bg;
-        screen.backgroundLight = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaLightPath);
-        screen.backgroundDark = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaDarkPath);
+        screen.backgroundLight = CaseRealPortraits.PlazaLight;
+        screen.backgroundDark = CaseRealPortraits.PlazaDark;
         screen.portrait = portrait;
         screen.portraitRect = portrait.rectTransform;
+        AddPortraitFit(portrait, box.rectTransform, top.rectTransform);
         screen.suspectName = name;
         screen.replayTag = replay;
         screen.testimonyBar = bar.gameObject;
@@ -691,10 +693,29 @@ public static partial class AnamorphARUIFlowBuilder
         TextMeshProUGUI next = NbColumnText(paper.transform, "Next", K("confront_next"), 15, NotebookTone.Highlight, hand: true);
         next.fontStyle = FontStyles.Bold;
         AddSpacer(paper.transform, 4);
-        AddMenuButton(paper.transform, "Close Button", 52, PrimaryStyle, screen.Close, K("nb_close"), 17, ThemeToken.BtnFg);
+        // Nút chính: lần đầu 「好，出發！」 (→ 指認), xem lại 「關閉」 — chữ đổi lúc chạy (resultActionLabel).
+        CreateRaisedButton(paper.transform, "Close Button", 52, PrimaryStyle, screen.OnResultAction, out RectTransform actionContent);
+        TextMeshProUGUI actionLabel = UseBoldFont(AddText(actionContent, "Label", K("confront_go_accuse"), 17, FontStyles.Normal));
+        Themed(actionLabel, ThemeToken.BtnFg);
+        Inset(actionLabel.rectTransform, 10);
+        EnableAutoSize(actionLabel, 12, 17);
+        screen.resultActionLabel = actionLabel.GetComponent<LocalizedText>();
+        AddCardDismiss(paper.transform, screen.Close);
 
         scrim.gameObject.SetActive(false);
         return scrim.gameObject;
+    }
+
+    /// <summary>Nút X ở góc phải trên thẻ kết quả (đóng mà không đi tiếp), nằm ngoài bố cục cột của thẻ.</summary>
+    private static void AddCardDismiss(Transform card, UnityAction action)
+    {
+        Image x = NbRounded(card, "Dismiss Button", NotebookTone.Tab, 10, raycast: true);
+        x.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        SetRect(x.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -8), new Vector2(36, 36));
+        var button = x.gameObject.AddComponent<Button>();
+        SetupButtonColors(button, x);
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+        NbPixelIcon(x.transform, "X", ClosePixels, 2.2f, NotebookTone.Ink);
     }
 
     // ---------- Nút 「開始對質」 ----------

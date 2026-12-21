@@ -283,8 +283,9 @@ public sealed class CaseReportOverlay : MonoBehaviour
         if (culpritPortrait == null)
             return;
         CaseSuspect sus = s.FindSuspect(CulpritField(s)?.expectedValue ?? s.accusation.culpritId);
-        culpritPortrait.sprite = sus?.portrait;
-        culpritPortrait.enabled = sus?.portrait != null;
+        Sprite small = CaseRules.SmallPortrait(sus);
+        culpritPortrait.sprite = small;
+        culpritPortrait.enabled = small != null;
     }
 
     private void BuildEvidence(CaseScenario s, int visibleCount)
