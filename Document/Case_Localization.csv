@@ -267,3 +267,15 @@ case_restart_title,重新開始？,Start over?,Bắt đầu lại?
 case_restart_body,確定要重新開始嗎？所有調查進度都會清除。,Are you sure? All investigation progress will be erased.,Bạn chắc chứ? Toàn bộ tiến độ điều tra sẽ bị xoá.
 case_ok,確定,OK,Đồng ý
 case_cancel,取消,Cancel,Huỷ
+interact_scan,持續對準以掃描…,Keep aiming to scan…,Giữ khung ngắm để quét…
+interact_pickup,點擊拾取,Tap to pick up,Chạm để nhặt
+interact_talk,點擊對話,Tap to talk,Chạm để nói chuyện
+li_talk_1,李同學，聽說你昨晚在紅樓外面拍夜景，有看到什麼奇怪的人嗎？,"Li, I heard you were taking night photos outside the Red House last night. Did you see anyone suspicious?","Bạn Lý, nghe nói tối qua bạn chụp cảnh đêm ngoài Hồng Lâu, có thấy ai khả nghi không?"
+li_talk_2,「有喔！大概 21:15 左右，我剛好對著紅樓拍夜景，拍到一個背著書包的黑影從正門跑出來。」,"""Yeah! Around 21:15 I was shooting the Red House and caught a dark figure with a backpack running out the front door.""","""Có chứ! Khoảng 21:15 lúc mình đang chụp Hồng Lâu, chụp được một bóng đen đeo cặp chạy từ cửa chính ra."""
+li_talk_3,「天太暗看不清臉，只記得他書包上好像掛著一個吊飾。照片我直接傳給你看看吧。」,"""It was too dark to see their face, I only noticed a charm hanging on their backpack. Here, let me send you the photo.""","""Trời tối quá không thấy rõ mặt, chỉ nhớ trên cặp có treo một cái móc. Để mình gửi ảnh cho bạn xem nhé."""
+li_talk_4,太感謝了！這張夜景照片是非常關鍵的線索。,Thank you so much! This night photo is a crucial clue.,Cảm ơn nhiều! Bức ảnh chụp đêm này là manh mối rất quan trọng.
+case_loc_done_toast,本區調查完成！已解鎖下一個地點,Area investigation complete! Next location unlocked,Điều tra khu vực xong! Đã mở địa điểm tiếp theo
+puzzle_back_scene,返回現場,Back to scene,Quay lại hiện trường
+case_loc_complete_title,已破解此場景！,Scene Cleared!,Đã phá giải hiện trường!
+case_loc_complete_body,已蒐集此場景所有線索，下一個地點已解鎖。,You have collected all clues in this scene. The next location is now unlocked.,Bạn đã thu thập tất cả manh mối ở hiện trường này. Địa điểm tiếp theo đã được mở khoá.
+case_stay_here,留在現場,Stay here,Ở lại hiện trường

@@ -68,7 +68,7 @@ public sealed class AlignFeedback : MonoBehaviour
             holdRingFill.fillAmount = source != null ? Mathf.Clamp01(source.HoldProgress) : 0f;
 
         PuzzleEvaluator evaluator = Evaluator;
-        bool finishing = evaluator != null && (evaluator.IsSnappingToTarget || evaluator.IsSolved);
+        bool finishing = evaluator != null && (evaluator.IsSnappingToTarget || (evaluator.IsSolved && !evaluator.ControlsReleased));
 
         switch (_phase)
         {

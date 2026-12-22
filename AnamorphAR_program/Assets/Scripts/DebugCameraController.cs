@@ -92,8 +92,8 @@ public class DebugCameraController : MonoBehaviour
 
     private void Update()
     {
-        // 當暫停選單、首次教學開啟，或正在進行通關鏡頭自動對齊／已通關時，鎖定鍵鼠操作
-        if (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.IsSnappingToTarget || puzzleEvaluator.IsSolved))
+        // 當暫停選單、首次教學、案件覆蓋層（筆記本／線索卡／對話）開啟，或正在進行通關鏡頭自動對齊／已通關時，鎖定鍵鼠操作
+        if (CaseUI.AnyOverlayOpen || (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.ControlsLocked)))
         {
             cameraTouches.Clear();
             return;

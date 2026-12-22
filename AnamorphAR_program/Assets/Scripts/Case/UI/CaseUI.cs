@@ -20,6 +20,12 @@ public static class CaseUI
     private static CaseUIController _controller;
     private static string _heldItem;
 
+    /// <summary>有任何案件覆蓋層（筆記本、鎖、對質、指認、報告、結局）開啟中；3D 場景互動應暫停。</summary>
+    public static bool AnyOverlayOpen =>
+        _controller != null && (_controller.AnyOverlayOpen
+            || (_controller.notebook != null && _controller.notebook.IsOpen)
+            || (_controller.clueCard != null && _controller.clueCard.IsShowing));
+
     /// <summary>Vật phẩm đang cầm (id manh mối / vật phẩm), null = không cầm gì.</summary>
     public static string HeldItem => _heldItem;
 

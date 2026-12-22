@@ -41,6 +41,9 @@ public class PuzzleLoader : MonoBehaviour
     /// <summary>關卡清單中目前已設定的關卡總數。</summary>
     public int PuzzleCount => puzzleList != null ? puzzleList.Length : 0;
 
+    /// <summary>放置動態生成模型的父節點（PuzzleRoot）。</summary>
+    public Transform PuzzleRoot => puzzleRoot;
+
     /// <summary>目前已載入的關卡索引（尚未載入時為 -1）。</summary>
     public int CurrentPuzzleIndex { get; private set; } = -1;
 
@@ -80,14 +83,23 @@ public class PuzzleLoader : MonoBehaviour
             return;
         }
 
-        PuzzleData data = puzzleList[index];
+        LoadPuzzleData(puzzleList[index], index);
+    }
+
+    /// <summary>
+    /// 直接載入指定的 PuzzleData（不需存在於 puzzleList），供案件地點場景（如紅樓前廣場的吊飾錯視謎題）使用。
+    /// 可選傳入 parentOverride（例如場景 Prefab 內的 CharmPuzzleAnchor），留空則直接掛在 puzzleRoot 底下。
+    /// </summary>
+    public void LoadPuzzleData(PuzzleData data, int index = -1, Transform parentOverride = null)
+    {
         if (data == null || data.modelPrefab == null)
         {
             Debug.LogWarning($"[PuzzleLoader] 關卡索引 {index} 的 PuzzleData 或 modelPrefab 尚未指定。", this);
             return;
         }
 
-        if (puzzleRoot == null)
+        Transform targetParent = parentOverride != null ? parentOverride : puzzleRoot;
+        if (targetParent == null)
         {
             Debug.LogWarning("[PuzzleLoader] 尚未指定 puzzleRoot，無法生成拼圖模型。", this);
             return;
@@ -96,8 +108,8 @@ public class PuzzleLoader : MonoBehaviour
         // 1. 清除舊的動態生成模型（先脫離父節點並停用，避免 Destroy 延遲到幀尾干擾同幀查詢）
         ClearCurrentModel();
 
-        // 2. 生成新模型到 puzzleRoot 底下並套用統一縮放與局部偏移
-        GameObject modelInstance = Instantiate(data.modelPrefab, puzzleRoot);
+        // 2. 生成新模型到目標父節點底下並套用統一縮放與局部偏移
+        GameObject modelInstance = Instantiate(data.modelPrefab, targetParent);
         modelInstance.name = data.modelPrefab.name;
         modelInstance.transform.localPosition = data.localPositionOffset;
         modelInstance.transform.localRotation = Quaternion.identity;
@@ -138,6 +150,29 @@ public class PuzzleLoader : MonoBehaviour
         if (resetPlacementOnSwitch && placementController != null)
         {
             placementController.ResetPlacement();
+        }
+    }
+
+    /// <summary>
+    /// 清除目前載入的錯視拼圖模型並清空 PuzzleEvaluator（供無錯視謎題或謎題已解開的案件地點呼叫）。
+    /// </summary>
+    public void ClearPuzzle()
+    {
+        ClearCurrentModel();
+        CurrentPuzzleIndex = -1;
+        CurrentPuzzleData = null;
+
+        if (puzzleEvaluator != null)
+        {
+            puzzleEvaluator.ConfigurePuzzle(
+                null,
+                Array.Empty<Transform>(),
+                Array.Empty<Renderer>(),
+                2.5f,
+                0.25f,
+                45f,
+                5f
+            );
         }
     }
 
