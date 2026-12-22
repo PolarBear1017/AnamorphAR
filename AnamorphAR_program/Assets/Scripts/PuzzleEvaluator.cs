@@ -72,6 +72,25 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
     /// <summary>是否正在進行視點精準對齊運鏡（此時應鎖定玩家移動與旋轉操作）。</summary>
     public bool IsSnappingToTarget { get; private set; }
 
+    /// <summary>
+    /// 案件模式：謎題完成後已呼叫 ReleaseControlsAfterSolve()，玩家可繼續在場景中走動搜證
+    /// （謎題維持完成狀態與 100% 材質）。
+    /// </summary>
+    public bool ControlsReleased { get; private set; }
+
+    /// <summary>玩家移動／旋轉操作是否應被鎖定（運鏡中，或通關後尚未釋放）。</summary>
+    public bool ControlsLocked => IsSnappingToTarget || (IsSolved && !ControlsReleased);
+
+    /// <summary>
+    /// 案件模式專用：謎題解開（已發放線索）後，解除鏡頭鎖定讓玩家繼續於同一場景搜證，
+    /// 不重置謎題外觀。再次 ResetPuzzle() 會清除此旗標。
+    /// </summary>
+    public void ReleaseControlsAfterSolve()
+    {
+        ControlsReleased = true;
+        OnSnapFinished?.Invoke();
+    }
+
     /// <summary>IAlignmentSource：目前進行中視點的吻合度（0 ~ 1）。</summary>
     public float Alignment => MatchProgress;
 
@@ -420,6 +439,7 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
         IsSolved = false;
         IsHolding = false;
         IsSnappingToTarget = false;
+        ControlsReleased = false;
         SolvedTargetCount = 0;
         holdTimer = 0f;
         snapTargetIndex = -1;
@@ -638,7 +658,7 @@ public class PuzzleEvaluator : MonoBehaviour, IAlignmentSource
 
     private void OnGUI()
     {
-        if (!showDebugUI)
+        if (!showDebugUI || !hasActiveTarget)
         {
             return;
         }

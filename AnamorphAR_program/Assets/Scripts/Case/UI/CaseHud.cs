@@ -13,6 +13,7 @@ public sealed class CaseHud : MonoBehaviour
 {
     private static CaseHud _instance;
     private static string _focus;
+    private static bool _suppressed;
 
     public AnamorphARUIFlow flow;
     [Tooltip("Lớp gợi ý hướng của PlayScreen (mũi tên + câu) — khi bật thì ẩn khung ngắm.")]
@@ -66,6 +67,9 @@ public sealed class CaseHud : MonoBehaviour
     /// <summary>Vật AR đang được ngắm (null = không có).</summary>
     public static string Focus => _focus;
 
+    /// <summary>是否暫時隱藏搜證 HUD（例如進入獨立錯視謎題階段時）。</summary>
+    public static bool Suppressed => _suppressed;
+
     /// <summary>Nút sổ tay trên HUD (đích bay của thẻ manh mối khi đang ở Play).</summary>
     public static RectTransform NotebookButton => _instance != null ? _instance.notebookButton : null;
 
@@ -74,6 +78,19 @@ public sealed class CaseHud : MonoBehaviour
     {
         _instance = null;
         _focus = null;
+        _suppressed = false;
+    }
+
+    /// <summary>暫時隱藏或恢復案件搜證 HUD（獨立錯視謎題開始／結束時由 PuzzleUIBridge 呼叫）。</summary>
+    public static void SetSuppressed(bool suppressed)
+    {
+        if (_suppressed == suppressed)
+            return;
+        _suppressed = suppressed;
+        if (suppressed)
+            _focus = null;
+        if (_instance != null)
+            _instance.Refresh();
     }
 
     /// <summary>
@@ -133,7 +150,7 @@ public sealed class CaseHud : MonoBehaviour
         ICaseState state = CaseService.Current;
         string locationId = CaseUI.CurrentLocationId;
         CaseLocation location = state?.Scenario != null && locationId != null ? state.Scenario.FindLocation(locationId) : null;
-        bool show = location != null && (flow == null || flow.Current == UIScreen.Play);
+        bool show = !_suppressed && location != null && (flow == null || flow.Current == UIScreen.Play);
         if (content != null)
             content.SetActive(show);
         if (!show)

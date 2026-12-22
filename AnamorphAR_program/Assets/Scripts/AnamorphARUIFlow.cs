@@ -48,6 +48,12 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     /// <summary>Gọi mỗi khi đổi màn (vd thanh dưới dùng để tự ẩn/hiện).</summary>
     public event Action<UIScreen> OnScreenChanged;
 
+    /// <summary>
+    /// 選填攔截器（參數 = 目前景點 id）：回傳 true 表示已自行處理拼圖完成，CompletePuzzle 不再標記過關／跳 Success。
+    /// 由 PuzzleUIBridge 在案件模式設定。
+    /// </summary>
+    public Func<int, bool> PuzzleCompletionInterceptor;
+
     private readonly Stack<UIScreen> _history = new Stack<UIScreen>();
     private bool _hasCurrent;
 
@@ -115,6 +121,9 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     /// </summary>
     public void CompletePuzzle()
     {
+        // 案件模式（PuzzleUIBridge）可攔截：錯視謎題完成只發放線索、留在場景，不跳 Success 畫面。
+        if (PuzzleCompletionInterceptor != null && PuzzleCompletionInterceptor(CurrentSpotId))
+            return;
         SpotProgress.MarkSolved(CurrentSpotId);
         Show(UIScreen.Success);
     }

@@ -356,6 +356,8 @@ GameObject:
   - component: {fileID: 1138469981}
   - component: {fileID: 1138469983}
   - component: {fileID: 1138469982}
+  - component: {fileID: 1138469984}
+  - component: {fileID: 1138469985}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -401,6 +403,10 @@ MonoBehaviour:
   maxAngle: 45
   solveAngle: 5
   holdDurationSeconds: 1
+  requireAllTargets: 1
+  enableSnapOnSolve: 1
+  snapDurationSeconds: 0.8
+  postSnapShowcaseSeconds: 0.6
   showDebugUI: 0
 --- !u!114 &1138469980
 MonoBehaviour:
@@ -482,10 +488,65 @@ MonoBehaviour:
   puzzleEvaluator: {fileID: 1138469979}
   placementController: {fileID: 1138469980}
   debugCameraController: {fileID: 1274969137}
+  caseSceneInteractor: {fileID: 1138469985}
+  caseDialogueOverlay: {fileID: 1138469984}
+  caseLocations:
+  - locationId: loc_redhouse
+    scenePrefab: {fileID: 982667224854763696, guid: 0a742d4717b6dd749a51780768e44ef0, type: 3}
+    puzzleData: {fileID: 11400000, guid: 42de2a78ac30dd3489eceafc387c4418, type: 2}
+    puzzleRewardClueId: clue_charm
+    puzzleAnchorName: CharmPuzzleAnchor
+    cameraStartOffset: {x: 0, y: 1.6, z: 4.6}
+    cameraLookAtOffset: {x: 0, y: 1.3, z: -2}
+    defaultCameraFov: 55
+  autoShowPuzzleOnEnter: 1
+  defaultPuzzlePosition: {x: 0, y: 0, z: 0}
+  autoFocusCameraOnModel: 1
+  defaultCameraOffsetFromModel: {x: 1.8, y: 0.4, z: 2.6}
+  autoEnableHintAfterFirstTarget: 1
+  resetStageProgressOnStart: 1
+  resetCaseProgressOnStart: 0
+  unlockAllStagesForTesting: 1
+  directLaunchSpotId: 0
   autoBindAlignmentSource: 1
   autoHideCameraPlaceholder: 1
   autoHidePrototypeSlider: 1
   fallbackToLastPuzzleIfMissing: 0
+--- !u!114 &1138469984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1138469977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77bbff83c63fe5c49827bb09720b6998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CaseDialogueOverlay
+  playScreen: {fileID: 1496740793}
+  freezeEvaluator: {fileID: 1138469979}
+  charsPerSecond: 45
+--- !u!114 &1138469985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1138469977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d1841d8589ba514ca6c7c2060925c16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CaseSceneInteractor
+  flow: {fileID: 1496740792}
+  playScreen: {fileID: 1496740793}
+  evaluator: {fileID: 1138469979}
+  dialogue: {fileID: 1138469984}
+  maxDistance: 20
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &1274969132
 GameObject:
   m_ObjectHideFlags: 0
@@ -638,6 +699,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DebugCameraController
   moveSpeed: 1.2
   sprintMultiplier: 2.5
+  fineTuneMultiplier: 0.35
   lookSensitivity: 0.2
   maxPitchAngle: 85
   syncWithGameSettings: 1
@@ -735,6 +797,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1404378279972110444, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.9491228
+      objectReference: {fileID: 0}
     - target: {fileID: 1433851752062774893, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4292865779
@@ -760,6 +826,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3511198901794758106, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_fontSize
+      value: 12.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3511198901794758106, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4293306511
       objectReference: {fileID: 0}
@@ -782,6 +852,14 @@ PrefabInstance:
     - target: {fileID: 7186964531291466926, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: m_Name
       value: FirstLight_UI
+      objectReference: {fileID: 0}
+    - target: {fileID: 7461260485278867502, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.9491228
+      objectReference: {fileID: 0}
+    - target: {fileID: 7605892477034630296, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -9.9999695
       objectReference: {fileID: 0}
     - target: {fileID: 8171111274777838006, guid: f108e447ec2fdfa4da860bf96f6e2dfc, type: 3}
       propertyPath: alignmentSource
