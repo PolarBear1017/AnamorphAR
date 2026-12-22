@@ -20,7 +20,7 @@ case_locked_after_accuse,指認犯人後開放,Opens after you name the culprit,
 sus_chen,陳學長,Senior Chen,Anh Trần
 sus_chen_role,碩士生,Master's student,Học viên cao học
 sus_chen_alibi,「晚上 20:30 之後我一直在圖書館寫論文。」,"""After 20:30 I was in the library writing my thesis the whole time.""","""Sau 20:30 tối tôi ở thư viện viết luận văn suốt."""
-sus_chen_note,書包上的吊飾不見了。,The charm on his backpack is missing.,Móc treo trên cặp của anh ấy không còn nữa.
+sus_chen_note,平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。,"He always has a big sunflower charm on his backpack, but it's not there today.","Bình thường cặp anh ta luôn treo một móc hoa hướng dương to, hôm nay lại không thấy."
 sus_chen_motive,想在檔案建檔之前，私下研究上面記載的大森公藏寶圖。,"He wanted to study Lord Omori's treasure map in the file privately, before the file was registered.",Muốn bí mật nghiên cứu bản đồ kho báu của ngài Omori trong hồ sơ trước khi hồ sơ được đăng ký.
 sus_li,李同學,Li,Bạn Lý
 sus_li_role,攝影社,Photography club,Câu lạc bộ nhiếp ảnh
@@ -66,12 +66,12 @@ clue_swipe_full_proves,陳學長 21:05–21:30 不在圖書館；張同學整晚
 clue_file,神秘檔案＋紅樓鑰匙,Mysterious file + Red House key,Hồ sơ bí ẩn + chìa khoá Hồng Lâu
 clue_file_desc,藏在校史館門口展示看板後面：失蹤的日治神秘檔案，和不見了的紅樓鑰匙。,"Hidden behind the display board at the History Museum entrance: the missing colonial-era file, and the missing Red House key.",Giấu sau bảng trưng bày ở cửa Bảo tàng Lịch sử Trường: hồ sơ bí ẩn thời Nhật trị bị mất và chiếc chìa khoá Hồng Lâu.
 msg_swipe_full,拼好了：刷卡紀錄完整了！,Pieced together: the swipe log is complete!,Ghép xong: nhật ký quẹt thẻ đã đầy đủ!
-clue_charm,書包吊飾,Backpack charm,Móc treo cặp
-clue_charm_desc,掉在廣場角落的小吊飾，扣環斷了，像是從書包上被扯下來的。,"A small charm lying in a corner of the plaza. The clasp is broken, as if it had been torn off a backpack.","Một móc treo nhỏ rơi ở góc quảng trường, khoá móc bị gãy như bị giật ra khỏi cặp."
-clue_charm_proves,有人在這裡匆忙經過時，書包上的吊飾被扯掉了。,Someone hurrying past here had the charm torn off their backpack.,Có người vội vã đi qua đây và bị giật mất móc treo trên cặp.
+clue_charm,向日葵吊飾,Sunflower bag charm,Móc treo hoa hướng dương
+clue_charm_desc,掉在廣場角落的向日葵吊飾，扣環斷了，像是從書包上被扯下來的。,"A sunflower charm lying in a corner of the plaza. The clasp is broken, as if it had been torn off a backpack.","Một móc treo hoa hướng dương rơi ở góc quảng trường, khoá móc bị gãy như bị giật ra khỏi cặp."
+clue_charm_proves,有人在這裡匆忙經過時，書包上的向日葵吊飾被扯掉了。,Someone hurrying past here had the sunflower charm torn off their backpack.,Có người vội vã đi qua đây và bị giật mất móc treo hoa hướng dương trên cặp.
 clue_photo,李同學的夜景照片,Li's night photo,Ảnh chụp đêm của Lý
-clue_photo_desc,21:15 拍下的紅樓夜景。一個背著書包的黑影正從紅樓跑出來，書包上掛著吊飾。,"A night shot of the Red House taken at 21:15. A dark figure with a backpack is running out of the Red House, a charm hanging from the backpack.","Ảnh đêm Hồng Lâu chụp lúc 21:15. Một bóng đen đeo cặp đang chạy ra khỏi Hồng Lâu, trên cặp treo một móc treo."
-clue_photo_proves,21:15 有個書包上掛著吊飾的人從紅樓跑出來。李同學當時在外面拍照，不是犯人。,At 21:15 someone with a charm on their backpack ran out of the Red House. Li was outside taking photos and is not the thief.,"Lúc 21:15 có người đeo cặp có móc treo chạy ra khỏi Hồng Lâu. Lý khi đó đang chụp ảnh bên ngoài, không phải thủ phạm."
+clue_photo_desc,21:15 拍下的紅樓夜景。一個背著書包的黑影正從紅樓跑出來，書包上掛著一個向日葵吊飾。,"A night shot of the Red House taken at 21:15. A dark figure with a backpack is running out of the Red House, a sunflower charm hanging from the backpack.","Ảnh đêm Hồng Lâu chụp lúc 21:15. Một bóng đen đeo cặp đang chạy ra khỏi Hồng Lâu, trên cặp treo một móc hoa hướng dương."
+clue_photo_proves,21:15 有個書包上掛著向日葵吊飾的人從紅樓跑出來。李同學當時在外面拍照，不是犯人。,At 21:15 someone with a sunflower charm on their backpack ran out of the Red House. Li was outside taking photos and is not the thief.,"Lúc 21:15 có người đeo cặp treo móc hoa hướng dương chạy ra khỏi Hồng Lâu. Lý khi đó đang chụp ảnh bên ngoài, không phải thủ phạm."
 lock_try,開鎖,Open,Mở khoá
 lock_title,密碼鎖,Combination lock,Khoá số
 lock_hint_default,仔細回想調查到的線索。,Think back over the clues you found.,Hãy nhớ lại các manh mối đã tìm được.
@@ -113,6 +113,7 @@ confront_result_title,對質成功,Confrontation won,Đối chất thành công
 confront_result,陳學長聲稱 20:30 之後一直在圖書館、沒有離開過，但完整刷卡紀錄顯示他 21:05 離館、21:30 才回來。他的不在場證明不成立。,"Senior Chen claimed he stayed in the library after 20:30 and never left, but the full swipe log shows he left at 21:05 and only came back at 21:30. His alibi does not hold.","Anh Trần khai sau 20:30 ở thư viện suốt, không hề rời đi, nhưng nhật ký quẹt thẻ đầy đủ cho thấy anh rời thư viện lúc 21:05 và 21:30 mới quay lại. Chứng cứ ngoại phạm không đứng vững."
 confront_result_statement,被推翻的證詞,Testimony disproved,Lời khai bị bác bỏ
 confront_next,下一步：指認犯人,Next: name the culprit,Bước tiếp theo: chỉ ra thủ phạm
+confront_go_accuse,好，出發！,"OK, let's go!","Ok, đi thôi!"
 acc_wrong_person,這個人有不在場證明，再想想看。,This person has an alibi. Think again.,Người này có bằng chứng ngoại phạm. Hãy nghĩ lại.
 acc_wrong_evidence,這些證據還不足以證明他的罪行，請重新選擇關鍵證據。,This evidence isn't enough to prove it. Choose the key evidence again.,Những chứng cứ này chưa đủ chứng minh. Hãy chọn lại chứng cứ then chốt.
 acc_correct,真相大白！犯人就是陳學長。,The truth is out! The culprit is Senior Chen.,Sự thật đã sáng tỏ! Thủ phạm chính là anh Trần.
@@ -231,6 +232,7 @@ acc_rebut_zhang,「我承認我太大意，但我整晚都在圖書館裡！」,
 acc_rebut_evidence,「就憑這些？證據根本不夠。」,"""That's all you've got? That's not nearly enough.""","""Chỉ bằng mấy thứ này à? Chứng cứ chưa đủ đâu."""
 acc_result_title,指認成功,Culprit identified,Chỉ định thành công
 acc_next_goal,下一步：%s,Next: %s,Tiếp theo: %s
+acc_go_location,前往%s！,To the %s!,Đến %s!
 acc_locked,與陳學長對質之後才能指認犯人。,You can name the culprit after confronting Senior Chen.,Chỉ có thể chỉ ra thủ phạm sau khi đối chất với anh Trần.
 nb_pick_evidence,選擇要放進空格的證據,Choose evidence for this slot,Chọn chứng cứ cho ô này
 nb_pick_choose,選擇,Choose,Chọn

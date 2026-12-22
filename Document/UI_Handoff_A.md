@@ -308,7 +308,7 @@ public interface ILevelController {
 
 > Phần D = giao diện người chơi + thao tác điện thoại cho vụ án 「紅樓失竊案」 (giữ tên First Light, không đồng hồ, 1 màn).
 > Làm theo 4 đợt: **D1** dữ liệu + email + địa điểm + thanh mục tiêu · D2 HUD quét AR + thẻ manh mối + 偵探筆記本 · D3 bảng mật mã + màn 對質 · D4 指認 + tủ + 結案報告 + hồ sơ + màn kết.
-> Mục này mô tả những gì đã có sau **D4** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý; 11.8: D3 bảng mật mã + 對質 + phản hồi 保持不動 / 完成！; **11.11: D4 指認 + 結案報告 + màn kết**, bản 繁中 **11.12**). Phần D đến đây là xong (v2 không có tủ / khoá nên D4 không làm phần 「tủ」).
+> Mục này mô tả những gì đã có sau **D4** (11.1–11.5: D1; 11.6: D2; 11.7: thanh mục tiêu thu nhỏ + mũi tên gợi ý; 11.8: D3 bảng mật mã + 對質 + phản hồi 保持不動 / 完成！; **11.11: D4 指認 + 結案報告 + màn kết**, bản 繁中 **11.12**; **11.13: ảnh nhân vật thật, móc hoa hướng dương, GPS thật**, bản 繁中 **11.14**). Phần D đến đây là xong (v2 không có tủ / khoá nên D4 không làm phần 「tủ」).
 > **Nội dung vụ án là kịch bản v2** (`dataVersion` 5, nhánh `feature/story-v2`): hồ sơ 日治 bị lấy khỏi 紅樓 bằng chìa ở quầy thư viện, thủ phạm 陳學長. Chi tiết và bảng ID: **11.9**; bản tóm tắt 繁體中文 cho nhóm: **11.10**. Các ví dụ id trong 11.1–11.8 đã đổi theo v2; chỗ nào còn nhắc kịch bản cũ thì ghi rõ "(kịch bản cũ)".
 
 ### 11.1 Luồng màn hình mới
@@ -332,7 +332,7 @@ Mở lại: chạm thanh mục tiêu → 「重看委託信」, hoặc Cài đ�
 | File | Nội dung |
 | --- | --- |
 | `Assets/Data/Case/RedHouseCase.asset` (`CaseScenario`) | tin nhắn mở đầu, 3 địa điểm + luật mở khoá, 3 nghi phạm + lời khai, 10 manh mối, ghép (`CombineRecipe`), mâu thuẫn, đối chất, 指認, ô báo cáo, hồ sơ bí ẩn, 6 mục tiêu. v2 không dùng vật phẩm, `UseRule` và khoá mật mã (danh sách rỗng, code vẫn giữ) |
-| `Assets/Data/Case/CaseSpots.asset` (`CampusSpots`) | 3 ghim bản đồ của vụ án, spot 1 / 2 / 5 (toạ độ TẠM, sửa lại sau khảo sát) |
+| `Assets/Data/Case/CaseSpots.asset` (`CampusSpots`) | 3 ghim bản đồ của vụ án, spot 1 / 2 / 5 (toạ độ thật **ước tính**, bán kính riêng từng ghim; xem **11.13**) |
 | `Document/Case_Localization.csv` | toàn bộ chữ vụ án, 3 ngôn ngữ (gốc: 繁體中文; English và Tiếng Việt là bản dịch tạm) |
 
 - Tạo dữ liệu mẫu: **AnamorphAR → Case → Create Sample Case Data** (asset đã có ở `dataVersion` 5 thì không ghi đè; muốn tạo lại từ đầu thì xoá asset). Builder cũng tự tạo nếu thiếu. Asset có `dataVersion` < 5 (kịch bản cũ) bị **thay toàn bộ** bằng v2, có log; bản cũ còn trong lịch sử git.
@@ -411,7 +411,7 @@ public interface ICaseState {                       // Assets/Scripts/Case/State
 
 ### 11.5 Việc nhóm cần chốt / báo
 - (kịch bản cũ) **C**: mật mã ngăn kéo 綜合科館 `1921`. v2 không có khoá mật mã.
-- Toạ độ GPS thật của 3 địa điểm (sửa trong `CaseSpots.asset`).
+- Toạ độ GPS của 3 địa điểm đã nhập (ước tính, **chờ đo tại chỗ**; sửa trong `CaseSpots.asset`, xem 11.13).
 - Nội dung v2 còn **chờ nhóm duyệt**: xem danh sách ở 11.9.
 - **Zack**: Phần D không sửa `SpotProgress.cs`. Trạng thái ghim vụ án nằm ở `CaseSpotStates` (phía UI), chỉ **đọc** `SpotProgress.UnlockAllSpotsForTesting`.
 - Dựng lại prefab: sau khi chạy **Build First Light UI**, kiểm tra trong `TestScene_UI_Integration` (không lưu) rằng `PlayScreen.onRestart → PuzzleUIBridge.RestartCurrentLevel` và các tham chiếu của bridge vẫn còn. Các object này giữ nguyên fileID qua các lần dựng trước.
@@ -462,7 +462,7 @@ void OnArObjectTapped(string id)
 - **證據**: lọc 全部 / từng địa điểm (v2: 3) / 其他; lưới 3 cột (chưa có = ô nét đứt "?"); chạm → chi tiết (icon to, 發現地點, mô tả, 證明) + 使用 / 合成.
   - 合成: chọn món → 合成 → chạm món thứ hai → `CaseUI.TryCombine` → thẻ kết quả hoặc 「無法合成」. Kéo thả: **giữ ~0,25 giây** rồi kéo lên ô khác (kéo nhanh = cuộn).
   - 使用: luật `UseRule.targetInWorld = false` → chọn đích ngay trong sổ; `true` → cầm vật phẩm, đóng sổ, thanh 「正在使用」 hiện trên màn Play (ngoài Play thì báo 「到調查現場，用相機對準目標使用」).
-- **嫌疑人**: chân dung (`CaseSuspect.portrait`, trống = pixel tạm), tên, thân phận, 證詞, ô 「備註」 (`CaseSuspect.noteKey`, mới ở v2, ẩn khi trống; 陳學長: 「書包上的吊飾不見了。」), con dấu trạng thái theo `CaseSuspect.statusRules` (李 已排除 khi có `clue_photo`, 張 已排除 khi có `clue_zhang_statement` + `clue_swipe_full`, 陳 說詞矛盾 khi có `clue_swipe_full`), chip chứng cứ liên quan (`CaseClue.suspectIds`) đã có — chạm → chi tiết. 動機 chỉ hiện sau `AccusationCorrect`.
+- **嫌疑人**: chân dung (`CaseSuspect.portraitSmall` = crop đầu + vai của ảnh thật, trống thì `portrait`, trống nữa = pixel tạm; xem 11.13), tên, thân phận, 證詞, ô 「備註」 (`CaseSuspect.noteKey`, mới ở v2, ẩn khi trống; 陳學長: 「平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。」), con dấu trạng thái theo `CaseSuspect.statusRules` (李 已排除 khi có `clue_photo`, 張 已排除 khi có `clue_zhang_statement` + `clue_swipe_full`, 陳 說詞矛盾 khi có `clue_swipe_full`), chip chứng cứ liên quan (`CaseClue.suspectIds`) đã có — chạm → chi tiết. 動機 chỉ hiện sau `AccusationCorrect`.
 - **地點**: một hàng cho mỗi địa điểm (已完成 / 調查中 / 未開放 + điều kiện mở), 「線索 x/y」, thẻ nhỏ câu đố góc nhìn đã giải (`SpotProgress.IsSolved`, chỉ đọc; chạm → hộp đổi tên cũ, ở chế độ tab). Chạm hàng → bản đồ khuôn viên mở sẵn bottom sheet đúng ghim (`CampusMapScreen.OpenSpotOnShow`). Nút 「重看委託信」.
 
 **Dữ liệu mới** (D2 đặt `dataVersion` 2; từ v2 asset < 5 bị thay toàn bộ, xem 11.2):
@@ -610,7 +610,7 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 - Thoại khác: mở đầu `confront_intro_1..3`, câu đáp sai `confront_wrong_1..3`, sụp đổ `confront_break_1..2`, kết `confront_outro_1..2`, kết quả `confront_result`. Câu phản bác vẫn là `con_left_rebuttal` (có sẵn).
 
 **Sprite pixel mới** (AnamorphAR → Case → **Generate D3 Sprites**, builder cũng gọi; không ghi đè PNG có sẵn, chỉ gán vào ô trống):
-- `Assets/Sprites/Case/Portraits/` (vẽ lại cho v2, **tạm**): `sus_chen.png` (碩士生: kính, sơ mi, quai cặp), `sus_chen_confused.png`, `sus_chen_broken.png`, `sus_li.png` (攝影社: mũ len, dây máy ảnh), `sus_zhang.png` (工讀生: vest, dây thẻ), `npc_lin.png` (林學姊: tóc dài, dây thẻ) → gán vào `CaseSuspect.portrait` (sổ tay D2 cũng dùng), `portraitConfused` / `portraitBroken` của `conf_chen`, và `CaseEmail.avatar`.
+- `Assets/Sprites/Case/Portraits/` (vẽ lại cho v2, **tạm**; từ 11.13 đã thay bằng ảnh nhân vật thật trong `Portraits/Real/`, bộ pixel này chỉ còn là dự phòng): `sus_chen.png` (碩士生: kính, sơ mi, quai cặp), `sus_chen_confused.png`, `sus_chen_broken.png`, `sus_li.png` (攝影社: mũ len, dây máy ảnh), `sus_zhang.png` (工讀生: vest, dây thẻ), `npc_lin.png` (林學姊: tóc dài, dây thẻ) → gán vào `CaseSuspect.portrait` (sổ tay D2 cũng dùng), `portraitConfused` / `portraitBroken` của `conf_chen`, và `CaseEmail.avatar`.
 - `Assets/Sprites/Case/Confront/library_plaza_light.png`, `library_plaza_dark.png` (96 × 200: mặt tiền thư viện, bậc thềm, đèn đường; ngày / đêm). Sprite cũ `classroom_*`, `sus_lin` đã xoá.
 - `Assets/Sprites/Case/Locks/`: `drawer_cabinet`, `drawer_front`, `showcase_body` (tủ trưng bày 40 × 56), `showcase_door` (cửa kính 32 × 30, kính bán trong suốt).
 - Thay hình thật: kéo sprite vào ô tương ứng trong asset / component, hoặc vẽ đè PNG cùng tên.
@@ -643,13 +643,13 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 | `loc_library` | 圖書館前廣場 | 1 | `LocationCompleted loc_redhouse` | `scan_hint_library` |
 | `loc_history` | 校史館 | 5 | `AccusationCorrect` | `scan_hint_history` |
 
-- Spot 3, 4 không còn trong vụ án (câu đố DualViewMixed của Zack ở spot 3 không truy cập được từ bản đồ vụ án nữa). `CaseSpots.asset` chỉ còn 3 ghim, toạ độ tạm giữ từ bản cũ.
+- Spot 3, 4 không còn trong vụ án (câu đố DualViewMixed của Zack ở spot 3 không truy cập được từ bản đồ vụ án nữa). `CaseSpots.asset` chỉ còn 3 ghim; toạ độ thật (ước tính) ở **11.13**.
 
 **Nhân vật**
 
 | id | Tên | Vai | Ghi chú |
 | --- | --- | --- | --- |
-| `sus_chen` | 陳學長 | 碩士生 — **thủ phạm** | `noteKey` `sus_chen_note` 「書包上的吊飾不見了。」; 說詞矛盾 khi có `clue_swipe_full` |
+| `sus_chen` | 陳學長 | 碩士生 — **thủ phạm** | `noteKey` `sus_chen_note` 「平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。」; 說詞矛盾 khi có `clue_swipe_full` |
 | `sus_li` | 李同學 | 攝影社 — vô tội | 已排除 khi có `clue_photo` |
 | `sus_zhang` | 張同學 | 圖書館晚班工讀生 — vô tội (bị đổ tội) | 已排除 khi có `clue_zhang_statement` + `clue_swipe_full` |
 | (không phải CaseSuspect) | 林學姊 | 圖書館工讀生・紅樓值班, người nhờ điều tra | chỉ là người gửi tin nhắn (`CaseEmail.senderKey` `case_email_sender`, `avatar` = `Portraits/npc_lin.png`) |
@@ -660,7 +660,7 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 | --- | --- | --- | --- | --- |
 | `clue_door` | 紅樓大門 | redhouse | Scan | — |
 | `clue_idcard` | 張同學的識別證 | redhouse | Find | zhang |
-| `clue_charm` ★ | 書包吊飾 | redhouse | Find | chen |
+| `clue_charm` ★ | 向日葵吊飾 | redhouse | Find | chen |
 | `clue_photo` ★ | 李同學的夜景照片 | redhouse | Inspect (nói chuyện với 李同學; ảnh thấy rõ, không có phóng to) | li |
 | `clue_keylog` | 櫃檯鑰匙登記簿 | library | Inspect | — |
 | `clue_zhang_statement` | 張同學的證詞 | library | Inspect | zhang |
@@ -693,8 +693,8 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 - Câu 3 của 陳學長 đã sửa (bỏ 「整晚」, xem 11.8).
 - 追問 của 5 câu, thoại mở đầu / đáp sai / sụp đổ / kết / kết quả đối chất, `con_left_rebuttal`.
 - Mô tả manh mối (vd 刷卡紀錄 có thêm 「20:28 入館」 của 陳學長), `scan_hint_*`, `mystery_body`.
-- Toạ độ GPS và vị trí ghim bản đồ của 3 địa điểm (đang là toạ độ tạm cũ).
-- Chân dung pixel 陳學長 (3 biểu cảm), 李同學, 張同學, 林學姊, nền quảng trường thư viện, icon manh mối: đều là hình tạm vẽ bằng code.
+- Toạ độ GPS của 3 địa điểm: đã nhập toạ độ ước tính (11.13), **chờ đo tại chỗ**.
+- Nền quảng trường thư viện, icon manh mối: hình tạm vẽ bằng code. (Chân dung đã thay bằng ảnh thật, xem 11.13; sprite pixel giữ làm dự phòng.)
 - Bản dịch English / Tiếng Việt.
 
 ### 11.10 劇本 v2 摘要（繁體中文，給組員）
@@ -706,12 +706,12 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 - 16:50 陳學長到紅樓想看檔案，被拒絕，回到圖書館。
 - 17:00 林學姊把紅樓鑰匙交回櫃檯（陳學長看到了）。
 - 21:05 張同學離開櫃檯 15 分鐘去還書（21:20 回來），紅樓鑰匙和自己的識別證留在桌上。陳學長拿走兩樣東西，刷卡離開圖書館。
-- 21:15 陳學長進紅樓拿走檔案，跑出門時被正在拍夜景的李同學拍到黑影。逃跑時在紅樓前廣場掉了張同學的識別證和自己的書包吊飾。之後把檔案和鑰匙藏在校史館。
+- 21:15 陳學長進紅樓拿走檔案，跑出門時被正在拍夜景的李同學拍到黑影。逃跑時在紅樓前廣場掉了張同學的識別證和自己的向日葵吊飾。之後把檔案和鑰匙藏在校史館。
 - 21:30 陳學長刷卡回到圖書館。
 
 **人物**
 - 林學姊（協助者，不是嫌疑人）：委託人，傳開場訊息。
-- 陳學長（碩士生）— 犯人。證詞：「晚上 20:30 之後我一直在圖書館寫論文。」備註：書包上的吊飾不見了。
+- 陳學長（碩士生）— 犯人。證詞：「晚上 20:30 之後我一直在圖書館寫論文。」備註：平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。
 - 李同學（攝影社）— 無辜。證詞：「我晚上在紅樓外拍夜景，21:15 左右拍到一個黑影跑出來。」
 - 張同學（圖書館晚班工讀生）— 無辜（被嫁禍）。證詞：「我一直在櫃檯，只有 21:05 去還書離開 15 分鐘。」
 - 狀態：取得 `clue_photo` → 李同學 已排除；取得 `clue_zhang_statement` + `clue_swipe_full` → 張同學 已排除；取得 `clue_swipe_full` → 陳學長 說詞矛盾。
@@ -727,7 +727,7 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 （spot 3、4 已不在案件中；Zack 在 spot 3 的 DualViewMixed 謎題無法從案件地圖進入。）
 
 **線索**
-- 紅樓前廣場：紅樓大門（掃描：門鎖完好，犯人用鑰匙開門）、張同學的識別證（掉在廣場上）、書包吊飾（關鍵證據）、李同學的夜景照片（21:15 一個背著書包、書包上掛著吊飾的黑影從紅樓跑出來；關鍵證據）。
+- 紅樓前廣場：紅樓大門（掃描：門鎖完好，犯人用鑰匙開門）、張同學的識別證（掉在廣場上）、向日葵吊飾（關鍵證據）、李同學的夜景照片（21:15 一個背著書包、書包上掛著向日葵吊飾的黑影從紅樓跑出來；關鍵證據）。
 - 圖書館前廣場：櫃檯鑰匙登記簿（17:00 林學姊繳回紅樓鑰匙）、張同學的證詞（21:05–21:20 離開櫃檯，鑰匙和識別證放在桌上）、刷卡紀錄上半張 + 下半張 → 合成完整刷卡紀錄（陳學長 21:05 刷卡離館、21:30 刷卡回館；張同學沒有離館紀錄；關鍵證據）。
 - 校史館：神秘檔案＋紅樓鑰匙（暫定藏在「校史館門口展示看板後面」，待組員確認）。沒有密碼鎖。
 
@@ -738,11 +738,11 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 4. 「論文截止日快到了，我沒空管那份檔案。」
 5. 「十點多我就收拾東西回宿舍了。」
 
-**指認**：陳學長 + 完整刷卡紀錄 + 李同學的夜景照片 + 書包吊飾。
+**指認**：陳學長 + 完整刷卡紀錄 + 李同學的夜景照片 + 向日葵吊飾。
 
 **結案報告（D4，只有資料）**：犯人、犯案動機（暫定：想在建檔前私下研究大森公的藏寶圖）、主要證據、偵探簽名。神秘檔案《大森公藏寶圖》只露出一部分（一角被撕掉、模糊），結尾「真正的寶藏……還在某處。」「未完待續」。
 
-**待組員確認**：檔案藏匿位置、犯案動機、5 則開場訊息、第 3 句證詞、追問與對質台詞、地點座標、暫時的像素頭像與背景、英文／越南文翻譯。
+**待組員確認**：檔案藏匿位置、犯案動機、5 則開場訊息、第 3 句證詞、追問與對質台詞、地點座標（已填估計值，待現場量測，見 11.14）、暫時的像素背景、英文／越南文翻譯。
 
 **ID 對照表**
 
@@ -750,7 +750,7 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 | --- | --- |
 | 地點 | `loc_redhouse` 紅樓前廣場 (spot 2) · `loc_library` 圖書館前廣場 (spot 1) · `loc_history` 校史館 (spot 5) |
 | 嫌疑人 | `sus_chen` 陳學長 · `sus_li` 李同學 · `sus_zhang` 張同學（林學姊不是嫌疑人） |
-| 紅樓前廣場線索 | `clue_door` 紅樓大門 · `clue_idcard` 張同學的識別證 · `clue_charm` 書包吊飾 · `clue_photo` 李同學的夜景照片 |
+| 紅樓前廣場線索 | `clue_door` 紅樓大門 · `clue_idcard` 張同學的識別證 · `clue_charm` 向日葵吊飾 · `clue_photo` 李同學的夜景照片 |
 | 圖書館前廣場線索 | `clue_keylog` 櫃檯鑰匙登記簿 · `clue_zhang_statement` 張同學的證詞 · `clue_swipe_a` 刷卡紀錄（上半張） · `clue_swipe_b` 刷卡紀錄（下半張） · `clue_swipe_full` 完整刷卡紀錄 |
 | 校史館線索 | `clue_file` 神秘檔案＋紅樓鑰匙 |
 | 證詞 | `st_chen_1` ~ `st_chen_5`（矛盾：`con_left` = `st_chen_2` + `clue_swipe_full`） |
@@ -911,3 +911,168 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 **待組員確認**：認罪與反駁台詞、4 則結局訊息與時間「今天 18:30」、「案件已解決」字樣、暫時的像素圖（藏寶圖、印章、頭像框）、英文／越南文翻譯。
 
 **API（給 B/C）**：`CaseUI.StartAccusation()`、`CaseUI.OpenReport()`、`CaseUI.PlayEnding()`、`CaseUI.CanAccuse()`，事件 `CaseUI.OnAccusationFinished`、`CaseUI.OnReportSubmitted`。正式版 `ICaseState` 需要實作新的成績欄位（詳見 11.11）。
+
+### 11.13 Ảnh nhân vật thật, móc hoa hướng dương, GPS thật
+
+> Nhánh `feature/portraits-gps`. Thay chân dung pixel tạm bằng ảnh nhân vật thật, đổi móc treo thành hoa hướng dương, nhập toạ độ GPS (ước tính) cho 3 địa điểm. Bản 繁中: **11.14**.
+
+**Ảnh nhân vật** (`Assets/Sprites/Case/Portraits/Real/`)
+
+| File | Cỡ | Dùng cho |
+| --- | --- | --- |
+| `sus_chen_normal` / `_confused` / `_broken` | 768 × 1024 | `CaseSuspect.portrait` của 陳, `conf_chen.portraitConfused` / `portraitBroken` |
+| `sus_li`, `sus_zhang` | 768 × 1024 | `CaseSuspect.portrait` |
+| `sus_chen_normal_bust`, `sus_li_bust`, `sus_zhang_bust` | 240 × 280 | `CaseSuspect.portraitSmall` (mới): ô chân dung nhỏ ở sổ tay, thẻ 指認, ô đã chọn, báo cáo |
+| `npc_lin`, `npc_lin_happy` | 768 × 1024 | ảnh lớn của 林學姊 (chưa có màn nào dùng; để dành) |
+| `npc_lin_face`, `npc_lin_happy_face` | 256 × 256 | `CaseEmail.avatar` (chat mở đầu), `CaseEmail.endingAvatar` (mới, tin nhắn cảm ơn ở màn kết) |
+
+- Nguồn: ảnh gốc 1728 × 2304, nửa người, nền xám trơn (thư mục `ảnh` của nhóm, không sửa file gốc). 陳學長 trong ảnh **không** đeo móc hoa hướng dương (khoen chữ D trên quai ba lô là chi tiết có sẵn của ba lô).
+- Khung lớn 3:4: mọi nhân vật cùng cỡ mặt (mắt → cằm = 11,8% chiều cao khung) và cùng đường mắt (30% từ trên).
+  - 3 biểu cảm của 陳 dùng **chung một phép cắt**, nên đổi biểu cảm thì thân và vai không nhảy (ảnh 崩潰 cúi đầu là do tư thế).
+- Import (menu **AnamorphAR → Case → Import Real Portraits**, builder cũng gọi):
+  - Sprite, Bilinear, không mipmap, Max Size 1024, Alpha Is Transparency;
+  - Android / iOS: ASTC 6x6.
+- Gán vào `RedHouseCase.asset`: chỉ thay ô **trống** hoặc ô đang là sprite pixel tạm (`Portraits/*.png`). Sprite nhóm tự gán ở thư mục khác được giữ.
+- Sprite pixel cũ vẫn còn trong `Portraits/` làm **dự phòng**. `CaseD3SpriteGenerator` không ghi đè và chỉ gán vào ô trống, như cũ.
+- Dung lượng: PNG thêm ~5,8 MB trong repo (7 ảnh lớn ~0,76–0,85 MB, 5 crop nhỏ ~0,08–0,1 MB), 2 nền mờ ~0,1 MB. Lúc chạy (ASTC 6x6, 3,56 bit/px): ảnh lớn ~0,35 MB / ảnh, crop nhỏ ~0,03 MB.
+
+**Cách thay ảnh**
+1. Đặt ảnh gốc (PNG) vào một thư mục. Khuyến nghị:
+   - nửa người, khổ 3:4, cạnh dài ≥ 1536 px (ảnh ra 768 × 1024);
+   - nền **xám trơn** (vignette nhẹ cũng được), thân chạm đáy ảnh;
+   - không có vật cùng màu nền chạm viền ảnh.
+2. Sửa bảng `PORTRAITS` (tên file gốc → tên ra) và `LANDMARKS` (x tâm mặt, y đường mắt, y cằm, tính bằng pixel ảnh gốc) trong `Document/Tools/portrait_cutout.py`. Ảnh đổi bố cục thì phải đo lại mốc.
+3. Chạy (Python 3.10+, Pillow, numpy):
+   ```
+   python -I -X utf8 Document/Tools/portrait_cutout.py "<thư mục ảnh gốc>" AnamorphAR_program/Assets/Sprites/Case/Portraits/Real --preview preview.png
+   ```
+   Mở `preview.png` để xem trên nền đen / trắng / caro, đường đỏ là đường mắt.
+4. Unity: **AnamorphAR → Case → Import Real Portraits**.
+
+- Cách tách nền:
+  - mô hình màu nền bậc 2 theo (x, y);
+  - loang từ viền trên / trái / phải + 2 góc dưới, không loang từ giữa mép dưới vì thân chạm đáy;
+  - túi nền kẹt giữa sợi tóc: chỉ nhận pixel xám trung tính gần vùng nền ngoài, trên cằm hoặc ngoài bề ngang cổ áo;
+  - alpha mềm ở dải sát nền, co 1 px + làm mềm, khử quầng xám.
+- Nhờ vậy xám của áo len / áo gile và cổ áo sơ mi không bị ăn.
+
+**Màn 對質 / 指認**
+- Nền: `library_plaza_light_soft.png` / `_dark_soft.png` (nền pixel phóng ×4 + làm mờ, Bilinear; tạo một lần, không ghi đè). Lớp `Dim` của 對質 0,18 → 0,32, của 指認 giữ 0,45.
+- `PortraitStageFit` (script mới trên object `Portrait` có sẵn, không đổi tên):
+  - chân dung đúng tỉ lệ sprite, đáy chạm mép trên `Dialog Box` (lấn xuống 6 px sau hộp thoại);
+  - cao tối đa tới dưới `Top Bar` − 12 px, không quá 620 px;
+  - màn hẹp thì thu theo bề ngang;
+  - chỉ tính lại khi bố cục / sprite đổi, nên rung 「異議！」 / 「就是你！」 (dời `Stage`) vẫn rung cả chân dung.
+- Avatar chat: sprite vuông (crop `_face`) trải kín vòng tròn; sprite pixel 32 × 36 giữ cách đặt cũ.
+
+**Móc treo hoa hướng dương** (chữ trong `Case_Localization.csv`, 3 ngôn ngữ)
+- `clue_charm` 向日葵吊飾 / Sunflower bag charm / Móc treo hoa hướng dương; `clue_charm_desc` / `_proves`, `clue_photo_desc` / `_proves` thêm "hoa hướng dương".
+- `sus_chen_note` 「平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。」 / "He always has a big sunflower charm on his backpack, but it's not there today." / "Bình thường cặp anh ta luôn treo một móc hoa hướng dương to, hôm nay lại không thấy."
+- Icon `clue_charm.png` vẽ lại (pixel 12 × 12: khoen + dây + hoa hướng dương; lưới trong `CaseIconGenerator`). Ghi đè đúng file, giữ GUID.
+
+**GPS** (`Assets/Data/Case/CaseSpots.asset`, spot id giữ nguyên)
+
+| spot | id | Vĩ độ, kinh độ | Bán kính | Độ trễ ra |
+| --- | --- | --- | --- | --- |
+| 2 | `loc_redhouse` 紅樓前廣場 | 25.04322, 121.53454 | 18 m | 9 m |
+| 1 | `loc_library` 圖書館前廣場 | 25.04318, 121.53491 | 18 m | 9 m |
+| 5 | `loc_history` 校史館 | 25.04306, 121.53406 (plus code 7QQ32GVM+6J) | 30 m | 10 m |
+
+- Nguồn: toạ độ do nhóm cung cấp (校史館 kèm plus code). **Ước tính, chờ đo tại chỗ.** Khoảng cách: 紅樓 ↔ 圖書館 37,5 m, 紅樓 ↔ 校史館 51,5 m, 圖書館 ↔ 校史館 86,7 m.
+- 紅樓前廣場 và 圖書館前廣場 nằm trên cùng một quảng trường, nên:
+  - bán kính "đã tới" đặt riêng từng ghim (`SpotData.radius`, dữ liệu, không phải code);
+  - độ trễ ra riêng từng ghim = `min(arrivalExitMargin, radius / 2)` (`CaseSpotStates.ExitMargin`).
+- **Chọn điểm gần nhất** (`CaseSpotStates`): mọi ghim vụ án đang mở đều được tính "ở trong" (có độ trễ). Nếu người chơi ở trong hơn một ghim, chỉ ghim **gần nhất** là `Here`, các ghim khác là `Clue`.
+- **`SpotProgress.cs` không bị sửa.** Lưu ý cho nhóm: `SpotProgress.UnlockAllSpotsForTesting` mặc định là `true` (trong code của Zack, `PuzzleUIBridge` gán lại theo `unlockAllStagesForTesting`). Khi cờ này bật, mọi ghim đang mở đều là `Here`, bất kể GPS. Muốn thử GPS thật thì phải tắt cờ.
+- Bản đồ khuôn viên: `campusMapCorners` của `CaseSpots.asset` thu lại thành khung ~200 × 340 m quanh 3 điểm (N 25.04468, S 25.04160, W 121.533485, E 121.535485).
+  - Ghim, chấm người chơi và khung fit của Mapbox cùng khớp toạ độ thật; trên bản vẽ tay, 2 ghim quảng trường cách nhau ~65 px.
+  - `mapPosition` = vị trí chiếu (dự phòng khi tắt `placePinsFromCoordinates`).
+  - `CampusSpots.asset` cũ không đổi.
+- Nhãn ghim không đè nhau, áp dụng cho cả Mapbox lẫn bản vẽ tay. Luật đầy đủ ở phần **Đợt 2** bên dưới.
+
+**Kiểm tra đã chạy** (batchmode, Unity 6000.6.7f1, script tạm đã xoá)
+- Prefab trả về bản ở main rồi dựng lại `A_UI_Test` một lần. Validate 0 lỗi. Mọi ô chân dung / avatar trỏ tới ảnh thật; import đúng (Bilinear, 1024, ASTC 6x6 Android / iOS).
+- Override `TestScene_UI_Integration` (chỉ đọc): 3 source object và 46/48 target trỏ đúng object, cùng tên. 2 target còn lại (`2138082916369467865`, `3109511033407267220`) đã thiếu từ trước, như ghi ở 11.11.
+  - Lần dựng này Unity tráo fileID của 2 object 「Tap Hint」 (splash ↔ màn kết), làm mất override màu chữ của splash. Đã gán lại đúng fileID của bản ở main trong prefab.
+- GPS (tắt cờ test, vị trí giả dọc đường nối các điểm, đi tới rồi quay về):
+  - (đợt 2, bán kính 18 m) chỉ 紅樓 mở: vào ≤ 18 m, ra > 27 m;
+  - 3 điểm cùng mở (bản sao kịch bản bỏ điều kiện mở): đi 紅樓 → 圖書館, `Here` chuyển sang 圖書館 khi người chơi đã rời 紅樓 (> 27 m) hoặc khi cách 圖書館 gần hơn mà vẫn ở trong cả hai vùng (từ ~22 m tính từ 紅樓). Quay lại: tại 18 m tính từ 紅樓 (ở trong cả hai) thì chọn 紅樓, vì gần hơn;
+  - 紅樓 ↔ 校史館: điểm gần nhất thắng;
+  - điểm giữa đúng 2 quảng trường (cách mỗi bên 18,75 m): mới tới (chưa ở trong vùng nào) thì không ghim nào `Here`, vì vẫn ngoài bán kính 18 m; đi từ một quảng trường sang thì ghim cũ giữ `Here` nhờ độ trễ;
+  - chỉ 圖書館 mở (sau khi xong 紅樓): vào ≤ 18 m, ra > 27 m; 紅樓 đã `Solved` không tranh;
+  - mất tín hiệu thì không có `Here`.
+- Chữ mới đủ glyph trong cả 4 font (Noto Sans TC Regular / Bold, LXGW WenKai TC Regular / Bold).
+- Ảnh render 390×844 (zh-Hant / en / vi): 對質 (3 biểu cảm, sáng / tối), 指認 bước 1 + thú nhận, sổ tay tab 嫌疑人, báo cáo, chat mở đầu, chat màn kết (avatar 林學姊 vui), bản đồ khuôn viên + sheet. Chân dung không méo, đáy chạm hộp thoại, 3 biểu cảm cùng khung; chữ mới hiển thị đủ ở cả 3 ngôn ngữ.
+- ProjectSettings và SDF trả về HEAD. **Chưa thử trên máy thật** (độ chính xác GPS trong khuôn viên, ASTC trên máy).
+
+**Đợt 2 (sửa thêm trước khi commit)**
+
+*Ghim bản đồ khuôn viên (Mapbox) không chồng nhau* (`CampusMapScreen`, `SpotPin`, `SpotCluster` mới, `MapZoomControls`, `PillFit`; không sửa code của Zack)
+- Vào bản đồ: khung fit = các ghim vụ án, zoom đủ để mọi cặp ghim cách nhau ≥ `pinSeparation` (72 px), tối đa `caseFitMaxZoom` (19,5). Với 3 điểm hiện tại: zoom ≈ 18,05, 紅樓 ↔ 圖書館 cách 72 px.
+- Nút ⊕ (về vị trí) không zoom thấp hơn mức tách ghim đó (`MapZoomControls.locateZoomFloor`).
+- Thu nhỏ mà 2 ghim cách < `clusterDistance` (46 px): gom thành 1 ghim nhóm (`Spot Cluster 0/1`) hiện số lượng, có vòng cam nếu trong nhóm có ghim đang mở. Chạm → bay tới tâm nhóm, zoom tới mức tách (Mapbox); trên bản vẽ tay thì mở ghim ưu tiên nhất. Phóng to đủ thì tự tách lại.
+- Nhãn: xếp theo ưu tiên (đang chọn → đang mở `Here` / `Clue` → `Solved` → `Locked`). Thử nhãn đầy đủ ở dưới, rồi ở trên; ghim không quan trọng thì thử bản rút gọn (rộng tối đa `shortLabelWidth` 92 px, cắt "…"); không còn chỗ thì ẩn nhãn. Ghim đang chọn / đang mở luôn hiện nhãn đầy đủ.
+- Vùng chạm: nhãn đang hiện chứa điểm chạm thì thắng; không thì ghim / nhóm **gần ngón tay nhất** thắng (`ICanvasRaycastFilter` trên ghim và nhóm). Chạm lệch 40 / 60 % giữa 2 ghim kề nhau chỉ trúng ghim gần hơn.
+
+*Kéo thả để ghép trong sổ tay* (`NotebookClueCell`, `CaseNotebook`)
+- Kéo dọc nhanh = cuộn danh sách (sự kiện chuyển cho `ScrollRect`). Nhấn giữ ~0,25 s (ô phóng nhẹ báo hiệu) rồi kéo, hoặc kéo ngang ngay = kéo ô.
+- Có bóng ô đi theo ngón tay, ô gốc mờ đi, ô đích sáng viền + phóng nhẹ khi kéo qua. Ô đích xác định bằng raycast lúc thả (không phụ thuộc `IDropHandler` của ô).
+- Thả lên ô ghép được: bóng bay vào ô đích, ô đích co lại, rồi ô kết quả "bật" ra. Thả sai chỗ / không ghép được: bóng bay về, ô gốc hiện lại (ghép sai vẫn có toast như cũ).
+- Cách cũ (chọn ô → 合成) giữ nguyên, cũng có hiệu ứng bật ô kết quả.
+
+*Tự ẩn nguyên liệu đã dùng hết* (`CaseRules.IsClueHidden`, `IsConsumableInput`)
+- Sau khi ghép, nguyên liệu bị ẩn khỏi lưới 證據 và khỏi chip chứng cứ của thẻ nghi phạm nếu **không còn** được dùng ở: công thức ghép chưa làm, `UseRule` chưa dùng, `Contradiction`, `requiredEvidence` của 指認, `reportFields`, hoặc điều kiện `ClueCollected` chưa đạt (mục tiêu, mở địa điểm, mở đối chất, trạng thái nghi phạm). `HasClue` vẫn `true`.
+- `CombineRecipe.keepInputs` (mới, mặc định tắt): bật để luôn giữ nguyên liệu của công thức đó.
+- Đếm 「Đã thu thập x/y」 và đếm theo địa điểm: **không tính nguyên liệu tiêu hao**, tính sản phẩm. v2: tổng 8 (10 − 2 nửa nhật ký); 圖書館前廣場 = 3 (sổ chìa khoá, lời khai 張, nhật ký đầy đủ). Luôn đạt được 8/8.
+- v2: `clue_swipe_a` + `clue_swipe_b` → `clue_swipe_full`, 2 nửa ẩn sau khi ghép.
+- Preset debug 「完成兩個地點」 và các preset sau đã có `clue_swipe_full` (2 nửa ở trạng thái đã ghép, ẩn).
+
+*Thẻ kết quả có nút đi tiếp* (`CaseConfrontationScreen`, `CaseAccusationScreen`)
+- 對質成功: nút chính 「好，出發！」 / "OK, let's go!" / "Ok, đi thôi!" (`confront_go_accuse`) → đóng thẻ + mở 指認 (`CaseUI.StartAccusation`). Object vẫn tên `Close Button`.
+- 指認 đúng: nút chính 「前往%s！」 (`acc_go_location`, %s = địa điểm đang mở kế tiếp, hiện là 校史館) → đóng + mở bản đồ khuôn viên với sheet của ghim đó (`CaseNotebook.GoToSpot`). Object mới `Go Button`; `Close Button` cũ ẩn khi có nút đi tiếp.
+- Chế độ xem lại (重看 / chỉ đọc) và khi không còn địa điểm nào: chỉ có nút 「關閉」 như cũ.
+- Cả hai thẻ có nút X ở góc (`Dismiss Button`) để đóng mà không đi tiếp.
+
+*Kiểm tra đợt 2* (batchmode, script tạm đã xoá)
+- Prefab trả về bản ở main rồi dựng lại. Validate 0 lỗi. Override `TestScene_UI_Integration`: như đợt 1 (Unity lại tráo fileID 2 object 「Tap Hint」, đã gán lại theo main).
+- Logic: tổng 8; trước ghép 2 nửa hiện; sau ghép 2 nửa ẩn, `HasClue` vẫn đúng, đếm 5/8, 圖書館 1/3; mọi preset từ 「完成兩個地點」 có nhật ký đầy đủ; 「找回檔案」 đạt 8/8; bản sao bật `keepInputs` thì 2 nửa hiện, tổng 10.
+- Kéo thả mô phỏng qua `EventSystem` (raycast thật, `ExecuteEvents`): kéo dọc nhanh không ghép; giữ rồi thả ra chỗ trống thì bóng về, không ghép; giữ rồi thả ô 「nửa trên」 lên 「nửa dưới」 thì ghép, lưới còn 1 ô, đếm 6/8 → 7/8. **Chưa thử cảm ứng trên máy thật.**
+- Bản đồ Mapbox (vi): mặc định zoom 18,05, 2 ghim cách 72 px, nhãn 紅樓 trên / 圖書館 dưới; zoom 16,6 → 1 nhóm 「3」; zoom 17,3 → nhóm 「2」 + 校史館 riêng; chạm nhóm → zoom về 18,05 và tách.
+- Thẻ kết quả: zh / en / vi đúng chữ; 好，出發！ mở 指認; 前往校史館！ mở bản đồ + sheet 校史館; xem lại chỉ có 「關閉」.
+- Khoá CSV mới: `confront_go_accuse`, `acc_go_location`.
+
+**Chờ nhóm duyệt**
+- Toạ độ GPS và bán kính 18 m (đợt 2 đã tăng từ 15 m; GPS điện thoại ngoài trời thường lệch 5–10 m). 18 m < 37,5 / 2 nên 2 quảng trường không chồng vùng khi mới tới.
+- Bản dịch English / Tiếng Việt của các câu 向日葵吊飾.
+- Ảnh 林學姊 cỡ lớn (`npc_lin`, `npc_lin_happy`) chưa dùng ở màn nào.
+
+### 11.14 真人立繪・向日葵吊飾・GPS 摘要（繁體中文，給組員）
+
+**真人立繪**
+- 陳學長（一般／慌張／崩潰）、李同學、張同學、林學姊（一般／開心）改用真人風格立繪，取代原本暫時的像素頭像（像素圖保留為備用）。
+- 去背：灰色背景自動去除，頭髮邊緣柔化，毛衣、背心、襯衫領口不會被誤刪。陳學長的三種表情使用同一個裁切框，切換表情時身體不會跳動。陳學長圖中沒有掛向日葵吊飾（背帶上的 D 字扣是背包本身的設計）。
+- 對質／指認：人物站在模糊並稍微調暗的圖書館前廣場背景前，比例不變形，腳底貼齊對話框上緣；震動與表情切換照舊。
+- 小頭像：筆記本「嫌疑人」、指認卡片、報告使用頭肩裁切（`portraitSmall`）；聊天室使用臉部裁切；結局感謝訊息使用林學姊開心的頭像（`endingAvatar`）。
+- 換圖方法：原圖（半身、3:4、長邊 ≥ 1536 px、灰色素色背景）→ 在 `Document/Tools/portrait_cutout.py` 填入檔名與眼睛／下巴位置 → 執行腳本 → Unity 選單 **AnamorphAR → Case → Import Real Portraits**。
+- 檔案大小：專案增加約 5.8 MB；執行時每張大圖約 0.35 MB（ASTC 6x6）。
+
+**向日葵吊飾**
+- `clue_charm` 改為「向日葵吊飾」，重畫像素圖示；夜景照片描述改為「書包上掛著一個向日葵吊飾」。
+- 陳學長備註：「平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。」
+
+**GPS（估計值，待現場量測）**
+- 紅樓前廣場 25.04322, 121.53454（半徑 18 m）；圖書館前廣場 25.04318, 121.53491（18 m）；校史館 25.04306, 121.53406（plus code 7QQ32GVM+6J，30 m）。
+- 紅樓前廣場和圖書館前廣場在同一個廣場（相距約 37 m），所以半徑較小，並加上進出緩衝；同時在多個開放地點範圍內時，只顯示最近的地點為「你在這裡」。兩個廣場的正中間（各約 19 m）不算到達任何一個。
+- 沒有修改 Zack 的 `SpotProgress.cs`。注意：`SpotProgress.UnlockAllSpotsForTesting` 預設為 `true`，開啟時會忽略 GPS 距離；實地測試 GPS 前請關閉。
+- 校園地圖的四角座標已縮小到三個地點周圍（約 200 × 340 m），地圖圖釘與玩家位置都依真實座標顯示。標籤規則見下方「第二輪」。
+
+**第二輪（提交前追加修正）**
+- **校園地圖圖釘不再重疊**（Mapbox 與手繪地圖都適用）：進入地圖時自動縮放到案件圖釘之間至少相距約 72 px（最大縮放 19.5）；定位按鈕也不會縮得比這更小。縮小後兩個圖釘太近時合併成一個顯示數字的「群組圖釘」，點一下會放大並分開。名稱標籤依優先順序擺放（選取中 → 開放中 → 已完成 → 未開放），放不下時縮短成「…」或隱藏；選取中／開放中的標籤一定完整顯示。點擊時以離手指最近的圖釘為準，不會誤點到旁邊的圖釘。
+- **筆記本拖曳合成**：快速上下滑動＝捲動；按住約 0.25 秒（或直接橫向拖）＝拖動卡片。卡片影子跟著手指，經過可合成的卡片時會亮框；放開即合成，兩張卡片合成一張並有彈出動畫；放錯位置會飛回原處。原本的「選取 → 合成」照舊可用。
+- **用完的素材自動隱藏**：合成後，如果某個素材不再被任何未完成的合成、使用規則、矛盾、指認必要證據、報告欄位或未達成的條件使用，就從「證據」格子與嫌疑人卡的相關證據中隱藏（狀態仍是「已取得」）。`CombineRecipe.keepInputs` 可強制保留。收集數改為計算成品、不計被用掉的素材：v2 總數 8，一定能達到 8/8。v2 中兩半刷卡紀錄合成完整刷卡紀錄後，兩半會隱藏。
+- **除錯預設**：「完成兩個地點」之後的預設都已有完整刷卡紀錄（兩半已合成）。
+- **結果卡片的行動按鈕**：對質成功 →「好，出發！」直接開啟指認；指認成功 →「前往校史館！」開啟校園地圖並選好校史館。重看模式只有「關閉」。兩張卡片右上角都有 X，可只關閉不前進。
+- **GPS 半徑**：紅樓前廣場、圖書館前廣場改為 18 m（出範圍緩衝 9 m），校史館維持 30 m；已重新測試。
+- 尚未在實機上測試觸控拖曳與 GPS。
+
+**待組員確認**：三個地點的座標與半徑（請到現場量測）、吊飾相關文字的英文／越南文翻譯、林學姊的大張立繪目前沒有畫面使用。

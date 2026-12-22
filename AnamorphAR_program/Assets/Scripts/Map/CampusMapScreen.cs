@@ -36,6 +36,19 @@ public sealed class CampusMapScreen : MonoBehaviour
     [Tooltip("Tâm khung chỉ được kéo trong khung 4 góc khuôn viên nới thêm (m).")]
     public float panMarginMeters = 400f;
 
+    [Header("Ghim gần nhau (vụ án: 紅樓前廣場 ↔ 圖書館前廣場 ~37 m)")]
+    [Tooltip("Vào màn: zoom ít nhất tới mức các ghim vụ án cách nhau chừng này (px), không quá caseFitMaxZoom.")]
+    public float pinSeparation = 72f;
+    public float caseFitMaxZoom = 19.5f;
+    [Tooltip("Thu nhỏ mà tâm hai ghim gần hơn chừng này (px) → gom thành một ghim nhóm.")]
+    public float clusterDistance = 46f;
+    [Tooltip("Ghim nhóm dựng sẵn (ẩn khi không dùng).")]
+    public List<SpotCluster> clusters = new List<SpotCluster>();
+    [Tooltip("Nhãn ghim không đang mở / không được chọn mà không đủ chỗ: rút gọn \"…\" về bề rộng này, vẫn không đủ thì ẩn.")]
+    public float shortLabelWidth = 92f;
+    [Tooltip("Nút + / − / ⊕ (⊕ cũng zoom tới mức tách ghim).")]
+    public MapZoomControls zoomControls;
+
     [Header("Tiến độ")]
     public LocalizedText progressText;
     public RectTransform progressFill;
@@ -51,6 +64,14 @@ public sealed class CampusMapScreen : MonoBehaviour
     private bool _hasPendingView;
     private double _pendingLat, _pendingLon;
     private float _pendingZoom;
+
+    // Gom ghim: chỉ số nhóm của từng ghim (-1 = không gom), thành viên từng ghim nhóm.
+    private int[] _clusterOf = new int[0];
+    private readonly List<List<int>> _clusterMembers = new List<List<int>>();
+    private float _separationZoom; // zoom để các ghim vụ án cách nhau pinSeparation (0 = không có)
+    private readonly List<int> _labelOrder = new List<int>();
+    private readonly List<Rect> _labelObstacles = new List<Rect>();
+    private readonly List<Rect> _placedLabels = new List<Rect>();
 
     private ILocationSource Location => locationSource as ILocationSource;
     private IGeoLocationSource Geo => locationSource as IGeoLocationSource;
@@ -79,6 +100,9 @@ public sealed class CampusMapScreen : MonoBehaviour
                 tileLayer.SetLimits(viewMinZoom, viewMaxZoom, MapboxTileLayer.Expand(spots.campusMapCorners, panMarginMeters));
                 if (_hasPendingView)
                     tileLayer.SetView(_pendingLat, _pendingLon, _pendingZoom);
+                else if (TryCaseFit(out GeoQuad caseBounds, out float sepZoom))
+                    // Vụ án: khung vừa các ghim vụ án, zoom ít nhất tới mức các ghim cách nhau pinSeparation px.
+                    tileLayer.SetFitBounds(caseBounds, Mathf.Max(minZoom, sepZoom), Mathf.Max(maxZoom, sepZoom));
                 else // Khung bản đồ thật = khung 4 góc của khuôn viên trong CampusSpots (zoom tự tính, kẹp 17–18).
                     tileLayer.SetFitBounds(spots.campusMapCorners, minZoom, maxZoom);
             }
@@ -86,6 +110,12 @@ public sealed class CampusMapScreen : MonoBehaviour
             tileLayer.OnViewChanged += LayoutMarkers;
         }
         _hasPendingView = false;
+        foreach (SpotPin pin in pins)
+            if (pin != null) pin.Owner = this;
+        foreach (SpotCluster c in clusters)
+            if (c != null) c.Owner = this;
+        if (zoomControls != null)
+            zoomControls.locateZoomFloor = () => _separationZoom;
         if (sheet != null)
             sheet.HideImmediate();
         _openIndex = -1;
@@ -127,6 +157,314 @@ public sealed class CampusMapScreen : MonoBehaviour
         {
             tileLayer.OnMapChanged -= Refresh;
             tileLayer.OnViewChanged -= LayoutMarkers;
+        }
+        if (zoomControls != null)
+            zoomControls.locateZoomFloor = null;
+    }
+
+    // ---------- Ghim gần nhau ----------
+
+    /// <summary>Ghim của địa điểm vụ án (có trong kịch bản đang chạy).</summary>
+    private bool IsCasePin(int index) => spots != null && index < spots.Count && CaseSpotStates.FindLocation(spots[index]) != null;
+
+    /// <summary>
+    /// Khung vừa các ghim vụ án + mức zoom để mọi cặp ghim vụ án cách nhau ít nhất <see cref="pinSeparation"/> px
+    /// (kẹp ≤ <see cref="caseFitMaxZoom"/>). false nếu có ít hơn 2 ghim vụ án.
+    /// </summary>
+    private bool TryCaseFit(out GeoQuad bounds, out float separationZoom)
+    {
+        bounds = default;
+        separationZoom = _separationZoom = 0f;
+        var members = new List<int>();
+        for (int i = 0; i < spots.Count; i++)
+            if (IsCasePin(i))
+                members.Add(i);
+        if (members.Count < 2)
+            return false;
+        separationZoom = _separationZoom = SeparationZoom(members, pinSeparation);
+        double north = double.MinValue, south = double.MaxValue, west = double.MaxValue, east = double.MinValue;
+        foreach (int i in members)
+        {
+            north = System.Math.Max(north, spots[i].latitude);
+            south = System.Math.Min(south, spots[i].latitude);
+            west = System.Math.Min(west, spots[i].longitude);
+            east = System.Math.Max(east, spots[i].longitude);
+        }
+        bounds = new GeoQuad(north, south, west, east);
+        return true;
+    }
+
+    /// <summary>Mức zoom nhỏ nhất để mọi cặp ghim trong <paramref name="members"/> cách nhau ≥ <paramref name="pixels"/> (Web Mercator).</summary>
+    private float SeparationZoom(List<int> members, float pixels)
+    {
+        float zoom = 0f;
+        for (int a = 0; a < members.Count; a++)
+            for (int b = a + 1; b < members.Count; b++)
+            {
+                SpotData p = spots[members[a]], q = spots[members[b]];
+                WebMercator.LatLonToPixel(p.latitude, p.longitude, 0, out double px, out double py);
+                WebMercator.LatLonToPixel(q.latitude, q.longitude, 0, out double qx, out double qy);
+                double d0 = System.Math.Sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy));
+                if (d0 > 1e-9)
+                    zoom = Mathf.Max(zoom, (float)System.Math.Log(pixels / d0, 2));
+            }
+        return Mathf.Min(zoom, caseFitMaxZoom);
+    }
+
+    /// <summary>Gom các ghim quá gần nhau trên màn thành ghim nhóm (gọi sau khi đặt ghim).</summary>
+    private void UpdateClusters(int count)
+    {
+        if (_clusterOf.Length != count)
+            _clusterOf = new int[count];
+        for (int i = 0; i < count; i++)
+            _clusterOf[i] = -1;
+        foreach (List<int> m in _clusterMembers)
+            m.Clear();
+
+        int used = 0;
+        if (clusters.Count > 0)
+        {
+            // Gom bắc cầu: i gần j, j gần k → cùng nhóm.
+            for (int i = 0; i < count; i++)
+                for (int j = i + 1; j < count; j++)
+                {
+                    if (pins[i] == null || pins[j] == null)
+                        continue;
+                    if (Vector2.Distance(pins[i].transform.localPosition, pins[j].transform.localPosition) >= clusterDistance)
+                        continue;
+                    int ci = _clusterOf[i], cj = _clusterOf[j];
+                    if (ci < 0 && cj < 0)
+                    {
+                        if (used >= clusters.Count)
+                            continue; // hết ghim nhóm dựng sẵn → để nguyên
+                        while (_clusterMembers.Count <= used)
+                            _clusterMembers.Add(new List<int>());
+                        _clusterOf[i] = _clusterOf[j] = used;
+                        _clusterMembers[used].Add(i);
+                        _clusterMembers[used].Add(j);
+                        used++;
+                    }
+                    else if (ci >= 0 && cj < 0) { _clusterOf[j] = ci; _clusterMembers[ci].Add(j); }
+                    else if (cj >= 0 && ci < 0) { _clusterOf[i] = cj; _clusterMembers[cj].Add(i); }
+                    else if (ci != cj)
+                    {
+                        foreach (int k in _clusterMembers[cj]) { _clusterOf[k] = ci; _clusterMembers[ci].Add(k); }
+                        _clusterMembers[cj].Clear();
+                    }
+                }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            bool show = _clusterOf[i] < 0;
+            if (pins[i] != null && pins[i].gameObject.activeSelf != show)
+                pins[i].gameObject.SetActive(show);
+        }
+        for (int c = 0; c < clusters.Count; c++)
+        {
+            SpotCluster cluster = clusters[c];
+            if (cluster == null)
+                continue;
+            List<int> members = c < _clusterMembers.Count ? _clusterMembers[c] : null;
+            bool show = members != null && members.Count >= 2;
+            if (cluster.gameObject.activeSelf != show)
+                cluster.gameObject.SetActive(show);
+            if (!show)
+                continue;
+            Vector2 sum = Vector2.zero;
+            bool hasOpen = false;
+            foreach (int i in members)
+            {
+                sum += SpotPosition(spots[i]);
+                hasOpen |= _states[i] == SpotState.Here || _states[i] == SpotState.Clue;
+            }
+            cluster.PlaceAt(sum / members.Count);
+            cluster.Show(members.Count, hasOpen);
+            if (cluster.transform.GetSiblingIndex() != cluster.transform.parent.childCount - 1)
+                cluster.transform.SetAsLastSibling();
+        }
+    }
+
+    /// <summary>
+    /// Gắn vào nút của ghim nhóm: bản đồ thật → zoom vào giữa nhóm tới mức các ghim tách ra;
+    /// bản đồ vẽ tay (không zoom được) → mở ghim quan trọng nhất trong nhóm.
+    /// </summary>
+    public void OnClusterTapped(int clusterIndex)
+    {
+        if (clusterIndex < 0 || clusterIndex >= _clusterMembers.Count || _clusterMembers[clusterIndex].Count < 2)
+            return;
+        List<int> members = _clusterMembers[clusterIndex];
+        if (UseTiles && tileLayer.HasView)
+        {
+            double lat = 0, lon = 0;
+            foreach (int i in members)
+            {
+                lat += spots[i].latitude;
+                lon += spots[i].longitude;
+            }
+            float zoom = Mathf.Max(SeparationZoom(members, pinSeparation), tileLayer.Zoom + 1f);
+            tileLayer.AnimateTo(lat / members.Count, lon / members.Count, zoom, 0.35f);
+            return;
+        }
+        int best = members[0];
+        foreach (int i in members)
+            if (LabelPriority(i) < LabelPriority(best))
+                best = i;
+        OnPinTapped(best);
+    }
+
+    // ---------- Nhãn ----------
+
+    /// <summary>0 = đang chọn (sheet mở), 1 = đang mở (ở đây / manh mối), 2 = đã xong, 3 = khoá.</summary>
+    private int LabelPriority(int i)
+    {
+        if (i == _openIndex)
+            return 0;
+        SpotState state = i < _states.Length ? _states[i] : SpotState.Locked;
+        return state == SpotState.Here || state == SpotState.Clue ? 1 : state == SpotState.Solved ? 2 : 3;
+    }
+
+    /// <summary>Khung nhãn (trong toạ độ của lớp chứa ghim) khi đặt dưới / trên ghim với bề rộng cho trước.</summary>
+    private static Rect LabelRectAt(SpotPin pin, bool above, float width, float height)
+    {
+        var pinRect = (RectTransform)pin.transform;
+        Vector3 c = pinRect.localPosition;
+        float y = above ? c.y + pinRect.rect.yMax + 4f : c.y + pinRect.rect.yMin - 4f - height;
+        return new Rect(c.x - width * 0.5f, y, width, height);
+    }
+
+    private bool LabelFree(Rect rect, int self)
+    {
+        for (int k = 0; k < _labelObstacles.Count; k++)
+            if (k != self && _labelObstacles[k].width > 0f && rect.Overlaps(_labelObstacles[k]))
+                return false;
+        foreach (Rect placed in _placedLabels)
+            if (rect.Overlaps(placed))
+                return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Xếp nhãn ghim (bản đồ thật và vẽ tay): theo thứ tự ưu tiên, thử dưới rồi trên ghim, không đè ghim / nhãn khác.
+    /// Ghim đang chọn / đang mở luôn hiện nhãn đầy đủ; ghim khác không đủ chỗ thì rút gọn "…", vẫn không đủ thì ẩn nhãn.
+    /// Lays out pin labels in priority order: below, then above; selected / open pins always show the full name,
+    /// other pins get a shortened label or none when there is no room.
+    /// </summary>
+    private void LateUpdate()
+    {
+        int count = Mathf.Min(_states.Length, pins.Count);
+        _labelOrder.Clear();
+        _labelObstacles.Clear();
+        _placedLabels.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            bool visible = pins[i] != null && pins[i].gameObject.activeInHierarchy;
+            if (visible)
+                _labelOrder.Add(i);
+            if (!visible)
+            {
+                _labelObstacles.Add(default);
+                continue;
+            }
+            var r = (RectTransform)pins[i].transform;
+            Vector3 c = r.localPosition;
+            _labelObstacles.Add(new Rect(c.x + r.rect.xMin, c.y + r.rect.yMin, r.rect.width, r.rect.height));
+        }
+        foreach (SpotCluster cluster in clusters)
+        {
+            if (cluster == null || !cluster.gameObject.activeInHierarchy)
+                continue;
+            var r = (RectTransform)cluster.transform;
+            Vector3 c = r.localPosition;
+            _labelObstacles.Add(new Rect(c.x + r.rect.xMin, c.y + r.rect.yMin, r.rect.width, r.rect.height));
+        }
+        _labelOrder.Sort((a, b) =>
+        {
+            int pa = LabelPriority(a), pb = LabelPriority(b);
+            return pa != pb ? pa.CompareTo(pb) : a.CompareTo(b);
+        });
+
+        foreach (int i in _labelOrder)
+        {
+            SpotPin pin = pins[i];
+            Vector2 full = pin.FullLabelSize;
+            if (full.x <= 0f)
+                continue;
+            bool important = LabelPriority(i) <= 1;
+            bool placed = false;
+            foreach (float width in new[] { full.x, Mathf.Min(full.x, shortLabelWidth) })
+            {
+                if (placed || (width < full.x && important))
+                    break;
+                foreach (bool above in new[] { false, true })
+                {
+                    Rect rect = LabelRectAt(pin, above, width, full.y);
+                    if (!LabelFree(rect, i))
+                        continue;
+                    pin.SetLabel(true, above, width < full.x ? width : 0f);
+                    _placedLabels.Add(rect);
+                    placed = true;
+                    break;
+                }
+                if (Mathf.Approximately(width, full.x) && full.x <= shortLabelWidth)
+                    break; // nhãn vốn ngắn: không cần thử bản rút gọn
+            }
+            if (placed)
+                continue;
+            if (important)
+            {
+                // Ghim đang chọn / đang mở: luôn hiện đầy đủ (dưới ghim, hoặc trên nếu dưới đè nhãn đã đặt).
+                Rect below = LabelRectAt(pin, false, full.x, full.y);
+                bool above = _placedLabels.Exists(p => p.Overlaps(below));
+                pin.SetLabel(true, above, 0f);
+                _placedLabels.Add(LabelRectAt(pin, above, full.x, full.y));
+            }
+            else
+            {
+                pin.SetLabel(false, false, 0f);
+            }
+        }
+    }
+
+    // ---------- Vùng chạm ----------
+
+    /// <summary>
+    /// Lọc raycast cho ghim / ghim nhóm: vùng chạm các ghim gần nhau chồng lên nhau → chỉ ghim gần ngón tay nhất nhận
+    /// (chạm đúng nhãn của ghim nào thì ghim đó nhận).
+    /// Raycast filter: overlapping hit areas go to the pin nearest the finger (or the pin whose label was touched).
+    /// </summary>
+    public bool AcceptsTap(Component candidate, Vector2 screenPoint, Camera eventCamera)
+    {
+        if (mapArea == null)
+            return true;
+        int count = Mathf.Min(_states.Length, pins.Count);
+        for (int i = 0; i < count; i++)
+        {
+            SpotPin pin = pins[i];
+            if (pin != null && pin.gameObject.activeInHierarchy && pin.LabelVisible
+                && RectTransformUtility.RectangleContainsScreenPoint(pin.LabelRect, screenPoint, eventCamera))
+                return candidate == pin;
+        }
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(mapArea, screenPoint, eventCamera, out Vector2 local))
+            return true;
+        Component nearest = null;
+        float best = float.MaxValue;
+        for (int i = 0; i < count; i++)
+            Consider(pins[i]);
+        foreach (SpotCluster cluster in clusters)
+            Consider(cluster);
+        return nearest == null || nearest == candidate;
+
+        void Consider(Component c)
+        {
+            if (c == null || !c.gameObject.activeInHierarchy)
+                return;
+            float d = Vector2.Distance(local, c.transform.localPosition);
+            if (d < best)
+            {
+                best = d;
+                nearest = c;
+            }
         }
     }
 
@@ -185,6 +523,7 @@ public sealed class CampusMapScreen : MonoBehaviour
         int count = Mathf.Min(_states.Length, Mathf.Min(spots.Count, pins.Count));
         for (int i = 0; i < count; i++)
             pins[i].PlaceAt(SpotPosition(spots[i]));
+        UpdateClusters(count);
 
         if (playerDot != null)
         {

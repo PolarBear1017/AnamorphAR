@@ -2362,7 +2362,7 @@ public static partial class AnamorphARUIFlowBuilder
         tileLayer.attribution = AddMapAttribution(areaRect, new Vector2(1, 0), new Vector2(-10, 8));
 
         // Nút + / − / ⊕: góc phải khung khuôn viên (ngoài Pan, không dời khi kéo), trên chữ bản quyền.
-        AddMapZoomControls(areaRect, tileLayer, location, new Vector2(-10, 8 + MapAttributionHeight + 10),
+        screen.zoomControls = AddMapZoomControls(areaRect, tileLayer, location, new Vector2(-10, 8 + MapAttributionHeight + 10),
             locateMinZoom: 17f);
 
         for (int i = 0; i < spots.Count; i++)
@@ -2373,8 +2373,44 @@ public static partial class AnamorphARUIFlowBuilder
             screen.pins.Add(pin);
         }
 
+        // Ghim nhóm (thu nhỏ mà các ghim quá gần nhau), sau các ghim để nằm trên.
+        for (int i = 0; i < 2; i++)
+            screen.clusters.Add(BuildSpotCluster(pan, i, screen));
+
         screen.sheet = BuildSpotSheet(panel.transform, screen);
         return panel;
+    }
+
+    /// <summary>Ghim nhóm: đĩa Accent + số ghim (chữ Card), vòng Warm khi trong nhóm có ghim đang mở. Ẩn sẵn.</summary>
+    private static SpotCluster BuildSpotCluster(RectTransform area, int index, CampusMapScreen screen)
+    {
+        var go = new GameObject($"Spot Cluster {index}", typeof(RectTransform), typeof(Button), typeof(SpotCluster));
+        go.transform.SetParent(area, false);
+        var rect = (RectTransform)go.transform;
+        const float size = 56f;
+        rect.sizeDelta = new Vector2(size, size);
+
+        Image hit = AddHitArea(rect, Vector2.zero, new Vector2(76, 76));
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = hit;
+        button.transition = Selectable.Transition.None;
+        UnityEventTools.AddIntPersistentListener(button.onClick, screen.OnClusterTapped, index);
+
+        Image ring = AddImage(rect, "Open Ring", _circle, ThemeToken.Warm);
+        Centered(ring.rectTransform, Vector2.zero, new Vector2(size + 8, size + 8));
+        Stretch(AddImage(rect, "Disc", _circle, ThemeToken.Accent).rectTransform);
+        Inset(AddImage(rect, "Inner", _ring, ThemeToken.Card).rectTransform, 4);
+        TextMeshProUGUI count = UseBoldFont(AddText(rect, "Count", Lit("2"), 22, FontStyles.Normal));
+        Themed(count, ThemeToken.Card);
+        Stretch(count.rectTransform);
+
+        var cluster = go.GetComponent<SpotCluster>();
+        cluster.button = button;
+        cluster.countText = count;
+        cluster.openRing = ring.gameObject;
+        ring.gameObject.SetActive(false);
+        go.SetActive(false);
+        return cluster;
     }
 
     /// <summary>Ghim một điểm: 4 hình trạng thái chồng lên nhau + nhãn dưới ghim.</summary>

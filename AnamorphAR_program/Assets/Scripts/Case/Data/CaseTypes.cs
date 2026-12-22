@@ -103,11 +103,13 @@ public sealed class CaseSuspect
     public string motiveKey;
     [Tooltip("Lời khai cơ bản, công bố ngay từ đầu.")]
     public string alibiKey;
-    [Tooltip("Ghi chú 備註 trong hồ sơ sổ tay (tuỳ chọn), vd 「書包上的吊飾不見了」.")]
+    [Tooltip("Ghi chú 備註 trong hồ sơ sổ tay (tuỳ chọn), vd 「平常書包上都掛著一個很大的向日葵吊飾，今天卻沒看到。」.")]
     public string noteKey;
     public List<CaseStatement> statements = new List<CaseStatement>();
-    [Tooltip("Chân dung (để trống → D3 vẽ pixel art tạm bằng code).")]
+    [Tooltip("Chân dung lớn (對質 / 指認): ảnh nửa người 3:4, nền trong suốt. Trống → D3 vẽ pixel art tạm bằng code.")]
     public Sprite portrait;
+    [Tooltip("Chân dung nhỏ cho ô khung chữ nhật (sổ tay, thẻ 指認, báo cáo): crop đầu + vai 240 × 280. Trống → dùng portrait.")]
+    public Sprite portraitSmall;
     public bool isCulprit;
     [Tooltip("Nhãn trạng thái trong sổ tay (D2), vd 已排除 khi có 實驗室登記簿. Không luật nào đúng = 調查中.")]
     public List<SuspectStatusRule> statusRules = new List<SuspectStatusRule>();
@@ -151,7 +153,7 @@ public sealed class CaseClue
     [TextArea] public string note;
 }
 
-/// <summary>Ghép A + B → C (thứ tự A/B không quan trọng).</summary>
+/// <summary>Ghép A + B → C (thứ tự A/B không quan trọng). Sau khi ghép, A / B không còn dùng thì tự ẩn (trừ khi keepInputs).</summary>
 [Serializable]
 public sealed class CombineRecipe
 {
@@ -159,6 +161,9 @@ public sealed class CombineRecipe
     public string b;
     public string result;
     public string messageKey;
+    [Tooltip("Bật: giữ hai nguyên liệu trong sổ tay sau khi ghép. Tắt (mặc định): nguyên liệu không còn được luật nào dùng " +
+             "thì tự ẩn khỏi lưới 證據 / picker (vẫn \"đã có\"), và số \"đã thu thập\" đếm sản phẩm thay cho nguyên liệu.")]
+    public bool keepInputs;
 }
 
 /// <summary>Dùng vật phẩm X lên Y → được manh mối kết quả.</summary>
@@ -344,8 +349,10 @@ public sealed class CaseEmail
     public string bodyKey;
     [Tooltip("Các bong bóng tin nhắn, theo thứ tự.")]
     public List<string> messageKeys = new List<string>();
-    [Tooltip("Avatar người gửi (pixel). Trống → avatar tròn mặc định.")]
+    [Tooltip("Avatar người gửi (crop mặt vuông, hiện trong mask tròn). Trống → avatar tròn mặc định.")]
     public Sprite avatar;
+    [Tooltip("Avatar ở khung chat màn kết (vd 林學姊 vui). Trống → dùng avatar.")]
+    public Sprite endingAvatar;
     [Tooltip("D4: tin nhắn cảm ơn ở màn kết (mỗi khoá một bong bóng). \"%s\" trong chữ = tên thám tử đã ký.")]
     public List<string> endingMessageKeys = new List<string>();
     [Tooltip("D4: dải thời gian của khung chat màn kết, vd 「今天 23:40」.")]

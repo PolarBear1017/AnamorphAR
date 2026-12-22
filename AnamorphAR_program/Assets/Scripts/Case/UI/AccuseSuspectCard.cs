@@ -24,12 +24,13 @@ public sealed class AccuseSuspectCard : MonoBehaviour
     public void Show(ICaseState state, CaseSuspect suspect, bool selected)
     {
         SuspectId = suspect.id;
+        Sprite small = CaseRules.SmallPortrait(suspect); // crop đầu + vai nếu có, không thì chân dung lớn
         if (portrait != null)
         {
-            portrait.sprite = suspect.portrait;
-            portrait.enabled = suspect.portrait != null;
+            portrait.sprite = small;
+            portrait.enabled = small != null;
         }
-        if (portraitPlaceholder != null) portraitPlaceholder.SetActive(suspect.portrait == null);
+        if (portraitPlaceholder != null) portraitPlaceholder.SetActive(small == null);
         if (nameText != null) nameText.text = LocalizationManager.Get(suspect.nameKey);
         if (roleText != null) roleText.text = LocalizationManager.Get(suspect.roleKey);
 

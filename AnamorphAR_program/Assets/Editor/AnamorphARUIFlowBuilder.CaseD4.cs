@@ -123,14 +123,14 @@ public static partial class AnamorphARUIFlowBuilder
         // Sân khấu (rung khi 「就是你！」): nền quảng trường + lớp tối + chân dung lớn (chỉ hiện khi có thoại).
         var stage = (RectTransform)CreateRect("Stage", overlay.transform).transform;
         Stretch(stage);
-        Image bg = AddFixedImage(stage, "Background", CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaDarkPath), Color.white);
+        Image bg = AddFixedImage(stage, "Background", CaseRealPortraits.PlazaDark, Color.white);
         Centered(bg.rectTransform, Vector2.zero, new Vector2(390, 844));
         var fitter = bg.gameObject.AddComponent<AspectRatioFitter>();
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         fitter.aspectRatio = 96f / 200f;
         Image dim = AddFixedImage(stage, "Dim", null, new Color(0, 0, 0, 0.45f));
         Stretch(dim.rectTransform);
-        Image portrait = AddFixedImage(stage, "Portrait", CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PortraitPath("sus_chen")), Color.white);
+        Image portrait = AddFixedImage(stage, "Portrait", CaseRealPortraits.ChenPreview, Color.white);
         portrait.preserveAspect = true;
         SetRect(portrait.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0), new Vector2(0, -150), new Vector2(32 * 8, 36 * 8));
         portrait.gameObject.SetActive(false);
@@ -282,8 +282,8 @@ public static partial class AnamorphARUIFlowBuilder
         screen.replayTag = replay;
         screen.stepCounter = stepCounter;
         screen.background = bg;
-        screen.backgroundLight = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaLightPath);
-        screen.backgroundDark = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.PlazaDarkPath);
+        screen.backgroundLight = CaseRealPortraits.PlazaLight;
+        screen.backgroundDark = CaseRealPortraits.PlazaDark;
         screen.stepTitle = stepTitle;
         screen.stepHint = hint;
         screen.stepShade = stepShade.gameObject;
@@ -301,6 +301,7 @@ public static partial class AnamorphARUIFlowBuilder
         screen.dialogRoot = dialogRoot;
         screen.portrait = portrait;
         screen.portraitRect = portrait.rectTransform;
+        AddPortraitFit(portrait, (RectTransform)dialogRoot.transform.Find("Dialog Box"), top.rectTransform);
         screen.speakerTag = tag;
         screen.speakerName = speaker;
         screen.speakerFit = speakerFit;
@@ -316,6 +317,18 @@ public static partial class AnamorphARUIFlowBuilder
         screen.resultReportButton = resultReport;
         overlay.SetActive(false);
         return screen;
+    }
+
+    /// <summary>
+    /// Chân dung lớn của 對質 / 指認: đúng tỉ lệ sprite, đáy chạm mép trên hộp thoại, không quá dưới thanh tiêu đề
+    /// (PortraitStageFit tính lại khi bố cục đổi). Gắn lên object "Portrait" có sẵn, không đổi tên.
+    /// </summary>
+    private static void AddPortraitFit(Image portrait, RectTransform dialogBox, RectTransform topLimit)
+    {
+        var fit = portrait.gameObject.AddComponent<PortraitStageFit>();
+        fit.dialogBox = dialogBox;
+        fit.topLimit = topLimit;
+        portrait.preserveAspect = true;
     }
 
     /// <summary>Khung chân dung pixel (portrait_frame 9-slice) + chân dung + hình tạm. Trả về (chân dung, hình tạm).</summary>
@@ -490,7 +503,18 @@ public static partial class AnamorphARUIFlowBuilder
         EnableAutoSize(reportLabel, 12, 17);
         report.gameObject.SetActive(false);
         reportButton = report.gameObject;
+        // 「前往校史館！」: chỉ đúng lần đầu → bản đồ khuôn viên, chọn sẵn ghim (chữ đặt lúc chạy theo tên địa điểm).
+        Button go = CreateRaisedButton(paper.transform, "Go Button", 52, PrimaryStyle, screen.GoToNextLocation, out RectTransform goContent);
+        TextMeshProUGUI goLabel = UseBoldFont(AddText(goContent, "Label", Lit(""), 17, FontStyles.Normal));
+        Themed(goLabel, ThemeToken.BtnFg);
+        Inset(goLabel.rectTransform, 10);
+        EnableAutoSize(goLabel, 12, 17);
+        go.gameObject.SetActive(false);
+        screen.resultGoButton = go.gameObject;
+        screen.resultGoLabel = goLabel;
         AddMenuButton(paper.transform, "Close Button", 48, SheetOutlineStyle, screen.Close, K("nb_close"), 16, ThemeToken.Ink);
+        screen.resultCloseButton = paper.transform.Find("Close Button").gameObject;
+        AddCardDismiss(paper.transform, screen.Close);
 
         scrim.gameObject.SetActive(false);
         return scrim.gameObject;
@@ -785,7 +809,7 @@ public static partial class AnamorphARUIFlowBuilder
         AddTapButton(chatBg, end.OnTapped);
         var header = (RectTransform)CreateRect("Header", chatPage).transform;
         SetRect(header, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-2 * Margin, 52));
-        Sprite avatarSprite = CaseD3SpriteGenerator.Load(CaseD3SpriteGenerator.HelperAvatarPath);
+        Sprite avatarSprite = CaseRealPortraits.HelperEndingAvatarPreview; // 林學姊 vui (CaseEmail.endingAvatar)
         Image avatar = BuildChatAvatar(header, "Avatar", 44, avatarSprite);
         SetRect(avatar.transform.parent as RectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(44, 44));
         TextMeshProUGUI chatName = UseBoldFont(AddText(header, "Sender", Lit(""), 18, FontStyles.Normal));
