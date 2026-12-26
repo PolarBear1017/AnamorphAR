@@ -109,7 +109,7 @@ jobs:
         run: |
           test ! -e "$PROJECT/Assets/Editor/MobileBuild.cs"
           cp ci/mobile/MobileBuild.cs "$PROJECT/Assets/Editor/"
-          if [[ "$TARGET" == Android && "$VARIANT" == ar ]]; then
+          if [[ "$TARGET" == Android ]]; then
             sed -i '1i#define FIRSTLIGHT_ARCORE' "$PROJECT/Assets/Editor/MobileBuild.cs"
             file="$PROJECT/Packages/manifest.json"
             jq '.dependencies["com.unity.xr.arcore"] = .dependencies["com.unity.xr.arfoundation"]' "$file" > manifest.tmp

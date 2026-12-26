@@ -22,6 +22,13 @@
 | 測相機和平面 | `ar`，單獨載入 `ARPlaneTest.unity` | 掃描明亮、有紋理的桌面，點一下放方塊，再移動手機看位置是否穩定。 |
 | 測關卡 | `game`，沿用 Build Settings 已勾選的場景 | 目前入口是 `TestScene_UI_Integration.unity`。確認文字、地圖、錯視碎片、解謎與進度。 |
 
+**遊戲版體感測試**（需支援 ARKit 或 ARCore 的實機）
+
+1. 進入 3D 關卡、關閉教學，將手機朝向前方，按「啟用體感」並允許相機。面向光線充足、有紋理的環境，緩慢移動手機直到按鈕顯示「關閉體感」。畫面仍顯示遊戲場景。
+2. 向右轉、抬頭，再回到原姿勢，確認鏡頭跟著轉動並回到原視角。在空曠處向右側移半公尺，確認近物相對遠物向左移。預設每公尺對應 1 Unity 單位。舉高手機也會提高視點。
+3. 左半邊拖曳可以繼續走位，右半邊雙指上下調高度。「重設視角」回到關卡起始鏡頭並以當下手機姿勢校正。按「關閉體感」後，右半邊單指恢復轉向。
+4. 開啟暫停選單後移動手機，恢復時確認畫面沒有跳動。追蹤中斷時可用觸控繼續玩，若顯示「重試體感」，先確認系統相機權限。
+
 兩版可以並存，遊戲畫面不會自動切到平面偵測。測試時記下平台、版別、版本、手機型號、OS 和 Git SHA。升級前先記一筆遊戲進度，測試過程保留舊 App。
 
 ### iPhone 先試手動安裝
@@ -49,7 +56,7 @@
 
 Git 根目錄是 `AnamorphAR`，Unity 子目錄是 `AnamorphAR_program`。目前為 Public，預設分支 `main`，現有紀錄以 PR 合併為主。基準是 `937d14f`、Unity 6000.6.7f1、URP 17.6.0、AR Foundation / ARKit 6.6.2。初查沒有 Actions、子模組、LFS pointers 或 .gitattributes，最大 Git 物件約 16 MiB。Actions checkout 已開 LFS，以後加入 LFS 要一併確認流量及儲存預算。
 
-- Android 目前最低 API 26，原本採 IL2CPP、ARM64，無固定自訂簽章。AR 測試建置會在獨立 checkout 加入與 AR Foundation 同版的 Google ARCore XR Plugin、啟用 loader 和 OpenGLES3。遊戲版沿用原本的 XR 設定。要讓組員從 Editor 長期開發 ARCore，另用 PR 把已實測的 manifest、lock 和 Android XR 設定納入主專案。
+- Android 目前最低 API 26，原本採 IL2CPP、ARM64，無固定自訂簽章。Android 的 `game` 與 `ar` 建置都會在獨立 checkout 加入與 AR Foundation 同版的 Google ARCore XR Plugin、啟用 loader 和 OpenGLES3。要讓組員從 Editor 長期開發 ARCore，另用 PR 把已實測的 manifest、lock 和 Android XR 設定納入主專案。
 - iOS 使用實機 SDK、arm64、最低 iOS 15。專案已有 ARKit Loader、啟動時初始化、相機用途、背景 Renderer 和 `UNITY_XR_ARKIT_LOADER_ENABLED`。CI 加入地圖位置說明，沿用現有 iOS 原型與遊戲各自的 Bundle ID。遊戲的權限介面及系統實際彈窗要分別驗收。
 - `ci/mobile/MobileBuild.cs` 只在獨立副本放入 Assets/Editor。會設定測試名稱、識別碼、版本及目標平台，請勿在團隊的原工作樹直接執行。ARM64 實機包保留原生 XR 外掛。
 

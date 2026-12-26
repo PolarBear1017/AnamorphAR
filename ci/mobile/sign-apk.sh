@@ -19,12 +19,10 @@ unset ANDROID_KEYSTORE_B64
 "$tools/aapt" dump badging "$input" > "$work/manifest"
 grep -F "package: name='$package' versionCode='$version' versionName='0.1.$version'" "$work/manifest"
 grep -F "arm64-v8a" "$work/manifest"
-if [[ $3 == ar ]]; then
-  grep -F android.permission.CAMERA "$work/manifest"
-  unzip -Z1 "$input" > "$work/files"
-  grep -Fx lib/arm64-v8a/libUnityARCore.so "$work/files"
-  grep -Fx lib/arm64-v8a/libarcore_sdk_c.so "$work/files"
-fi
+grep -F android.permission.CAMERA "$work/manifest"
+unzip -Z1 "$input" > "$work/files"
+grep -Fx lib/arm64-v8a/libUnityARCore.so "$work/files"
+grep -Fx lib/arm64-v8a/libarcore_sdk_c.so "$work/files"
 "$tools/zipalign" -P 16 -f 4 "$input" "$work/aligned.apk"
 "$tools/apksigner" sign --ks "$work/test.p12" --ks-key-alias firstlight \
   --ks-pass env:ANDROID_STORE_PASSWORD --key-pass env:ANDROID_STORE_PASSWORD \

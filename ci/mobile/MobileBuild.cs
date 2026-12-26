@@ -52,7 +52,9 @@ public static class MobileBuild
 
         PlayerSettings.bundleVersion = "0.1." + number;
         PlayerSettings.productName = ar ? "First Light AR" : "First Light";
-        PlayerSettings.iOS.cameraUsageDescription = "使用相機偵測平面，讓你在實景中放置物件。";
+        PlayerSettings.iOS.cameraUsageDescription = ar
+            ? "使用相機偵測平面，讓你在實景中放置物件。"
+            : "開啟體感時，使用相機追蹤手機的位置與角度，讓你移動和轉動遊戲視角。";
         PlayerSettings.iOS.locationUsageDescription = "使用你的位置在遊戲地圖上顯示所在位置。";
 
         string output;
@@ -66,12 +68,9 @@ public static class MobileBuild
             PlayerSettings.Android.useCustomKeystore = false; // The signing job replaces this debug signature.
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
-            if (ar)
-            {
-                PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);
-                PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.OpenGLES3 });
-                EnableARCore();
-            }
+            PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);
+            PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.OpenGLES3 });
+            EnableARCore();
             output = "Builds/Android/FirstLight.apk";
         }
         else
