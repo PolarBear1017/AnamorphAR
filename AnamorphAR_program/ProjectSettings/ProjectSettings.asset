@@ -535,7 +535,7 @@ PlayerSettings:
   enableInternalProfiler: 0
   logObjCUncaughtExceptions: 1
   enableCrashReportAPI: 0
-  cameraUsageDescription: The camera detects surfaces so you can place objects in AR.
+  cameraUsageDescription: The camera tracks your movement and rotation to control the game view or detect surfaces in AR.
   locationUsageDescription: 
   microphoneUsageDescription: 
   bluetoothUsageDescription: 
