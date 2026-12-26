@@ -18,6 +18,62 @@ fail() {
     exit 1
 }
 
+step() {
+    printf '\n[%s/6] %s（累計 %d 分 %02d 秒）\n' "$1" "$2" "$((SECONDS / 60))" "$((SECONDS % 60))"
+}
+
+# Keep verbose tool output in the logs. Only show recognizable build tasks.
+watch_progress() {
+    local log=$1 started=$SECONDS size=0 modified=0 previous='' elapsed task=''
+    while sleep 10; do
+        elapsed=$((SECONDS - started))
+        printf '  已執行 %d 分 %02d 秒' "$((elapsed / 60))" "$((elapsed % 60))"
+        if [[ -n "$log" ]]; then
+            read -r size modified < <(stat -f '%z %m' "$log" 2>/dev/null || echo '0 0')
+            if [[ "$size" != "$previous" && "$size" -gt 0 ]]; then
+                previous=$size
+                task=$(tail -c 65536 "$log" | awk '
+                    /^Importing / { task="Unity 匯入資源" }
+                    /^Processing assembly / { task="Unity 處理程式集" }
+                    /^Compiling / { task=substr($0,1,80) }
+                    /^CompileC / { sub(/^.*\//, "", $3); task="Xcode 編譯 " $3 }
+                    /^PhaseScriptExecution / { task="Xcode 執行建置腳本" }
+                    /^Ld / { task="Xcode 連結程式" }
+                    /^GenerateDSYMFile / { task="產生除錯符號（dSYM）" }
+                    /^CodeSign / { task="簽署 App 或框架" }
+                    END { print task }
+                ')
+            fi
+            if [[ -n "$task" ]]; then printf '｜%s' "$task"; fi
+            if [[ "$size" == 0 ]]; then
+                printf '｜等待日誌寫入'
+            else
+                printf '｜日誌 %d 秒前更新' "$(( $(date +%s) - modified ))"
+            fi
+        fi
+        printf '\n'
+    done
+}
+
+monitor=''
+stop_progress() {
+    if [[ -n "$monitor" ]]; then
+        kill "$monitor" 2>/dev/null || true
+        wait "$monitor" 2>/dev/null || true
+        monitor=''
+    fi
+}
+
+with_progress() {
+    local log=$1 status=0
+    shift
+    watch_progress "$log" >&3 &
+    monitor=$!
+    "$@" || status=$?
+    stop_progress
+    return "$status"
+}
+
 device=''
 team=${FIRST_LIGHT_IOS_TEAM:-}
 while [[ $# -gt 0 ]]; do
@@ -41,8 +97,10 @@ editor_dir=$(cd "$(dirname "$unity")/../../.." && pwd) || fail "Unity $version w
 [[ -d "$editor_dir/PlaybackEngines/iOSSupport" ]] || fail "Install iOS Build Support for Unity $version in Unity Hub."
 
 logs=$(mktemp -d "${TMPDIR:-/tmp}/first-light-logs.XXXXXX")
+# Keep progress visible even when the command redirects both streams to a log.
+exec 3>&1
 printf 'Logs: %s\n' "$logs"
-printf 'Checking connected iPhones...\n'
+step 1 '檢查 iPhone 和簽署憑證'
 xcrun xcdevice list --timeout 5 > "$logs/devices.json" 2> "$logs/devices.log" ||
     fail "Xcode could not list devices. Open Xcode, then check the USB connection and pairing."
 device=$(xcrun python3 - "$logs/devices.json" "$device" <<'PY'
@@ -102,19 +160,20 @@ fi
 [[ "$team" =~ ^[A-Z0-9]{10}$ ]] || fail "Expected a 10-character Apple Team ID."
 
 work=$(mktemp -d /private/tmp/first-light-deploy.XXXXXX)
-trap 'rm -rf -- "$work"' EXIT
+trap 'stop_progress; rm -rf -- "$work"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-printf 'Copying current Unity project to local storage...\n'
+step 2 '複製 Unity 專案到本機'
 mkdir "$work/project"
 for directory in Assets Packages ProjectSettings; do
-    ditto "$project/$directory" "$work/project/$directory"
+    printf '  %s\n' "$directory"
+    with_progress '' ditto "$project/$directory" "$work/project/$directory"
 done
 cp "$script_dir/MobileBuild.cs" "$work/project/Assets/Editor/MobileBuild.cs"
 
-printf 'Exporting First Light from Unity...\n'
-if ! "$unity" -batchmode -nographics -quit -projectPath "$work/project" \
+step 3 'Unity 匯出 First Light'
+if ! with_progress "$logs/unity.log" "$unity" -batchmode -nographics -quit -projectPath "$work/project" \
     -buildTarget iOS -executeMethod MobileBuild.Run -mobileVariant game \
     -mobileNumber "$(date +%s)" -logFile "$logs/unity.log"; then
     tail -n 30 "$logs/unity.log" >&2 || true
@@ -123,8 +182,8 @@ fi
 xcode_project="$work/project/Builds/iOS/Unity-iPhone.xcodeproj"
 [[ -f "$xcode_project/project.pbxproj" ]] || fail "Unity did not export the Xcode project. See $logs/unity.log"
 
-printf 'Building and signing for iPhone...\n'
-if ! xcodebuild -project "$xcode_project" -scheme Unity-iPhone \
+step 4 'Xcode 編譯與簽署'
+if ! with_progress "$logs/xcode.log" xcodebuild -project "$xcode_project" -scheme Unity-iPhone \
     -configuration Release -destination "platform=iOS,id=$device" \
     -derivedDataPath "$work/derived" -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
     DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic COMPILER_INDEX_STORE_ENABLE=NO \
@@ -140,14 +199,16 @@ bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist
 [[ "$bundle" == com.anamorphar.firstlight ]] || fail "Unexpected bundle identifier: $bundle"
 codesign --verify --strict "$app"
 
-printf 'Installing First Light...\n'
-if ! xcrun devicectl device install app --device "$device" "$app" > "$logs/install.log" 2>&1; then
+step 5 '安裝 First Light 到 iPhone'
+if ! with_progress "$logs/install.log" xcrun devicectl device install app --device "$device" "$app" > "$logs/install.log" 2>&1; then
     cat "$logs/install.log" >&2
     fail "Installation failed. See $logs/install.log"
 fi
-printf 'First Light installed. Opening it on iPhone...\n'
-if ! xcrun devicectl device process launch --device "$device" --terminate-existing "$bundle" > "$logs/launch.log" 2>&1; then
+printf 'First Light installed.\n'
+step 6 '在 iPhone 上開啟 First Light'
+if ! with_progress "$logs/launch.log" xcrun devicectl device process launch --device "$device" --terminate-existing "$bundle" > "$logs/launch.log" 2>&1; then
     cat "$logs/launch.log" >&2
     fail "First Light was installed, but iOS declined automatic launch. Try opening it from the iPhone Home Screen. See $logs/launch.log"
 fi
 printf 'First Light installed and launched.\n'
+printf '部署完成，共花了 %d 分 %02d 秒。\n' "$((SECONDS / 60))" "$((SECONDS % 60))"
