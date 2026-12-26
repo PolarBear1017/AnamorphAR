@@ -1,0 +1,243 @@
+name: Mobile tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 要建置的平台
+        type: choice
+        options: [iOS, Android, both]
+        required: true
+      variant:
+        description: ar 測平面偵測，game 測遊戲
+        type: choice
+        options: [ar, game]
+        required: true
+      distribute:
+        description: 將 Android 版發給 firstlight-team
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firstlight-mobile
+  cancel-in-progress: false
+
+env:
+  PROJECT: AnamorphAR_program
+  VARIANT: ${{ inputs.variant || 'game' }}
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false && github.repository == 'PolarBear1017/AnamorphAR'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+      number: ${{ steps.plan.outputs.number }}
+    steps:
+      - name: Require explicit approval for publicly readable test artifacts
+        env:
+          APPROVED: ${{ vars.MOBILE_PUBLIC_ARTIFACTS }}
+        run: |
+          if [[ "$APPROVED" != approved ]]; then
+            echo "::error::Read Document/Mobile-CI.md before allowing public test artifacts."
+            exit 1
+          fi
+      - id: plan
+        env:
+          PLATFORM: ${{ inputs.platform || 'both' }}
+        run: |
+          set -eu
+          case "$PLATFORM" in
+            both) targets='["iOS","Android"]' ;;
+            Android|iOS) targets="[\"$PLATFORM\"]" ;;
+            *) exit 2 ;;
+          esac
+          [[ "$VARIANT" == ar || "$VARIANT" == game ]]
+          # Only a fresh dispatch can publish a newer version.
+          echo "number=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_OUTPUT"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  unity:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: mobile-unity
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          lfs: true
+          sparse-checkout: |
+            AnamorphAR_program
+            ci/mobile
+      - name: Check prerequisites
+        env:
+          LICENSE: ${{ secrets.UNITY_LICENSE }}
+          ACCOUNT: ${{ secrets.UNITY_EMAIL }}
+          PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          test -n "$ACCOUNT" && test -n "$PASSWORD" && [[ "$LICENSE" == *DeveloperData* ]] || {
+            echo "::error::Check mobile-unity secrets and Unity Personal activation."
+            exit 1
+          }
+          grep -qx 'm_EditorVersion: 6000.6.7f1' "$PROJECT/ProjectSettings/ProjectVersion.txt"
+          git lfs fsck --pointers
+      - name: Reserve space for Unity and IL2CPP on the disposable Linux VM
+        if: runner.environment == 'github-hosted'
+        run: |
+          # GameCI supplies its own Android SDK inside the container.
+          if (( $(df -Pk . | awk 'NR==2 {print $4}') < 36000000 )); then
+            sudo rm -rf /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc
+          fi
+          df -h .
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: AnamorphAR_program/Library
+          key: mobile-${{ matrix.target }}-${{ env.VARIANT }}-${{ hashFiles('AnamorphAR_program/ProjectSettings/ProjectVersion.txt', 'AnamorphAR_program/Packages/*.json', 'ci/mobile/MobileBuild.cs') }}
+      - name: Prepare isolated Unity project
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          test ! -e "$PROJECT/Assets/Editor/MobileBuild.cs"
+          cp ci/mobile/MobileBuild.cs "$PROJECT/Assets/Editor/"
+          if [[ "$TARGET" == Android && "$VARIANT" == ar ]]; then
+            sed -i '1i#define FIRSTLIGHT_ARCORE' "$PROJECT/Assets/Editor/MobileBuild.cs"
+            file="$PROJECT/Packages/manifest.json"
+            jq '.dependencies["com.unity.xr.arcore"] = .dependencies["com.unity.xr.arfoundation"]' "$file" > manifest.tmp
+            mv manifest.tmp "$file"
+          fi
+      - name: Export player
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          cliVersion: v0.1.86
+          projectPath: AnamorphAR_program
+          targetPlatform: ${{ matrix.target }}
+          customImage: ${{ matrix.target == 'iOS' && 'unityci/editor@sha256:c44ac7b6e9414d04651e154483eb29ab17a2dae2b890563d2fb04baa086aa531' || 'unityci/editor@sha256:dab2a408a7d7532af0d1f12e8138a861fa591e8254d9e84e38f52efca26981ab' }}
+          allowDirtyBuild: true
+          versioning: None
+          buildMethod: MobileBuild.Run
+          customParameters: -mobileVariant ${{ env.VARIANT }} -mobileNumber ${{ needs.plan.outputs.number }}
+      - name: Prepare transfer
+        working-directory: AnamorphAR_program/Builds
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [[ "$TARGET" == iOS ]]; then
+            grep -q libUnityARKit.a iOS/Unity-iPhone.xcodeproj/project.pbxproj
+            tar -cf "$RUNNER_TEMP/iOS.tar" iOS
+          else
+            cp Android/FirstLight.apk "$RUNNER_TEMP/Android.apk"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: transfer-${{ matrix.target }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.target }}.${{ matrix.target == 'iOS' && 'tar' || 'apk' }}
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+
+  iphone:
+    needs: [plan, unity]
+    if: always() && !cancelled() && needs.unity.result != 'skipped' && contains(needs.plan.outputs.targets, 'iOS')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: ci/mobile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: transfer-iOS-${{ github.run_attempt }}
+      - name: Compile and check unsigned IPA
+        run: |
+          tar -xf iOS.tar
+          rm iOS.tar
+          xcodebuild -version
+          bash ci/mobile/iphone.sh iOS dist "$VARIANT" ${{ needs.plan.outputs.number }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: iPhone-${{ env.VARIANT }}-${{ needs.plan.outputs.number }}-${{ github.run_attempt }}
+          path: dist/FirstLight.ipa
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+
+  android:
+    needs: [plan, unity]
+    if: always() && !cancelled() && needs.unity.result != 'skipped' && contains(needs.plan.outputs.targets, 'Android')
+    environment: mobile-android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: ci/mobile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: transfer-Android-${{ github.run_attempt }}
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: bash ci/mobile/sign-apk.sh Android.apk FirstLight.apk "$VARIANT" ${{ needs.plan.outputs.number }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Android-${{ env.VARIANT }}-${{ needs.plan.outputs.number }}-${{ github.run_attempt }}
+          path: FirstLight.apk
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+
+  firebase:
+    needs: [plan, android]
+    if: ${{ !cancelled() && needs.android.result == 'success' && inputs.distribute && github.run_attempt == 1 }}
+    permissions:
+      contents: read
+      id-token: write
+    environment: mobile-firebase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: ci/mobile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Android-${{ env.VARIANT }}-${{ needs.plan.outputs.number }}-${{ github.run_attempt }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund firebase-tools@16.0.1
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_PUBLISHER }}
+      - name: Notify firstlight-team
+        env:
+          AR_ID: ${{ vars.FIREBASE_AR_ID }}
+          GAME_ID: ${{ vars.FIREBASE_GAME_ID }}
+        run: |
+          APP_ID="$GAME_ID"
+          if [[ "$VARIANT" == ar ]]; then APP_ID="$AR_ID"; fi
+          [[ "$APP_ID" == 1:685177015842:android:* ]]
+          "$RUNNER_TEMP/tools/node_modules/.bin/firebase" appdistribution:distribute FirstLight.apk \
+            --project firstlight-mobile --app "$APP_ID" --groups firstlight-team \
+            --release-notes "First Light $VARIANT · 0.1.${{ needs.plan.outputs.number }} · $GITHUB_SHA" --non-interactive

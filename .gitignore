@@ -15,3 +15,14 @@ Blender/Backups/
 # Python 產生的快取
 __pycache__/
 *.pyc
+
+# Mobile test outputs and local signing material
+*.apk
+*.aab
+*.ipa
+*.mobileprovision
+*.ulf
+*.mobiledevicepairing
+gha-creds-*.json
+*-firebase-adminsdk-*.json
+*.keystore.b64
