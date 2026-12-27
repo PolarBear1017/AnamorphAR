@@ -174,7 +174,7 @@ cp "$script_dir/MobileBuild.cs" "$work/project/Assets/Editor/MobileBuild.cs"
 
 step 3 'Unity 匯出 First Light'
 if ! with_progress "$logs/unity.log" "$unity" -batchmode -nographics -quit -projectPath "$work/project" \
-    -buildTarget iOS -executeMethod MobileBuild.Run -mobileVariant game \
+    -buildTarget iOS -executeMethod MobileBuild.Run -mobileVariant game -mobileDevelopment \
     -mobileNumber "$(date +%s)" -logFile "$logs/unity.log"; then
     tail -n 30 "$logs/unity.log" >&2 || true
     fail "Unity export failed. See $logs/unity.log"
