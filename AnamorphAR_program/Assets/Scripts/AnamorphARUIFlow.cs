@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -128,8 +129,32 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
         Show(UIScreen.Success);
     }
 
-    /// <summary>Chạm Splash: đi tới bước đầu tiên chưa xong (xem ShowNextOnboardingStep).</summary>
-    public void ContinueFromSplash() => ShowNextOnboardingStep();
+    /// <summary>Thời gian tối đa chờ Firebase ở Splash (giây). Quá hạn thì sang bước tiếp theo, không kẹt.</summary>
+    private const float AuthWaitSeconds = 5f;
+    private bool _waitingForAuth;
+
+    /// <summary>
+    /// Chạm Splash: đi tới bước đầu tiên chưa xong (xem ShowNextOnboardingStep).
+    /// Trên điện thoại chờ Firebase một chút để biết người chơi đã đăng nhập chưa.
+    /// </summary>
+    public void ContinueFromSplash()
+    {
+        if (!AuthService.IsReal || AuthService.IsReady || AuthService.InitFailed)
+            ShowNextOnboardingStep();
+        else if (!_waitingForAuth)
+            StartCoroutine(ContinueWhenAuthReady());
+    }
+
+    private IEnumerator ContinueWhenAuthReady()
+    {
+        _waitingForAuth = true;
+        float deadline = Time.realtimeSinceStartup + AuthWaitSeconds;
+        while (!AuthService.IsReady && !AuthService.InitFailed && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        _waitingForAuth = false;
+        if (Current == UIScreen.Splash)
+            ShowNextOnboardingStep();
+    }
 
     /// <summary>
     /// Các bước mở app (UI_Handoff_A.md mục 2): Chọn ngôn ngữ → Xin quyền → Đăng nhập → Bắt đầu.
@@ -145,9 +170,10 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
         Show(next);
     }
 
-    /// <summary>Cài đặt → Đăng xuất: quên đăng nhập, về màn Đăng nhập.</summary>
+    /// <summary>Cài đặt → Đăng xuất: đăng xuất Firebase thật (trên điện thoại), về màn Đăng nhập.</summary>
     public void SignOut()
     {
+        AuthService.SignOut();
         PlayerProgress.SetSignedIn(false);
         _history.Clear();
         SetScreen(UIScreen.Login, remember: false);
@@ -161,6 +187,7 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     public void SimulateFirstLaunch()
     {
         LocalizationManager.ResetFirstLaunch();
+        AuthService.SignOut();       // phiên Firebase thật (trên điện thoại)
         PlayerProgress.ResetAll();   // quyền, đăng nhập, tutorialSeen
         SpotProgress.ResetAll();     // điểm đã giải
         ArtNames.ResetAll();         // tên tranh đã đặt

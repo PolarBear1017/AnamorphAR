@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: GoogleSignInNativeSettings
   m_EditorClassIdentifier: Assembly-CSharp::GoogleSignInNativeSettingsSO
   webClientId: 848136861983-5o9ntj650co6tesnmr4c2cq3bo0h3m3i.apps.googleusercontent.com
-  iosClientId: YOUR_IOS_CLIENT_ID_HERE
-  iosReversedClientId: YOUR_REVERSED_IOS_CLIENT_ID_HERE
+  iosClientId: 848136861983-kqv5bl9mrdg0lk186cftce7djsrq72p9.apps.googleusercontent.com
+  iosReversedClientId: com.googleusercontent.apps.848136861983-kqv5bl9mrdg0lk186cftce7djsrq72p9

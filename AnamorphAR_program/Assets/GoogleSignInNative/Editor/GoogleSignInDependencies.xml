@@ -13,9 +13,12 @@ See the License for the specific language governing permissions and
 limitations under the License. -->
 
 <dependencies>
-  <iosPods>
-    <iosPod name="GoogleSignIn" version="~> 10.0.0" />
-  </iosPods>
+  <!-- MODIFIED by the First Light team (original: siwg-mobile-unity-plugin at 7ed8334, CocoaPods "GoogleSignIn ~> 10.0.0").
+       Swift Package instead of a pod, so ci/mobile/deploy-iphone.sh can keep building Unity-iPhone.xcodeproj.
+       Keep 10.1.0 or later: 10.0.0 needs app-check 11.x, Firebase 13.1.1 needs 12.x. -->
+  <remoteSwiftPackage url="https://github.com/google/GoogleSignIn-iOS.git" version="10.1.0">
+    <swiftPackage name="GoogleSignIn"/>
+  </remoteSwiftPackage>
 
 <androidPackages>
   <androidPackage spec="androidx.credentials:credentials:1.3.0" />

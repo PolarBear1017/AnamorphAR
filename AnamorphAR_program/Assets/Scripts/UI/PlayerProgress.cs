@@ -23,8 +23,8 @@ public static class PlayerProgress
     /// <summary>Đã qua màn Xin quyền (dù người chơi cho phép hay từ chối).</summary>
     public static bool PermissionAsked => PlayerPrefs.GetInt(PermissionAskedKey, 0) == 1;
 
-    /// <summary>Đã đăng nhập (hiện là đăng nhập giả lập).</summary>
-    public static bool SignedIn => PlayerPrefs.GetInt(SignedInKey, 0) == 1;
+    /// <summary>Đã đăng nhập. Trên điện thoại: theo phiên Firebase thật; trong Editor: cờ của đăng nhập giả lập.</summary>
+    public static bool SignedIn => AuthService.IsReal ? AuthService.IsSignedIn : PlayerPrefs.GetInt(SignedInKey, 0) == 1;
 
     public static void MarkPermissionAsked()
     {
@@ -32,6 +32,7 @@ public static class PlayerProgress
         PlayerPrefs.Save();
     }
 
+    /// <summary>Cờ của đăng nhập giả lập, chỉ có tác dụng trong Editor.</summary>
     public static void SetSignedIn(bool signedIn)
     {
         PlayerPrefs.SetInt(SignedInKey, signedIn ? 1 : 0);

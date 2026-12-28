@@ -14,6 +14,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+// MODIFIED by the First Light team. Original: googlesamples/siwg-mobile-unity-plugin at 7ed8334.
+// Removed one extra closing brace inside "if (error)" in _IOSGoogleSignIn_SignIn: it ended the completion
+// block early, so the file did not compile. "return;" must stay inside "if (error)".
+
 #import <Foundation/Foundation.h>
 #import <GoogleSignIn/GoogleSignIn.h>
 #import <UIKit/UIKit.h>
@@ -71,7 +75,6 @@ void _IOSGoogleSignIn_SignIn() {
       if (error) {
           UnitySendMessage(kUnityGameObjectName, "HandleSignInError",
                            error.localizedDescription.UTF8String);
-        }
         return;
       }
 
