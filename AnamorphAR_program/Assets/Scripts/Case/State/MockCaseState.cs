@@ -41,6 +41,8 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         public int wrongAccuse;
         public float playSeconds;
         public string detectiveName;
+        /// <summary>第幾輪調查：每次「從頭開始調查」或因版本太舊而重新開始時 +1。舊存檔沒有 → 0。</summary>
+        public int runNumber;
     }
 
     public CaseScenario scenario;
@@ -63,6 +65,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
 
     private void Awake()
     {
+        CloudSync.CaptureCaseBeforeReset(PlayerPrefs.GetString(PrefKey, string.Empty));
         if (resetOnPlay)
             PlayerPrefs.DeleteKey(PrefKey);
         Load();
@@ -188,7 +191,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             return false;
         _data.detectiveName = name;
         _data.reportSubmitted = true;
-        Commit($"提交報告，簽名 \"{name}\"");
+        Commit("提交報告（已簽名）"); // 簽名是玩家輸入的資料，不寫入 log
         return true;
     }
 
@@ -213,7 +216,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     {
         if (scenario == null)
             return;
-        NewData();
+        NewData(_data.runNumber);
         if (preset >= CaseDebugPreset.RedHouseDone)
         {
             _data.emailRead = true;
@@ -269,7 +272,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
                     CompleteWithClues(l, directOnly: false);
         }
 
-        Commit($"Debug → {preset}");
+        Commit($"Debug → {preset}", CommitSource.Other);
     }
 
     [ContextMenu("Case Debug/重置 Reset")] private void PresetReset() => ApplyPreset(CaseDebugPreset.Reset);
@@ -282,6 +285,92 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
 
     /// <summary>Xoá tiến độ vụ án (dùng cho "Giả lập mở app lần đầu").</summary>
     public void ResetProgress() => ApplyPreset(CaseDebugPreset.Reset);
+
+    /// <summary>
+    /// 玩家在設定選擇「從頭開始調查」：開始新的一輪（runNumber +1）。
+    /// 只有這裡清空的案件會同步到雲端；ResetProgress 和除錯按鈕不會。
+    /// </summary>
+    public void RestartByPlayer()
+    {
+        int run = Mathf.Max(_data.runNumber, CloudSync.KnownRunNumber) + 1;
+        NewData(run);
+        Commit($"從頭開始調查（第 {run} 輪）", CommitSource.Restart);
+    }
+
+    // ---------- 雲端同步（CloudSync） ----------
+
+    /// <summary>目前進度的 JSON（與 PlayerPrefs 相同格式）。</summary>
+    public string ExportSave()
+    {
+        CopySetsToData();
+        return JsonUtility.ToJson(_data);
+    }
+
+    /// <summary>
+    /// 換成同步來的存檔。空字串 → 從頭開始；版本不相容 → 從頭開始新的一輪。
+    /// 不算玩家的修改，但會觸發 OnChanged 讓畫面更新。
+    /// </summary>
+    public void ImportSave(string json)
+    {
+        LoadFrom(json);
+        Commit("套用同步的進度", CommitSource.Other);
+    }
+
+    /// <summary>
+    /// 合併同一輪的兩份存檔：地點、線索、鎖、矛盾取聯集；完成標記取「或」；次數與時間取較大值；
+    /// 簽名以 <paramref name="mine"/> 為準，空白才用另一份。依規則推導的狀態由 <see cref="Normalize"/> 補齊。
+    /// </summary>
+    public static string MergeSaves(string mine, string theirs)
+    {
+        SaveData a = Parse(mine), b = Parse(theirs);
+        if (a == null || b == null)
+            return a == null ? theirs : mine;
+        a.completedLocations = Union(a.completedLocations, b.completedLocations);
+        a.clues = Union(a.clues, b.clues);
+        a.openedLocks = Union(a.openedLocks, b.openedLocks);
+        a.contradictions = Union(a.contradictions, b.contradictions);
+        a.confrontationDone |= b.confrontationDone;
+        a.accusationCorrect |= b.accusationCorrect;
+        a.reportSubmitted |= b.reportSubmitted;
+        a.emailRead |= b.emailRead;
+        a.dataVersion = Mathf.Max(a.dataVersion, b.dataVersion);
+        a.wrongPresent = Mathf.Max(a.wrongPresent, b.wrongPresent);
+        a.wrongAccuse = Mathf.Max(a.wrongAccuse, b.wrongAccuse);
+        a.playSeconds = Mathf.Max(a.playSeconds, b.playSeconds);
+        if (string.IsNullOrWhiteSpace(a.detectiveName))
+            a.detectiveName = b.detectiveName;
+        return JsonUtility.ToJson(a);
+    }
+
+    public static int DataVersionOf(string json) => Parse(json)?.dataVersion ?? 0;
+    public static int RunNumberOf(string json) => Parse(json)?.runNumber ?? 0;
+    public static float PlaySecondsOf(string json) => Parse(json)?.playSeconds ?? 0f;
+
+    /// <summary>存檔裡有玩家的進度（不是空白的新存檔）。</summary>
+    public static bool HasProgress(string json)
+    {
+        SaveData d = Parse(json);
+        return d != null && (d.emailRead || d.runNumber > 0 || d.clues.Count > 0 || d.completedLocations.Count > 0 ||
+                             d.openedLocks.Count > 0 || d.contradictions.Count > 0);
+    }
+
+    private static List<string> Union(List<string> a, List<string> b) => a.Union(b).ToList();
+
+    /// <summary>無法讀取或尚未初始化 → null。</summary>
+    private static SaveData Parse(string json)
+    {
+        if (string.IsNullOrEmpty(json))
+            return null;
+        try
+        {
+            SaveData data = JsonUtility.FromJson<SaveData>(json);
+            return data != null && data.initialized ? data : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 
     // ---------- Nội bộ ----------
 
@@ -323,9 +412,9 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         return min > 0 && savedVersion >= min && savedVersion <= ScenarioVersion;
     }
 
-    private void NewData()
+    private void NewData(int runNumber)
     {
-        _data = new SaveData { initialized = true, dataVersion = ScenarioVersion };
+        _data = new SaveData { initialized = true, dataVersion = ScenarioVersion, runNumber = runNumber };
         _completed = new HashSet<string>();
         _clues = new HashSet<string>();
         _locks = new HashSet<string>();
@@ -337,7 +426,14 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
 
     private void Load()
     {
-        string json = PlayerPrefs.GetString(PrefKey, string.Empty);
+        int incompatible = LoadFrom(PlayerPrefs.GetString(PrefKey, string.Empty));
+        if (incompatible >= 0)
+            Commit($"存檔的 dataVersion 為 {incompatible}，目前資料為 {ScenarioVersion} → 重置", CommitSource.Other);
+    }
+
+    /// <summary>從 JSON 載入到記憶體（不寫入 PlayerPrefs）。版本不相容而重新開始 → 傳回舊版本，否則 -1。</summary>
+    private int LoadFrom(string json)
+    {
         SaveData loaded = null;
         if (!string.IsNullOrEmpty(json))
         {
@@ -347,17 +443,16 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
 
         if (loaded == null || !loaded.initialized)
         {
-            NewData();
-            return;
+            NewData(0);
+            return -1;
         }
 
         // Tiến độ lưu từ phiên bản dữ liệu khác (vd kịch bản cũ) → bắt đầu lại, kể cả cờ đã đọc tin nhắn mở đầu.
         // D4: version trong [minSaveVersion, dataVersion] vẫn tương thích (nâng version chỉ thêm dữ liệu).
         if (!SaveCompatible(loaded.dataVersion))
         {
-            NewData();
-            Commit($"存檔的 dataVersion 為 {loaded.dataVersion}，目前資料為 {ScenarioVersion} → 重置");
-            return;
+            NewData(loaded.runNumber + 1);
+            return loaded.dataVersion;
         }
 
         _data = loaded;
@@ -370,6 +465,32 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         _clues = Known(_data.clues, id => scenario?.FindClue(id) != null);
         _locks = Known(_data.openedLocks, id => scenario?.FindLock(id) != null);
         _contradictions = Known(_data.contradictions, id => scenario != null && scenario.contradictions.Exists(c => c.id == id));
+        Normalize();
+        return -1;
+    }
+
+    /// <summary>
+    /// 補齊依規則推導的狀態。兩台裝置合併後可能收齊了線索，卻沒有任何一台執行過 AddClue 的「自動完成地點」，
+    /// 不補就會卡關。只會增加，不會移除。
+    /// </summary>
+    private void Normalize()
+    {
+        if (scenario == null)
+            return;
+        foreach (CombineRecipe r in scenario.recipes)
+            if (HasClue(r.result))
+            {
+                if (scenario.FindClue(r.a) != null) _clues.Add(r.a);
+                if (scenario.FindClue(r.b) != null) _clues.Add(r.b);
+            }
+        foreach (PasswordLock l in scenario.locks)
+            if (_locks.Contains(l.id) && scenario.FindClue(l.rewardClueId) != null)
+                _clues.Add(l.rewardClueId);
+        if (_data.accusationCorrect)
+            _data.confrontationDone = true; // 必須先對質才能指認
+        foreach (CaseLocation l in scenario.locations)
+            if (l.completeWhenAllCluesCollected && CaseRules.HasAllCluesAt(this, l.id))
+                _completed.Add(l.id);
     }
 
     private static HashSet<string> Known(List<string> ids, Func<string, bool> exists)
@@ -391,13 +512,22 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         PlayerPrefs.Save();
     }
 
-    private void Commit(string log)
+    private void CopySetsToData()
     {
         _data.completedLocations = _completed.ToList();
         _data.clues = _clues.ToList();
         _data.openedLocks = _locks.ToList();
         _data.contradictions = _contradictions.ToList();
+    }
+
+    /// <summary>這次變更的來源。只有 Player 和 Restart 會同步到雲端。</summary>
+    public enum CommitSource { Player, Restart, Other }
+
+    private void Commit(string log, CommitSource source = CommitSource.Player)
+    {
+        CopySetsToData();
         Save();
+        CloudSync.NotifyCaseCommit(this, source);
         if (logChanges)
             Debug.Log($"[Case] {log}", this);
         OnChanged?.Invoke();

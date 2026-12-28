@@ -51,6 +51,19 @@ public static class AuthService
         }
     }
 
+    /// <summary>Firebase uid；未登入時為 null。只供 CloudSync 使用，不可寫入 log。</summary>
+    internal static string UserId
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return PlayerProgress.SignedIn ? CloudSync.EditorUserId?.Invoke() : null;
+#else
+            return IsReady ? _runner.UserId : null;
+#endif
+        }
+    }
+
     internal static void NotifyUserChanged() => OnUserChanged?.Invoke();
 
 #if UNITY_EDITOR
