@@ -28,7 +28,7 @@ public static class CaseDebugActions
         CaseClue clue = CaseRules.NextFindableClueAt(state, LocationId);
         if (clue == null)
         {
-            Debug.Log($"[Case Debug] {LocationId}: không còn manh mối quét / tìm / xem nào.");
+            Debug.Log($"[Case Debug] {LocationId}：已經沒有可掃描／尋找／查看的線索。");
             return;
         }
         CaseUI.ShowClueFound(clue.id);
@@ -45,7 +45,7 @@ public static class CaseDebugActions
         }
         int index = CaseHud.Focus == null ? 0 : targets.IndexOf(CaseHud.Focus) + 1;
         CaseHud.SetFocus(index >= 0 && index < targets.Count ? targets[index] : null);
-        Debug.Log($"[Case Debug] Focus → {CaseHud.Focus ?? "(không)"}");
+        Debug.Log($"[Case Debug] Focus → {CaseHud.Focus ?? "(無)"}");
     }
 
     /// <summary>
@@ -62,11 +62,11 @@ public static class CaseDebugActions
             UseRule first = scenario.useRules.Find(r => r.targetInWorld && CaseService.Current.HasClue(r.itemId));
             if (first == null)
             {
-                Debug.Log("[Case Debug] Không có vật phẩm nào để cầm.");
+                Debug.Log("[Case Debug] 沒有可以拿的道具。");
                 return;
             }
             CaseUI.Hold(first.itemId);
-            Debug.Log($"[Case Debug] Chưa cầm gì → cầm {first.itemId}. Bấm lại để dùng.");
+            Debug.Log($"[Case Debug] 目前沒拿道具 → 拿起 {first.itemId}。再按一次即可使用。");
             return;
         }
         string target = CaseHud.Focus;
@@ -92,7 +92,7 @@ public static class CaseDebugActions
     public static void OpenLock(string lockId)
     {
         if (!CaseUI.OpenLock(lockId, force: true))
-            Debug.Log($"[Case Debug] Không mở được bảng mật mã {lockId}.");
+            Debug.Log($"[Case Debug] 無法開啟密碼面板 {lockId}。");
     }
 
     // ---------- D4 ----------
@@ -101,27 +101,27 @@ public static class CaseDebugActions
     public static void StartAccusation()
     {
         if (!CaseUI.StartAccusation(force: true))
-            Debug.Log("[Case Debug] Không mở được màn 指認.");
+            Debug.Log("[Case Debug] 無法開啟指認畫面。");
     }
 
     /// <summary>「撰寫結案報告 / Open case report」: mở 結案報告 kể cả khi chưa tới lượt (khi đó đóng dấu không ghi trạng thái).</summary>
     public static void OpenReport()
     {
         if (!CaseUI.OpenReport(force: true))
-            Debug.Log("[Case Debug] Không mở được 結案報告.");
+            Debug.Log("[Case Debug] 無法開啟結案報告。");
     }
 
     /// <summary>「播放結局 / Play ending」: phát màn kết (thành tích lấy từ trạng thái hiện tại).</summary>
     public static void PlayEnding()
     {
         if (!CaseUI.PlayEnding())
-            Debug.Log("[Case Debug] Không mở được màn kết.");
+            Debug.Log("[Case Debug] 無法開啟結局。");
     }
 
     /// <summary>"Bắt đầu đối chất": mở màn 對質 kể cả khi chưa đủ điều kiện (chứng cứ vẫn lấy từ sổ tay).</summary>
     public static void StartConfrontation(string suspectId)
     {
         if (!CaseUI.StartConfrontation(suspectId, force: true))
-            Debug.Log($"[Case Debug] Không mở được màn đối chất {suspectId}.");
+            Debug.Log($"[Case Debug] 無法開啟與 {suspectId} 的對質畫面。");
     }
 }

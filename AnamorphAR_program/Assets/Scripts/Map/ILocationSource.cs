@@ -2,20 +2,20 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Nguồn vị trí của người chơi. Cài đặt: GpsLocationSource (GPS thật), EditorLocationSource (giả lập),
-/// LocationRouter (chọn nguồn). Phần mở rộng cho GPS: IGeoLocationSource (trạng thái, mở cài đặt…).
+/// 玩家的位置來源。實作：GpsLocationSource（真實 GPS）、EditorLocationSource（模擬）、
+/// LocationRouter（選擇來源）。GPS 的擴充介面：IGeoLocationSource（狀態、開啟設定…）。
 /// </summary>
 public interface ILocationSource
 {
-    /// <summary>Đã có vị trí (GPS bắt được tín hiệu).</summary>
+    /// <summary>已取得位置（GPS 已收到訊號）。</summary>
     bool HasFix { get; }
 
-    /// <summary>Khoảng cách (m) từ người chơi tới điểm phong cảnh.</summary>
+    /// <summary>玩家到景點的距離（m）。</summary>
     float DistanceTo(SpotData spot);
 
-    /// <summary>Vị trí người chơi trên khung bản đồ khuôn viên (0–1, y từ dưới lên).</summary>
+    /// <summary>玩家在校園地圖框上的位置（0–1，y 由下往上）。</summary>
     Vector2 PlayerMapPosition { get; }
 
-    /// <summary>Phát ra khi vị trí thay đổi.</summary>
+    /// <summary>位置改變時觸發。</summary>
     event Action OnLocationChanged;
 }

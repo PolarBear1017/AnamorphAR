@@ -11,7 +11,7 @@ public sealed class LocalizedText : MonoBehaviour
 {
     public string key;
 
-    [Tooltip("Giá trị thay cho từng %s trong câu (tuỳ chọn).")]
+    [Tooltip("依序取代句中每個 %s 的值（選填）。")]
     [SerializeField] private string[] args = Array.Empty<string>();
 
     private TMP_Text _text;
@@ -20,7 +20,7 @@ public sealed class LocalizedText : MonoBehaviour
     {
         _text = GetComponent<TMP_Text>();
         if (_text == null)
-            Debug.LogWarning("[LocalizedText] Cần gắn cùng chỗ với chữ TextMeshPro.", this);
+            Debug.LogWarning("[LocalizedText] 必須與 TextMeshPro 文字掛在同一個物件上。", this);
 
         LocalizationManager.OnLanguageChanged += Refresh;
         Refresh();

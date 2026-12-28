@@ -12,7 +12,7 @@ public sealed class SpotCluster : MonoBehaviour, ICanvasRaycastFilter
 {
     public Button button;
     public TMP_Text countText;
-    [Tooltip("Vòng sáng khi trong nhóm có ghim đang mở (ở đây / manh mối).")]
+    [Tooltip("群組中有開放中的圖釘時顯示的光圈（你在這裡／線索）。")]
     public GameObject openRing;
 
     /// <summary>Màn bản đồ đang dùng ghim này (gán lúc chạy, để chọn ghim gần ngón tay nhất).</summary>

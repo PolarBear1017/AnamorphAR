@@ -9,10 +9,10 @@ using UnityEngine.UI;
 public sealed class MapZoomControls : MonoBehaviour
 {
     public MapboxTileLayer layer;
-    [Tooltip("Nguồn vị trí (LocationRouter trên root).")]
+    [Tooltip("位置來源（根物件上的 LocationRouter）。")]
     public MonoBehaviour locationSource;
 
-    [Tooltip("Nhóm chứa 3 nút — ẩn khi đang dùng bản đồ vẽ tay.")]
+    [Tooltip("包含 3 個按鈕的群組，使用手繪地圖時隱藏。")]
     public GameObject buttons;
     public Button zoomInButton;
     public Button zoomOutButton;
@@ -20,7 +20,7 @@ public sealed class MapZoomControls : MonoBehaviour
 
     public float zoomStep = 1f;
     public float animationSeconds = 0.25f;
-    [Tooltip("⊕: zoom ít nhất tới mức này khi về vị trí của mình.")]
+    [Tooltip("⊕：回到自己的位置時至少縮放到此級別。")]
     public float locateMinZoom = 15f;
     [Range(0f, 1f)] public float disabledAlpha = 0.4f;
 

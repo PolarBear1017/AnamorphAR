@@ -10,13 +10,13 @@ public sealed class HintArrowLayout : MonoBehaviour
 {
     public RectTransform arrow;
     public RectTransform label;
-    [Tooltip("Các ô phía trên cần tránh (bỏ qua ô đang tắt).")]
+    [Tooltip("上方需要避開的元素（略過未啟用的）。")]
     public RectTransform[] avoidAbove;
-    [Tooltip("Khoảng cách tối thiểu tới các ô xung quanh (px).")]
+    [Tooltip("與周圍元素的最小距離（px）。")]
     public float gap = 8f;
-    [Tooltip("Bán kính bao của mũi tên khi xoay (64 × 64 → ~46).")]
+    [Tooltip("箭頭旋轉時的外接半徑（64 × 64 → ~46）。")]
     public float arrowRadius = 46f;
-    [Tooltip("Vị trí ưu tiên của câu gợi ý (đỉnh câu, so với tâm lớp).")]
+    [Tooltip("提示文字的優先位置（文字上緣，相對於圖層中心）。")]
     public float labelTop = 20f;
 
     private RectTransform _self;

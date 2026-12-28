@@ -21,10 +21,10 @@ public sealed class MapPanner : MonoBehaviour, IBeginDragHandler, IDragHandler, 
     public RectTransform pan;
     public MapboxTileLayer layer;
 
-    [Tooltip("Mỗi nấc con lăn đổi bao nhiêu mức zoom.")]
+    [Tooltip("滾輪每一格改變多少縮放級別。")]
     public float wheelStep = 0.25f;
 
-    [Tooltip("Sau khi nhấc hết ngón khỏi một lần pinch, bỏ qua bấm ghim trong bấy nhiêu giây.")]
+    [Tooltip("雙指縮放後手指全部離開，在這段秒數內忽略圖釘點擊。")]
     public float tapGuardSeconds = 0.2f;
 
     private Canvas _canvas;
@@ -221,8 +221,8 @@ public sealed class MapPanner : MonoBehaviour, IBeginDragHandler, IDragHandler, 
         if (!Active)
         {
             _pinching = false;
-            LogOnce("bỏ qua pinch: bản đồ chưa có tile (vẽ tay) — token Mapbox: " +
-                    (MapboxToken.HasToken ? "có (đang tải / lỗi mạng?)" : "KHÔNG có file Resources/Secrets/mapbox_token.txt"));
+            LogOnce("忽略雙指縮放：地圖還沒有圖磚（手繪）— Mapbox token：" +
+                    (MapboxToken.HasToken ? "有（載入中／網路錯誤？）" : "找不到檔案 Resources/Secrets/mapbox_token.txt"));
             return;
         }
 
@@ -242,11 +242,11 @@ public sealed class MapPanner : MonoBehaviour, IBeginDragHandler, IDragHandler, 
             {
                 _blockDrag = true;
                 SetGuard(true);
-                LogOnce("pinch bắt đầu");
+                LogOnce("雙指縮放開始");
             }
             else
             {
-                LogOnce("bỏ qua pinch: hai ngón không bắt đầu trên bản đồ (trúng \"" + TopHitName(first.start) + "\")");
+                LogOnce("忽略雙指縮放：兩指都不是從地圖上開始 (觸碰到 \"" + TopHitName(first.start) + "\")");
             }
             return;
         }
@@ -338,9 +338,9 @@ public sealed class MapPanner : MonoBehaviour, IBeginDragHandler, IDragHandler, 
     {
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null)
-            return "(không có EventSystem)";
+            return "(沒有 EventSystem)";
         RaycastAt(eventSystem, screenPosition);
-        return _hits.Count > 0 ? _hits[0].gameObject.name : "(không trúng UI)";
+        return _hits.Count > 0 ? _hits[0].gameObject.name : "(沒有碰到 UI)";
     }
 
     private void RaycastAt(EventSystem eventSystem, Vector2 screenPosition)

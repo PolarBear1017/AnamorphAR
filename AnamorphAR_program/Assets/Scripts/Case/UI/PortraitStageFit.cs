@@ -12,15 +12,15 @@ using UnityEngine.UI;
 [RequireComponent(typeof(RectTransform))]
 public sealed class PortraitStageFit : MonoBehaviour
 {
-    [Tooltip("Hộp thoại: đáy chân dung đặt tại mép trên của nó.")]
+    [Tooltip("對話框：立繪底部對齊它的上緣。")]
     public RectTransform dialogBox;
-    [Tooltip("Thanh tiêu đề / dải đầu màn: chân dung không cao quá mép dưới của nó.")]
+    [Tooltip("標題列／畫面頂部橫條：立繪不會高過它的下緣。")]
     public RectTransform topLimit;
-    [Tooltip("Khoảng hở dưới thanh tiêu đề (px UI).")]
+    [Tooltip("標題列下方的間距（UI px）。")]
     public float topGap = 12f;
-    [Tooltip("Chiều cao tối đa của chân dung (px UI).")]
+    [Tooltip("立繪的最大高度（UI px）。")]
     public float maxHeight = 620f;
-    [Tooltip("Chân dung lấn xuống sau hộp thoại một chút (px UI) để đáy không hở khi hộp thoại bo góc.")]
+    [Tooltip("立繪往對話框後方多延伸一點（UI px），避免對話框圓角處露出底部。")]
     public float sinkIntoDialog = 6f;
 
     private RectTransform _rect;

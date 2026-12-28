@@ -25,10 +25,10 @@ public sealed class SpotSheet : MonoBehaviour
     public GameObject overlay;          // lớp tối + tấm (bật/tắt cả cụm)
     public RectTransform panel;         // tấm trượt
     public float slideDuration = 0.25f;
-    [Tooltip("Tấm kéo dài xuống dưới mép màn hình chừng này px để giấu 2 góc dưới.")]
+    [Tooltip("面板向下超出螢幕邊緣幾 px，用來藏住下方兩個圓角。")]
     public float hiddenBottom = 40f;
 
-    [Header("Nội dung")]
+    [Header("內容")]
     public Image photo;
     public GameObject photoPlaceholder;
     public ThemeColor tagBackground;
@@ -38,13 +38,13 @@ public sealed class SpotSheet : MonoBehaviour
     public LocalizedText title;
     public LocalizedText description;
 
-    [Header("Nút (chỉ bật một)")]
+    [Header("按鈕（一次只開啟一個）")]
     public ActionButton primaryAction;
     public ActionButton outlineAction;
     public ActionButton dashedAction;
-    [Tooltip("Phần D (D3): nút 「開始對質」 / 「重看對質」 — hiện thêm (trên các nút kia) ở địa điểm có màn đối chất.")]
+    [Tooltip("D 部分（D3）：「開始對質」／「重看對質」按鈕，在有對質的地點額外顯示（位於其他按鈕上方）。")]
     public ActionButton confrontAction;
-    [Tooltip("Phần D (D4): nút 「指認犯人」 / 「重看指認」 — hiện ở địa điểm đối chất sau khi đối chất xong.")]
+    [Tooltip("D 部分（D4）：「指認犯人」／「重看指認」按鈕，對質完成後在對質地點顯示。")]
     public ActionButton accuseAction;
 
     /// <summary>Nghi phạm của nút đối chất đang hiện (null = không có nút).</summary>

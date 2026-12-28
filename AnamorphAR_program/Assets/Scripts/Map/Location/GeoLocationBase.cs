@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public abstract class GeoLocationBase : MonoBehaviour, IGeoLocationSource
 {
-    [Tooltip("Dữ liệu 5 điểm + khung toạ độ bản đồ.")]
+    [Tooltip("5 個景點的資料 + 地圖座標範圍。")]
     public CampusSpots spots;
 
     private double _latitude;
@@ -72,7 +72,7 @@ public abstract class GeoLocationBase : MonoBehaviour, IGeoLocationSource
         Notify();
     }
 
-    [ContextMenu("Bỏ vị trí ghim tạm")]
+    [ContextMenu("取消暫時固定的位置")]
     public void ClearOverride()
     {
         if (!_override)

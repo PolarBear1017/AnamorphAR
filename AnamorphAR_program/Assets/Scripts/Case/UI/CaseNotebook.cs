@@ -25,16 +25,16 @@ public sealed class CaseNotebook : MonoBehaviour
 
     [Header("Khung")]
     public GameObject root;
-    [Tooltip("Tấm sổ (kéo giãn): chế độ tab chừa navHeight ở đáy cho thanh dưới.")]
+    [Tooltip("筆記本頁面（可延展）：分頁模式會在底部為導覽列保留 navHeight。")]
     public RectTransform book;
     public float navHeight = 84f;
     public float bottomMargin = 10f;
     public GameObject closeButton;
     public GameObject scrim;
-    [Tooltip("Nền màn (theme Bg) — chỉ bật ở chế độ tab; chế độ phủ dùng scrim để thấy mờ camera phía sau.")]
+    [Tooltip("畫面背景（主題 Bg），只在分頁模式開啟；覆蓋模式使用 scrim，可隱約看到後方的相機畫面。")]
     public GameObject tabBackground;
 
-    [Header("Tab giấy")]
+    [Header("紙張分頁")]
     public List<NotebookColor> tabFaces = new List<NotebookColor>();
     public List<TMP_Text> tabLabels = new List<TMP_Text>();
     public List<GameObject> pages = new List<GameObject>();
@@ -50,7 +50,7 @@ public sealed class CaseNotebook : MonoBehaviour
     public RectTransform dragGhost;
     public Image dragGhostIcon;
 
-    [Header("Chi tiết")]
+    [Header("詳細資訊")]
     public GameObject detail;
     public Image detailIcon;
     public GameObject detailIconFallback;
@@ -62,14 +62,14 @@ public sealed class CaseNotebook : MonoBehaviour
     public GameObject detailItemBadge;
     public GameObject useButton;
     public GameObject combineButton;
-    [Tooltip("Nút 「出示」 (chỉ hiện khi sổ mở để chọn chứng cứ cho màn 對質, D3).")]
+    [Tooltip("「出示」按鈕（只在為對質選擇證據而開啟筆記本時顯示，D3）。")]
     public GameObject presentButton;
 
-    [Header("Chọn chứng cứ (D3)")]
-    [Tooltip("Canvas trên con root sổ tay: khi chọn chứng cứ thì bật overrideSorting để nổi trên màn 對質.")]
+    [Header("選擇證據（D3）")]
+    [Tooltip("筆記本根子物件上的 Canvas：選擇證據時開啟 overrideSorting，以顯示在對質畫面上方。")]
     public Canvas pickerCanvas;
     public int pickerSortingOrder = 37;
-    [Tooltip("Nút tab 嫌疑人 / 地點 — khoá khi đang chọn chứng cứ.")]
+    [Tooltip("嫌疑人／地點分頁按鈕，選擇證據時鎖定。")]
     public List<Button> tabButtons = new List<Button>();
 
     [Header("嫌疑人")]
@@ -81,15 +81,15 @@ public sealed class CaseNotebook : MonoBehaviour
     public NotebookLocationRow locationTemplate;
 
     [Header("D4")]
-    [Tooltip("Nút 「移除」 trên dải chọn chứng cứ (chỉ hiện khi màn 指認 cho phép bỏ món đang ở ô).")]
+    [Tooltip("證據選擇列上的「移除」按鈕（只在指認畫面允許移除格子內的證據時顯示）。")]
     public GameObject pickRemoveButton;
-    [Tooltip("Tab 嫌疑人: nút 「指認犯人」 / 「重看指認」.")]
+    [Tooltip("嫌疑人分頁：「指認犯人」／「重看指認」按鈕。")]
     public GameObject accuseButton;
     public LocalizedText accuseLabel;
-    [Tooltip("Tab 地點: nút 「撰寫結案報告」 / 「查看結案報告」.")]
+    [Tooltip("地點分頁：「撰寫結案報告」／「查看結案報告」按鈕。")]
     public GameObject reportButton;
     public LocalizedText reportLabel;
-    [Tooltip("Tab 地點: nút 「重看結局」 (sau khi nộp báo cáo).")]
+    [Tooltip("地點分頁：「重看結局」按鈕（提交報告後）。")]
     public GameObject endingButton;
 
     public bool IsOpen => root != null && root.activeSelf;

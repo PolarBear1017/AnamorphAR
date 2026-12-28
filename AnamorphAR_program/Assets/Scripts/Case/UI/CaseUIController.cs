@@ -9,9 +9,9 @@ public sealed class CaseUIController : MonoBehaviour
     public AnamorphARUIFlow flow;
     public ClueCardOverlay clueCard;
     public CaseNotebook notebook;
-    [Tooltip("Mục 筆記本 trên thanh dưới — đích thẻ bay vào khi không ở màn Play.")]
+    [Tooltip("底部導覽列的筆記本項目：不在 Play 畫面時，卡片會飛到這裡。")]
     public RectTransform navNotebookTarget;
-    [Tooltip("Thanh dưới (bật khi đang hiện).")]
+    [Tooltip("底部導覽列（顯示時開啟）。")]
     public GameObject navBar;
 
     [Header("D3")]

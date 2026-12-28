@@ -19,7 +19,7 @@ public sealed class CaseLocationListSheet : MonoBehaviour
     public float slideDuration = 0.25f;
     public float hiddenBottom = 40f;
 
-    [Header("Hàng")]
+    [Header("列")]
     public RectTransform rowParent;
     public CaseLocationRow rowTemplate;
 

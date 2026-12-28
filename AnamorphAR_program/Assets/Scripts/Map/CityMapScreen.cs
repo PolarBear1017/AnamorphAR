@@ -9,31 +9,31 @@ public sealed class CityMapScreen : MonoBehaviour
 {
     public LocalizedText progressText;
 
-    [Header("Vị trí")]
-    [Tooltip("Nguồn vị trí (LocationRouter trên root).")]
+    [Header("位置")]
+    [Tooltip("位置來源（根物件上的 LocationRouter）。")]
     public MonoBehaviour locationSource;
     public CampusSpots spots;
     public RectTransform playerDot;
 
-    [Header("Bản đồ thật (Mapbox)")]
-    [Tooltip("Lớp tile Mapbox; không sẵn sàng → bản đồ vẽ tay như cũ.")]
+    [Header("真實地圖（Mapbox）")]
+    [Tooltip("Mapbox 圖磚層；未準備好 → 沿用手繪地圖。")]
     public MapboxTileLayer tileLayer;
     public RectTransform ntutPin;
-    [Tooltip("Vị trí Taipei Tech trên màn (0–1) — trùng chỗ ghim trên bản đồ vẽ tay.")]
+    [Tooltip("北科大在畫面上的位置（0–1），與手繪地圖的圖釘位置一致。")]
     public Vector2 ntutScreenPosition = new Vector2(0.5f, 0.53f);
-    [Tooltip("Zoom mặc định khi vào màn (bằng nút / thanh dưới).")]
+    [Tooltip("進入畫面時的預設縮放級別（透過按鈕／底部導覽列）。")]
     public float zoom = 15f;
-    [Tooltip("Phạm vi zoom (2 thấy cả thế giới, 11 thấy cả Đài Bắc). Kéo tự do khắp thế giới " +
-             "(vĩ độ kẹp trong giới hạn Web Mercator, kinh độ vòng quanh).")]
+    [Tooltip("縮放範圍（2 可看到全世界，11 可看到整個臺北）。可自由拖曳到世界各地" +
+             "（緯度限制在 Web Mercator 範圍內，經度可循環）。")]
     public float minZoom = 2f;
     public float maxZoom = 17f;
 
-    [Header("Thanh \"Đã định vị\"")]
+    [Header("「已定位」列")]
     public LocalizedText statusText;
-    [Tooltip("Chữ \"Đài Bắc\" bên phải — ẩn khi hiện nút Mở cài đặt.")]
+    [Tooltip("右側的「臺北市」文字，顯示「開啟設定」按鈕時隱藏。")]
     public GameObject cityLabel;
     public GameObject openSettingsButton;
-    [Tooltip("Khoảng chừa bên phải dòng chữ khi KHÔNG có nút (chỗ cho chữ \"Đài Bắc\").")]
+    [Tooltip("沒有按鈕時文字右側的保留空間（給「臺北市」）。")]
     public float statusRightInset = 70f;
 
     private IGeoLocationSource Geo => locationSource as IGeoLocationSource;

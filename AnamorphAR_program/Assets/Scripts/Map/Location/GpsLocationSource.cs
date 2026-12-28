@@ -19,19 +19,19 @@ public sealed class GpsLocationSource : GeoLocationBase
     [Header("GPS")]
     public Backend backend = Backend.UnityInputLocation;
 
-    [Tooltip("Nếu Input.location bị chặn → tự chuyển sang AndroidLocationManager (trên Android).")]
+    [Tooltip("Input.location 被封鎖時 → 自動改用 AndroidLocationManager（Android）。")]
     public bool autoFallback = true;
 
-    [Tooltip("Độ chính xác mong muốn (m).")]
+    [Tooltip("期望的精確度（m）。")]
     public float desiredAccuracy = 5f;
 
-    [Tooltip("Chỉ báo vị trí mới khi đi được ít nhất chừng này (m).")]
+    [Tooltip("至少移動此距離（m）才回報新位置。")]
     public float updateDistance = 2f;
 
-    [Tooltip("Bỏ mẫu có sai số lớn hơn (m).")]
+    [Tooltip("忽略誤差大於此值的取樣（m）。")]
     public float maxAcceptedAccuracy = 50f;
 
-    [Tooltip("Khi chưa chạy (chưa có quyền / định vị tắt): kiểm tra lại mỗi chừng này giây.")]
+    [Tooltip("尚未啟動時（沒有權限／定位關閉）：每隔幾秒重新檢查。")]
     public float retryInterval = 1f;
 
     private bool _running;
@@ -107,7 +107,7 @@ public sealed class GpsLocationSource : GeoLocationBase
         if (backend == Backend.UnityInputLocation)
         {
             try { Input.location.Stop(); }
-            catch (Exception e) { Debug.LogWarning("[GPS] Input.location.Stop lỗi: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[GPS] Input.location.Stop 發生錯誤：" + e.Message); }
         }
         else
         {
@@ -188,14 +188,14 @@ public sealed class GpsLocationSource : GeoLocationBase
     {
         _running = false;
         Debug.LogError(
-            "[GPS] Input.location bị chặn hoặc lỗi (" + e.GetType().Name + ": " + e.Message + "). " +
-            "Có thể do Player Settings → Active Input Handling = \"Input System Package (New)\". " +
-            "Cách xử lý không cần sửa ProjectSettings: đổi ô Backend của GpsLocationSource sang AndroidLocationManager; " +
-            "hoặc hỏi nhóm bật \"Both\".");
+            "[GPS] Input.location 被封鎖或發生錯誤 (" + e.GetType().Name + ": " + e.Message + "). " +
+            "可能是因為 Player Settings → Active Input Handling = \"Input System Package (New)\"。" +
+            "不必修改 ProjectSettings 的處理方式：將 GpsLocationSource 的 Backend 改為 AndroidLocationManager；" +
+            "或與組員討論是否改成 \"Both\"。");
 
         if (autoFallback && Application.platform == RuntimePlatform.Android)
         {
-            Debug.LogWarning("[GPS] Tự chuyển sang Backend = AndroidLocationManager.");
+            Debug.LogWarning("[GPS] 已自動切換到 Backend = AndroidLocationManager。");
             backend = Backend.AndroidLocationManager;
             TryStart();
         }
@@ -247,7 +247,7 @@ public sealed class GpsLocationSource : GeoLocationBase
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[GPS] Không mở được Cài đặt: " + e.Message);
+            Debug.LogWarning("[GPS] 無法開啟設定：" + e.Message);
         }
 #endif
     }
@@ -359,7 +359,7 @@ public sealed class GpsLocationSource : GeoLocationBase
         }
         catch (Exception e)
         {
-            Debug.LogError("[GPS] AndroidLocationManager lỗi: " + e.Message);
+            Debug.LogError("[GPS] AndroidLocationManager 發生錯誤：" + e.Message);
             StopAndroid();
             PublishStatus(LocationStatus.ServiceOff);
         }
@@ -396,7 +396,7 @@ public sealed class GpsLocationSource : GeoLocationBase
         }
         catch (Exception e)
         {
-            Debug.LogError("[GPS] AndroidLocationManager lỗi khi đọc: " + e.Message);
+            Debug.LogError("[GPS] AndroidLocationManager 讀取時發生錯誤：" + e.Message);
             StopService();
             PublishStatus(LocationStatus.ServiceOff);
         }
@@ -417,7 +417,7 @@ public sealed class GpsLocationSource : GeoLocationBase
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[GPS] removeUpdates lỗi: " + e.Message);
+            Debug.LogWarning("[GPS] removeUpdates 發生錯誤：" + e.Message);
         }
         _listener = null;
         ReleaseManager();

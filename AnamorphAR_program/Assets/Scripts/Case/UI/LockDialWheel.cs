@@ -10,11 +10,11 @@ using UnityEngine.EventSystems;
 /// </summary>
 public sealed class LockDialWheel : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    [Tooltip("Ô số từ trên xuống, ô giữa = số đang chọn (nên là số lẻ, vd 5).")]
+    [Tooltip("由上到下的數字格，中間格 = 目前選取的數字（建議為奇數，例如 5）。")]
     public TMP_Text[] slots = Array.Empty<TMP_Text>();
     public float step = 46f;
     public float snapSeconds = 0.14f;
-    [Tooltip("Độ nảy của số giữa khi qua một bậc.")]
+    [Tooltip("每跳一格時中間數字的彈跳幅度。")]
     public float tickPunch = 0.12f;
 
     public event Action OnValueChanged;

@@ -45,10 +45,10 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
 
     public CaseScenario scenario;
 
-    [Tooltip("Bật: mỗi lần bấm Play xoá tiến độ vụ án (chỉ để test).")]
+    [Tooltip("開啟：每次按 Play 都清除案件進度（僅供測試）。")]
     public bool resetOnPlay = false;
 
-    [Tooltip("In ra Console mỗi lần trạng thái đổi.")]
+    [Tooltip("每次狀態改變時輸出到 Console。")]
     public bool logChanges = true;
 
     private SaveData _data = new SaveData();
@@ -97,7 +97,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     {
         if (!AddClue(clueId))
             return false;
-        Commit($"Nhận {clueId}");
+        Commit($"取得 {clueId}");
         return true;
     }
 
@@ -111,7 +111,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             return false;
         result = recipe.result;
         AddClue(result);
-        Commit($"Ghép {a} + {b} → {result}");
+        Commit($"合成 {a} + {b} → {result}");
         return true;
     }
 
@@ -125,7 +125,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             return false;
         result = rule.resultClueId;
         AddClue(result);
-        Commit($"Dùng {itemId} → {targetId} → {result}");
+        Commit($"使用 {itemId} → {targetId} → {result}");
         return true;
     }
 
@@ -136,7 +136,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             return false;
         _locks.Add(lockId);
         AddClue(lockData.rewardClueId);
-        Commit($"Mở khoá {lockId}");
+        Commit($"開鎖 {lockId}");
         return true;
     }
 
@@ -146,7 +146,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         if (c == null || !HasClue(evidenceId))
             return false;
         if (_contradictions.Add(c.id))
-            Commit($"Bác lời khai {statementId} bằng {evidenceId}");
+            Commit($"證詞 {statementId} 被 {evidenceId} 推翻");
         return true;
     }
 
@@ -160,12 +160,12 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         if (result == AccuseResult.Correct)
         {
             _data.accusationCorrect = true;
-            Commit("Chỉ đúng thủ phạm");
+            Commit("指認正確");
         }
         else
         {
             _data.wrongAccuse++;
-            Commit($"Chỉ sai ({result}) — lần thứ {_data.wrongAccuse}");
+            Commit($"指認錯誤（{result}）— 第 {_data.wrongAccuse} 次");
         }
         return result;
     }
@@ -174,12 +174,12 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
     {
         if (scenario?.FindLocation(locationId) == null || !_completed.Add(locationId))
             return;
-        Commit($"Xong địa điểm {locationId}");
+        Commit($"完成地點 {locationId}");
     }
 
-    public void MarkConfrontationDone() => SetFlag(ref _data.confrontationDone, "Đối chất xong");
-    public void MarkReportSubmitted() => SetFlag(ref _data.reportSubmitted, "Nộp báo cáo");
-    public void MarkEmailRead() => SetFlag(ref _data.emailRead, "Đã đọc email");
+    public void MarkConfrontationDone() => SetFlag(ref _data.confrontationDone, "對質完成");
+    public void MarkReportSubmitted() => SetFlag(ref _data.reportSubmitted, "提交報告");
+    public void MarkEmailRead() => SetFlag(ref _data.emailRead, "已讀開場訊息");
 
     public bool MarkReportSubmitted(string signature)
     {
@@ -188,14 +188,14 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
             return false;
         _data.detectiveName = name;
         _data.reportSubmitted = true;
-        Commit($"Nộp báo cáo, ký tên \"{name}\"");
+        Commit($"提交報告，簽名 \"{name}\"");
         return true;
     }
 
     public void RecordWrongPresent()
     {
         _data.wrongPresent++;
-        Commit($"Đối chất: đưa sai chứng cứ — lần thứ {_data.wrongPresent}");
+        Commit($"對質：出示錯誤證據 — 第 {_data.wrongPresent} 次");
     }
 
     public void AddPlayTime(float seconds)
@@ -342,7 +342,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         if (!string.IsNullOrEmpty(json))
         {
             try { loaded = JsonUtility.FromJson<SaveData>(json); }
-            catch (Exception e) { Debug.LogWarning($"[Case] Dữ liệu lưu hỏng, bắt đầu lại: {e.Message}", this); }
+            catch (Exception e) { Debug.LogWarning($"[Case] 存檔毀損，重新開始：{e.Message}", this); }
         }
 
         if (loaded == null || !loaded.initialized)
@@ -356,7 +356,7 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         if (!SaveCompatible(loaded.dataVersion))
         {
             NewData();
-            Commit($"Tiến độ đã lưu thuộc dataVersion {loaded.dataVersion}, dữ liệu hiện tại là {ScenarioVersion} → reset");
+            Commit($"存檔的 dataVersion 為 {loaded.dataVersion}，目前資料為 {ScenarioVersion} → 重置");
             return;
         }
 

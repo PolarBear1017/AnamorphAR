@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// Luật của vụ án, thuần logic (không lưu gì): điều kiện mở khoá, trạng thái địa điểm, ghép / dùng,
-/// mật mã, mâu thuẫn, 指認, mục tiêu hiện tại, đếm manh mối.
-/// MockCaseState và bản thật của B/C cùng gọi lớp này để luật chỉ nằm một chỗ.
+/// 案件規則，純邏輯（不儲存任何資料）：開放條件、地點狀態、合成／使用、
+/// 密碼、矛盾、指認、目前目標、線索計數。
+/// MockCaseState 和 B/C 的正式版都呼叫這個類別，讓規則只存在一個地方。
 /// </summary>
 public static class CaseRules
 {
-    // ---------- Điều kiện ----------
+    // ---------- 條件 ----------
 
     public static bool IsMet(ICaseState state, CaseRequirement r)
     {
@@ -29,16 +29,16 @@ public static class CaseRules
         }
     }
 
-    /// <summary>Tất cả điều kiện đều đúng (danh sách rỗng / null = đúng).</summary>
+    /// <summary>所有條件都成立（清單為空／null = 成立）。</summary>
     public static bool AllMet(ICaseState state, IEnumerable<CaseRequirement> list) =>
         list == null || list.All(r => IsMet(state, r));
 
     public static int CountCompleted(ICaseState state, IEnumerable<string> locationIds) =>
         locationIds == null ? 0 : locationIds.Count(state.IsLocationCompleted);
 
-    // ---------- Địa điểm ----------
+    // ---------- 地點 ----------
 
-    /// <summary>Đã xong → Completed; điều kiện mở khoá đúng hết → Open; còn lại → Locked.</summary>
+    /// <summary>已完成 → Completed；開放條件全部成立 → Open；其餘 → Locked。</summary>
     public static CaseLocationState LocationState(ICaseState state, CaseLocation location)
     {
         if (location == null)
@@ -48,11 +48,11 @@ public static class CaseRules
         return AllMet(state, location.unlock) ? CaseLocationState.Open : CaseLocationState.Locked;
     }
 
-    /// <summary>Các manh mối lấy được tại địa điểm (theo CaseClue.locationId).</summary>
+    /// <summary>在此地點可取得的線索（依 CaseClue.locationId）。</summary>
     public static IEnumerable<CaseClue> CluesAt(CaseScenario scenario, string locationId) =>
         scenario.clues.Where(c => c.locationId == locationId);
 
-    /// <summary>Đã có đủ manh mối của địa điểm (dùng cho completeWhenAllCluesCollected).</summary>
+    /// <summary>已收齊此地點的線索（供 completeWhenAllCluesCollected 使用）。</summary>
     public static bool HasAllCluesAt(ICaseState state, string locationId)
     {
         bool any = false;
@@ -65,7 +65,7 @@ public static class CaseRules
         return any;
     }
 
-    // ---------- Ghép / dùng / mật mã ----------
+    // ---------- 合成／使用／密碼 ----------
 
     public static CombineRecipe FindRecipe(CaseScenario scenario, string a, string b) =>
         scenario.recipes.Find(r => (r.a == a && r.b == b) || (r.a == b && r.b == a));
@@ -73,7 +73,7 @@ public static class CaseRules
     public static UseRule FindUseRule(CaseScenario scenario, string itemId, string targetId) =>
         scenario.useRules.Find(r => r.itemId == itemId && r.targetId == targetId);
 
-    /// <summary>So mật mã: bỏ khoảng trắng hai đầu; chữ thì không phân biệt hoa thường.</summary>
+    /// <summary>比對密碼：忽略頭尾空白；文字密碼不分大小寫。</summary>
     public static bool CheckPassword(PasswordLock lockData, string input)
     {
         if (lockData == null || input == null)
@@ -85,12 +85,12 @@ public static class CaseRules
             : a == b;
     }
 
-    // ---------- Đối chất / 指認 ----------
+    // ---------- 對質／指認 ----------
 
     public static Contradiction FindContradiction(CaseScenario scenario, string statementId, string evidenceId) =>
         scenario.contradictions.Find(c => c.statementId == statementId && c.evidenceId == evidenceId);
 
-    /// <summary>Đúng người + có đủ mọi chứng cứ bắt buộc (thừa chứng cứ khác vẫn tính sai).</summary>
+    /// <summary>人選正確 + 關鍵證據齊全（多放其他證據仍算錯）。</summary>
     public static AccuseResult EvaluateAccusation(CaseScenario scenario, string suspectId, IList<string> evidenceIds)
     {
         CaseAccusation acc = scenario.accusation;
@@ -101,33 +101,33 @@ public static class CaseRules
         return given.SetEquals(needed) ? AccuseResult.Correct : AccuseResult.WrongEvidence;
     }
 
-    // ---------- Khoá mật mã / 對質 (D3) ----------
+    // ---------- 密碼鎖／對質（D3） ----------
 
-    /// <summary>Các khoá mật mã ở địa điểm (theo PasswordLock.locationId).</summary>
+    /// <summary>此地點的密碼鎖（依 PasswordLock.locationId）。</summary>
     public static IEnumerable<PasswordLock> LocksAt(CaseScenario scenario, string locationId) =>
         scenario == null ? Enumerable.Empty<PasswordLock>() : scenario.locks.Where(l => l.locationId == locationId);
 
     public static CaseConfrontation FindConfrontation(CaseScenario scenario, string suspectId) =>
         scenario?.FindConfrontation(suspectId);
 
-    /// <summary>Màn đối chất đặt ở địa điểm này (null nếu không có).</summary>
+    /// <summary>設在此地點的對質（沒有則為 null）。</summary>
     public static CaseConfrontation ConfrontationAt(CaseScenario scenario, string locationId) =>
         scenario == null || string.IsNullOrEmpty(locationId) ? null : scenario.confrontations.Find(c => c.locationId == locationId);
 
-    /// <summary>Đủ điều kiện mở màn đối chất (theo dữ liệu; không xét GPS — xem requireAtLocation).</summary>
+    /// <summary>是否符合開啟對質的條件（只看資料，不看 GPS，請見 requireAtLocation）。</summary>
     public static bool CanConfront(ICaseState state, CaseConfrontation confrontation) =>
         state != null && confrontation != null && AllMet(state, confrontation.unlock);
 
-    /// <summary>Chứng cứ có thể 出示: manh mối đã có, không phải vật phẩm / dụng cụ.</summary>
+    /// <summary>可以出示的證據：已取得，且不是道具／工具的線索。</summary>
     public static IEnumerable<CaseClue> PresentableEvidence(ICaseState state) =>
         state?.Scenario == null ? Enumerable.Empty<CaseClue>()
             : state.Scenario.clues.Where(c => !c.isItem && state.HasClue(c.id));
 
-    /// <summary>Mâu thuẫn của câu khai này (bất kể chứng cứ) — null nếu câu này không bác được.</summary>
+    /// <summary>這句證詞的矛盾（不論證據為何）；無法推翻則為 null。</summary>
     public static Contradiction ContradictionOf(CaseScenario scenario, string statementId) =>
         scenario?.contradictions.Find(c => c.statementId == statementId);
 
-    /// <summary>Tách chữ nhiều dòng (xuống dòng trong CSV) thành từng câu thoại; bỏ dòng trống.</summary>
+    /// <summary>將多行文字（CSV 內換行）拆成一句句台詞，略過空行。</summary>
     public static List<string> SplitLines(string text)
     {
         var list = new List<string>();
@@ -139,13 +139,13 @@ public static class CaseRules
         return list;
     }
 
-    /// <summary>Các luật dùng của vật phẩm (theo thứ tự trong dữ liệu).</summary>
+    /// <summary>道具的使用規則（依資料順序）。</summary>
     public static IEnumerable<UseRule> UseRulesForItem(CaseScenario scenario, string itemId) =>
         scenario == null ? Enumerable.Empty<UseRule>() : scenario.useRules.Where(r => r.itemId == itemId);
 
-    // ---------- Sổ tay (D2) ----------
+    // ---------- 筆記本（D2） ----------
 
-    /// <summary>Nhãn trạng thái nghi phạm: luật cuối cùng có điều kiện đúng thắng; không luật nào đúng → Investigating.</summary>
+    /// <summary>嫌疑人狀態標籤：以最後一條成立的規則為準；都不成立 → Investigating。</summary>
     public static SuspectStatus SuspectStatusOf(ICaseState state, CaseSuspect suspect)
     {
         SuspectStatus result = SuspectStatus.Investigating;
@@ -157,12 +157,12 @@ public static class CaseRules
         return result;
     }
 
-    /// <summary>Manh mối có ghi nghi phạm này trong suspectIds.</summary>
-    /// <summary>Chân dung cho ô nhỏ (sổ tay, thẻ 指認, báo cáo): portraitSmall, trống thì portrait.</summary>
+    /// <summary>suspectIds 中包含此嫌疑人的線索。</summary>
+    /// <summary>小頭像框用的立繪（筆記本、指認卡片、報告）：portraitSmall，留空則用 portrait。</summary>
     public static UnityEngine.Sprite SmallPortrait(CaseSuspect suspect) =>
         suspect == null ? null : suspect.portraitSmall != null ? suspect.portraitSmall : suspect.portrait;
 
-    /// <summary>Avatar khung chat màn kết: endingAvatar, trống thì avatar.</summary>
+    /// <summary>結局聊天室的頭像：endingAvatar，留空則用 avatar。</summary>
     public static UnityEngine.Sprite EndingAvatar(CaseEmail email) =>
         email == null ? null : email.endingAvatar != null ? email.endingAvatar : email.avatar;
 
@@ -170,11 +170,11 @@ public static class CaseRules
         scenario == null ? Enumerable.Empty<CaseClue>()
             : scenario.clues.Where(c => c.suspectIds != null && c.suspectIds.Contains(suspectId));
 
-    /// <summary>Địa điểm vụ án gắn với ghim (spot) này; null nếu không có.</summary>
+    /// <summary>對應此圖釘（spot）的案件地點；沒有則為 null。</summary>
     public static CaseLocation LocationOfSpot(CaseScenario scenario, int spotId) =>
         scenario == null ? null : scenario.FindLocationBySpot(spotId);
 
-    /// <summary>Số manh mối được đếm (<see cref="CountsInTotal"/>) của địa điểm: đã có / tổng.</summary>
+    /// <summary>此地點列入計算的線索數（<see cref="CountsInTotal"/>）：已取得／總數。</summary>
     public static (int have, int total) LocationClueCount(ICaseState state, string locationId)
     {
         int have = 0, total = 0;
@@ -191,11 +191,11 @@ public static class CaseRules
         return (have, total);
     }
 
-    /// <summary>Lấy trực tiếp ở hiện trường (quét / tìm / xem), không qua dùng, ghép, mật mã.</summary>
+    /// <summary>可在現場直接取得（掃描／尋找／查看），不需使用道具、合成或密碼。</summary>
     public static bool IsFoundInWorld(CaseClue clue) =>
         clue != null && (clue.acquire == ClueAcquire.Scan || clue.acquire == ClueAcquire.Find || clue.acquire == ClueAcquire.Inspect);
 
-    /// <summary>Manh mối tiếp theo (theo thứ tự dữ liệu) có thể nhặt ở địa điểm mà chưa có — dùng cho debug giả lập B.</summary>
+    /// <summary>此地點下一個可取得但尚未取得的線索（依資料順序），供除錯模擬 B 使用。</summary>
     public static CaseClue NextFindableClueAt(ICaseState state, string locationId)
     {
         if (state?.Scenario == null)
@@ -203,7 +203,7 @@ public static class CaseRules
         return CluesAt(state.Scenario, locationId).FirstOrDefault(c => IsFoundInWorld(c) && !state.HasClue(c.id));
     }
 
-    /// <summary>Vật AR ở địa điểm: manh mối lấy ở hiện trường + đích của luật dùng targetInWorld tại đây.</summary>
+    /// <summary>此地點的 AR 物件：現場可取得的線索 + 此處 targetInWorld 使用規則的對象。</summary>
     public static List<string> WorldTargetsAt(CaseScenario scenario, string locationId)
     {
         var list = new List<string>();
@@ -218,11 +218,11 @@ public static class CaseRules
         return list;
     }
 
-    // ---------- Mục tiêu / đếm ----------
+    // ---------- 目標／計數 ----------
 
     /// <summary>
-    /// Mục tiêu hiện tại = mục đầu tiên chưa xong. Hết mục tiêu → null.
-    /// <paramref name="args"/>: giá trị thay cho "%s" (vd "1/3" khi mục có progressLocationIds).
+    /// 目前目標 = 第一個尚未完成的項目。全部完成 → null。
+    /// <paramref name="args"/>：用來取代 "%s" 的值（項目有 progressLocationIds 時，例如 "1/3"）。
     /// </summary>
     public static CaseObjective CurrentObjective(ICaseState state, out string[] args)
     {
@@ -241,8 +241,8 @@ public static class CaseRules
     }
 
     /// <summary>
-    /// Tổng số manh mối tính trên thanh mục tiêu / sổ tay: countsTowardTotal, trừ nguyên liệu ghép sẽ tự ẩn
-    /// (đếm sản phẩm thay cho nguyên liệu, nên luôn đạt được y/y). v2: 10 manh mối − 2 nửa 刷卡紀錄 = 8.
+    /// 目標列／筆記本的線索總數：countsTowardTotal，扣除合成後會自動隱藏的素材
+    /// （計算成品而非素材，所以一定能達到 y/y）。v2：10 個線索 − 2 個半張刷卡紀錄 = 8。
     /// </summary>
     public static int TotalClues(CaseScenario scenario) =>
         scenario == null ? 0 : scenario.clues.Count(c => CountsInTotal(scenario, c));
@@ -250,16 +250,16 @@ public static class CaseRules
     public static int CollectedClueCount(ICaseState state) =>
         state?.Scenario == null ? 0 : state.Scenario.clues.Count(c => CountsInTotal(state.Scenario, c) && state.HasClue(c.id));
 
-    /// <summary>Manh mối được đếm: countsTowardTotal và không phải nguyên liệu ghép sẽ tự ẩn.</summary>
+    /// <summary>列入計算的線索：countsTowardTotal，且不是合成後會自動隱藏的素材。</summary>
     public static bool CountsInTotal(CaseScenario scenario, CaseClue clue) =>
         clue != null && clue.countsTowardTotal && !IsConsumableInput(scenario, clue.id);
 
-    // ---------- Nguyên liệu ghép tự ẩn ----------
+    // ---------- 自動隱藏的合成素材 ----------
 
     /// <summary>
-    /// Nguyên liệu của một công thức ghép (không keepInputs) mà không luật cố định nào khác dùng
-    /// (UseRule, Contradiction, chứng cứ 指認, 結案報告, công thức khác giữ nguyên liệu).
-    /// Đây là các món "đổi thành sản phẩm" khi đếm.
+    /// 某個合成配方（未開啟 keepInputs）的素材，且沒有其他固定規則會用到
+    /// （UseRule、Contradiction、指認證據、結案報告、會保留素材的其他配方）。
+    /// 計數時，這些素材視為「已換成成品」。
     /// </summary>
     public static bool IsConsumableInput(CaseScenario scenario, string clueId)
     {
@@ -294,9 +294,9 @@ public static class CaseRules
     }
 
     /// <summary>
-    /// Ẩn khỏi lưới 證據 của sổ tay và khỏi picker: đã có, là nguyên liệu của một công thức (không keepInputs) đã ghép xong,
-    /// và không còn được tham chiếu bởi: công thức ghép chưa làm, UseRule chưa dùng, Contradiction, chứng cứ 指認,
-    /// 結案報告, điều kiện (mở khoá / mục tiêu / đối chất / con dấu nghi phạm) chưa đạt. Trạng thái vẫn "đã có".
+    /// 從筆記本的證據格子與證據選擇器隱藏：已取得，是某個已完成配方（未開啟 keepInputs）的素材，
+    /// 而且不再被以下項目參照：未完成的合成配方、未使用的 UseRule、Contradiction、指認證據、
+    /// 結案報告、尚未達成的條件（開放／目標／對質／嫌疑人狀態章）。狀態仍是「已取得」。
     /// Hidden from the notebook grid / picker: an owned input of a finished recipe (no keepInputs) that nothing still needs.
     /// </summary>
     public static bool IsClueHidden(ICaseState state, string clueId)
@@ -312,7 +312,7 @@ public static class CaseRules
             if (r.keepInputs)
                 return false;
             if (!state.HasClue(r.result))
-                return false; // còn công thức chưa làm cần món này
+                return false; // 還有未完成的配方需要這個素材
             usedUp = true;
         }
         if (!usedUp || IsReferencedByRules(scenario, clueId))
@@ -345,13 +345,13 @@ public static class CaseRules
 
     // ---------- D4: 指認 / 結案報告 ----------
 
-    /// <summary>Mở được màn 指認 (đã đối chất xong, hoặc đã chỉ đúng → xem lại).</summary>
+    /// <summary>可以開啟指認畫面（已完成對質，或已指認正確 → 重看）。</summary>
     public static bool CanAccuse(ICaseState state) =>
         state?.Scenario != null && (state.ConfrontationDone || state.AccusationCorrect);
 
     /// <summary>
-    /// Đến lúc viết 結案報告: chưa nộp, và mục tiêu hiện tại là mục có điều kiện ReportSubmitted
-    /// (v2: sau khi xong 校史館). Không có mục tiêu nào như vậy → sau khi chỉ đúng là viết được.
+    /// 輪到撰寫結案報告：尚未提交，且目前目標含有 ReportSubmitted 條件
+    /// （v2：完成校史館之後）。若沒有這種目標 → 指認正確後即可撰寫。
     /// </summary>
     public static bool CanWriteReport(ICaseState state)
     {
@@ -365,16 +365,16 @@ public static class CaseRules
         return current != null && current.doneWhen.Exists(r => r != null && r.kind == CaseRequirementKind.ReportSubmitted);
     }
 
-    /// <summary>Vụ án đã giải xong (đã nộp 結案報告) — có thể xem lại kết thúc.</summary>
+    /// <summary>案件已解決（已提交結案報告），可以重看結局。</summary>
     public static bool IsCaseSolved(ICaseState state) => state != null && state.ReportSubmitted;
 
-    /// <summary>Sai người → quay về bước 1 (chọn người); sai chứng cứ → bước 2; đúng → 0.</summary>
+    /// <summary>指錯人 → 回到第一步（選人）；證據錯誤 → 第二步；正確 → 0。</summary>
     public static int ReturnStep(AccuseResult result) =>
         result == AccuseResult.WrongPerson ? 1 : result == AccuseResult.WrongEvidence ? 2 : 0;
 
     /// <summary>
-    /// Thoại phản hồi khi 指認: đúng → confession; sai người → wrongPersonLines của người bị chỉ (không có →
-    /// wrongPersonKey do chính người đó nói); sai chứng cứ → wrongEvidenceLines (không có → wrongEvidenceKey do thủ phạm nói).
+    /// 指認後的回應台詞：正確 → confession；指錯人 → 被指認者的 wrongPersonLines（沒有 →
+    /// 由本人說 wrongPersonKey）；證據錯誤 → wrongEvidenceLines（沒有 → 由犯人說 wrongEvidenceKey）。
     /// </summary>
     public static List<CaseDialogLine> AccusationLinesFor(CaseScenario scenario, string suspectId, AccuseResult result)
     {
@@ -402,7 +402,7 @@ public static class CaseRules
         return list;
     }
 
-    /// <summary>Thời gian chơi dạng h:mm:ss (dưới 1 giờ: m:ss).</summary>
+    /// <summary>遊玩時間，格式 h:mm:ss（未滿 1 小時：m:ss）。</summary>
     public static string FormatPlayTime(float seconds)
     {
         int total = Math.Max(0, (int)seconds);

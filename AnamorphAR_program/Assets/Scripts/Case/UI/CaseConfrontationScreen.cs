@@ -21,16 +21,16 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
 
     [Header("Khung")]
     public GameObject overlay;
-    [Tooltip("Lớp rung khi 「異議！」.")]
+    [Tooltip("「異議！」出現時震動的圖層。")]
     public RectTransform stage;
     public GameObject closeButton;
 
-    [Header("Nền (sáng / tối theo theme)")]
+    [Header("背景（依主題切換淺色／深色）")]
     public Image background;
     public Sprite backgroundLight;
     public Sprite backgroundDark;
 
-    [Header("Nghi phạm")]
+    [Header("嫌疑人")]
     public Image portrait;
     public RectTransform portraitRect;
     public TMP_Text suspectName;
@@ -39,14 +39,14 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
     public List<Image> credibilityPips = new List<Image>();
     public Color pipOn = new Color32(0xF0, 0xB3, 0x4A, 0xFF);
     public Color pipOff = new Color32(0x3A, 0x3A, 0x48, 0xFF);
-    [Tooltip("Viên 「重看」 khi xem lại (sai không trừ nấc).")]
+    [Tooltip("重看時顯示的「重看」標籤（出示錯誤不扣可信度）。")]
     public PillFit replayTag;
 
     [Header("證詞")]
     public GameObject testimonyBar;
     public TMP_Text testimonyLabel;
 
-    [Header("Hộp thoại")]
+    [Header("對話框")]
     public GameObject speakerTag;
     public TMP_Text speakerName;
     public PillFit speakerFit;
@@ -61,17 +61,17 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
     public CanvasGroup objectionGroup;
     public GameObject flash;
 
-    [Header("Thông báo hết nấc")]
+    [Header("可信度扣完的訊息")]
     public GameObject resetBanner;
     public TMP_Text resetText;
 
-    [Header("Thẻ kết quả")]
+    [Header("結果卡片")]
     public GameObject resultCard;
     public TMP_Text resultBody;
     public TMP_Text resultStatement;
     public Image resultEvidenceIcon;
     public TMP_Text resultEvidenceName;
-    [Tooltip("Chữ trên nút chính của thẻ kết quả: 「好，出發！」 (lần đầu → mở 指認) hoặc 「關閉」 (xem lại).")]
+    [Tooltip("結果卡片主按鈕的文字：「好，出發！」（首次 → 開啟指認）或「關閉」（重看）。")]
     public LocalizedText resultActionLabel;
 
     public bool IsOpen => overlay != null && overlay.activeSelf;

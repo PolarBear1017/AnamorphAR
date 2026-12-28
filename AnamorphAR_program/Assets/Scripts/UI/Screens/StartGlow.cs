@@ -10,7 +10,7 @@ public sealed class StartGlow : MonoBehaviour
     public GameObject sunIcon;
     public GameObject moonIcon;
 
-    [Tooltip("Phần nảy lên khi chạm (thường là chính quầng sáng).")]
+    [Tooltip("點擊時彈跳的部分（通常就是光暈本身）。")]
     public RectTransform pulseTarget;
     public float pulseScale = 0.94f;
     public float pulseDuration = 0.2f;

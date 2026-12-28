@@ -6,31 +6,31 @@ using UnityEngine;
 [Serializable]
 public sealed class SpotData
 {
-    [Tooltip("Số thứ tự 1–5, cũng là thứ tự mở khoá.")]
+    [Tooltip("編號 1–5，也是解鎖順序。")]
     public int id = 1;
 
-    [Tooltip("Khoá tên trong UI_Localization.csv (scene1…scene5).")]
+    [Tooltip("UI_Localization.csv 中的名稱 key（scene1…scene5）。")]
     public string nameKey = "scene1";
 
-    [Tooltip("Khoá câu manh mối trong UI_Localization.csv (nhóm chưa chốt → tạm clueText).")]
+    [Tooltip("UI_Localization.csv 中的線索文字 key（組內尚未定案 → 暫用 clueText）。")]
     public string clueKey = "clueText";
 
-    [Tooltip("Vị trí trên khung bản đồ khuôn viên: x từ trái 0 → phải 1, y từ dưới 0 → trên 1.")]
+    [Tooltip("在校園地圖框上的位置：x 由左 0 → 右 1，y 由下 0 → 上 1。")]
     public Vector2 mapPosition = new Vector2(0.5f, 0.5f);
 
-    [Header("GPS — TẠM, chờ nhóm khảo sát")]
-    [Tooltip("Vĩ độ (TẠM, chờ nhóm khảo sát).")]
+    [Header("GPS — 暫定，待組員現場量測")]
+    [Tooltip("緯度（暫定，待組員現場量測）。")]
     public double latitude;
-    [Tooltip("Kinh độ (TẠM, chờ nhóm khảo sát).")]
+    [Tooltip("經度（暫定，待組員現場量測）。")]
     public double longitude;
-    [Tooltip("Bán kính (m) coi như đã đến nơi.")]
+    [Tooltip("視為抵達的半徑（m）。")]
     public float radius = 30f;
 
-    [Header("Khác")]
-    [Tooltip("Ảnh phong cảnh (để trống → hiện ô \"[Ảnh phong cảnh]\").")]
+    [Header("其他")]
+    [Tooltip("景點照片（留空 → 顯示「[景點照片]」框）。")]
     public Sprite photo;
 
-    [Tooltip("Ép trạng thái để thử nhanh. Auto = tính theo tiến độ + khoảng cách.")]
+    [Tooltip("強制指定狀態以便快速測試。Auto = 依進度與距離計算。")]
     public SpotDebugState debugState = SpotDebugState.Auto;
 }
 
@@ -92,18 +92,18 @@ public sealed class CampusSpots : ScriptableObject
 {
     public List<SpotData> spots = new List<SpotData>();
 
-    [Header("Bản đồ khuôn viên vẽ tay — toạ độ 4 góc (TẠM, chờ khảo sát)")]
+    [Header("手繪校園地圖 — 四角座標（暫定，待量測）")]
     public GeoQuad campusMapCorners;
-    [Tooltip("Bật: ghim đặt theo lat/lon của điểm (qua khung 4 góc). Tắt: dùng mapPosition như cũ.")]
+    [Tooltip("開啟：圖釘依景點的經緯度定位（透過四角範圍換算）。關閉：沿用 mapPosition。")]
     public bool placePinsFromCoordinates = true;
 
-    [Header("Bản đồ thành phố (TẠM, chờ khảo sát)")]
-    [Tooltip("Toạ độ Taipei Tech (NTUT) — trùng ghim trên bản đồ thành phố.")]
+    [Header("城市地圖（暫定，待量測）")]
+    [Tooltip("北科大（NTUT）座標，與城市地圖上的圖釘一致。")]
     public GeoPoint ntut;
     public GeoQuad cityMapCorners;
 
-    [Header("\"Bạn ở đây\"")]
-    [Tooltip("Vào khi ≤ radius; chỉ ra khi > radius + giá trị này (m) → không nhấp nháy ở ranh giới.")]
+    [Header("「你在這裡」")]
+    [Tooltip("距離 ≤ radius 時進入；超過 radius + 此值（m）才算離開 → 避免在邊界閃爍。")]
     public float arrivalExitMargin = 10f;
 
     /// <summary>lat/lon → vị trí 0–1 trên bản đồ khuôn viên.</summary>

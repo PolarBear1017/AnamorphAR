@@ -10,17 +10,17 @@ using UnityEngine.InputSystem;
 /// </summary>
 public sealed class EditorLocationSource : GeoLocationBase
 {
-    [Header("Vị trí giả lập")]
+    [Header("模擬位置")]
     public double latitude = GateLatitude;
     public double longitude = GateLongitude;
 
-    [Tooltip("Thử các trạng thái: Ok / Đang tìm / Định vị tắt / Chưa cho phép.")]
+    [Tooltip("測試各種狀態：Ok／定位中／定位關閉／尚未允許。")]
     public LocationStatus simulatedStatus = LocationStatus.Ok;
 
-    [Header("Phím mũi tên")]
-    [Tooltip("Tốc độ đi (m/giây).")]
+    [Header("方向鍵")]
+    [Tooltip("移動速度（m/秒）。")]
     public float walkSpeed = 8f;
-    [Tooltip("Giữ Shift: nhân tốc độ.")]
+    [Tooltip("按住 Shift：速度倍率。")]
     public float runMultiplier = 4f;
 
     /// <summary>Cổng trường (giữa cạnh dưới bản đồ khuôn viên) — toạ độ tạm.</summary>
@@ -78,7 +78,7 @@ public sealed class EditorLocationSource : GeoLocationBase
 
     public override void OpenSettings()
     {
-        Debug.Log("Editor: không có trang cài đặt Android (nút \"Mở cài đặt\" chỉ mở được trên điện thoại).");
+        Debug.Log("Editor：沒有 Android 設定頁（「開啟設定」按鈕只在手機上有效）。");
     }
 
     public void TeleportTo(double lat, double lon)

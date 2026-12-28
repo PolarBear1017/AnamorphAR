@@ -32,7 +32,7 @@ public static class MapboxToken
         var asset = Resources.Load<TextAsset>(ResourcePath);
         if (asset == null)
         {
-            Debug.Log("[Mapbox] Chưa có token (Assets/Resources/Secrets/mapbox_token.txt) → dùng bản đồ vẽ tay.");
+            Debug.Log("[Mapbox] 沒有 token（Assets/Resources/Secrets/mapbox_token.txt）→ 使用手繪地圖。");
             return null;
         }
 
@@ -41,19 +41,19 @@ public static class MapboxToken
 
         if (string.IsNullOrEmpty(token))
         {
-            Debug.Log("[Mapbox] File token đang trống → dùng bản đồ vẽ tay.");
+            Debug.Log("[Mapbox] token 檔案是空的 → 使用手繪地圖。");
             return null;
         }
         if (token.StartsWith("sk."))
         {
-            Debug.LogWarning("[Mapbox] Đây là token BÍ MẬT (sk.…) — không được để trong app. " +
-                             "Hãy dùng token công khai (pk.…). Đang dùng bản đồ vẽ tay.");
+            Debug.LogWarning("[Mapbox] 這是私密 token（sk.…），不可放進 App。" +
+                             "請改用公開 token（pk.…）。目前使用手繪地圖。");
             return null;
         }
         if (!token.StartsWith("pk."))
         {
-            Debug.LogWarning("[Mapbox] Token không giống token công khai của Mapbox (phải bắt đầu bằng \"pk.\"). " +
-                             "Đang dùng bản đồ vẽ tay.");
+            Debug.LogWarning("[Mapbox] 這不像 Mapbox 的公開 token（必須以 \"pk.\" 開頭）。" +
+                             "目前使用手繪地圖。");
             return null;
         }
 

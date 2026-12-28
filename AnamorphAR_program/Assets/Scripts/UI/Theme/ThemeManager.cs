@@ -33,7 +33,7 @@ public sealed class ThemeManager : MonoBehaviour
     private void Awake()
     {
         if (lightPalette == null || darkPalette == null)
-            Debug.LogWarning("[ThemeManager] Chưa gán Light/Dark Palette.", this);
+            Debug.LogWarning("[ThemeManager] 尚未指定 Light/Dark Palette。", this);
 
         _active = this;
         string saved = PlayerPrefs.GetString(PrefKey, "light");

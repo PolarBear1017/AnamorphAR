@@ -9,15 +9,15 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class PixelFireworks : MonoBehaviour
 {
-    [Tooltip("Điểm nổ của từng chùm (px, tính từ tâm khung này).")]
+    [Tooltip("每束煙火的爆炸點（px，以此框中心為原點）。")]
     public Vector2[] origins = { new Vector2(-100, 190), new Vector2(0, 240), new Vector2(100, 180) };
     public int particlesPerBurst = 12;
     public float cell = 7f;
-    [Tooltip("Thời gian một lần nổ (giây).")]
+    [Tooltip("一次爆炸的時間（秒）。")]
     public float duration = 1.2f;
-    [Tooltip("Mỗi chùm nổ lại sau chừng này giây.")]
+    [Tooltip("每束煙火隔幾秒再次爆炸。")]
     public float interval = 1.8f;
-    [Tooltip("Chùm sau nổ trễ hơn chùm trước.")]
+    [Tooltip("後一束比前一束晚多久爆炸。")]
     public float burstDelay = 0.3f;
     public float minDistance = 60f;
     public float maxDistance = 130f;

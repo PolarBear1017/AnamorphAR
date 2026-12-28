@@ -17,18 +17,18 @@ public sealed class MapLevelSwitch : MonoBehaviour
     public CityMapScreen city;
     public CampusMapScreen campus;
 
-    [Tooltip("Lớp phủ toàn màn (màu nền bản đồ), alpha 0 khi không chuyển cảnh.")]
+    [Tooltip("全螢幕覆蓋層（地圖背景色），沒有轉場時 alpha 為 0。")]
     public CanvasGroup fadeOverlay;
 
-    [Header("Ngưỡng")]
+    [Header("門檻")]
     public float enterCampusZoom = 16.5f;
     public float exitCampusZoom = 15.5f;
-    [Tooltip("Tâm khung phải cách NTUT ít hơn (m) thì mới tự vào khuôn viên.")]
+    [Tooltip("視野中心與北科大的距離小於此值（m）時，才會自動進入校園。")]
     public float enterRadiusMeters = 700f;
     public float cooldownSeconds = 0.6f;
 
-    [Header("Chuyển cảnh")]
-    [Tooltip("Mỗi nửa (mờ lên / mờ đi). Tổng ≈ 0.2 s.")]
+    [Header("轉場")]
+    [Tooltip("每半段的時間（淡入／淡出）。總計 ≈ 0.2 秒。")]
     public float fadeSeconds = 0.1f;
     public float maxWaitSeconds = 0.3f;
 

@@ -71,7 +71,7 @@ public static class CaseUI
         ICaseState state = State;
         if (state?.Scenario == null || state.Scenario.FindClue(clueId) == null)
         {
-            Debug.LogWarning($"[CaseUI] Không có manh mối \"{clueId}\" trong vụ án hiện tại.");
+            Debug.LogWarning($"[CaseUI] 目前案件中沒有線索 \"{clueId}\"。");
             return false;
         }
         if (!state.Collect(clueId))
@@ -175,7 +175,7 @@ public static class CaseUI
         ICaseState state = State;
         if (state?.Scenario?.FindLock(lockId) == null)
         {
-            Debug.LogWarning($"[CaseUI] Không có khoá \"{lockId}\" trong vụ án hiện tại.");
+            Debug.LogWarning($"[CaseUI] 目前案件中沒有密碼鎖 \"{lockId}\"。");
             return false;
         }
         if (state.IsLockOpened(lockId) && !force)
@@ -206,7 +206,7 @@ public static class CaseUI
         ICaseState state = State;
         if (CaseRules.FindConfrontation(state?.Scenario, suspectId) == null)
         {
-            Debug.LogWarning($"[CaseUI] Không có màn đối chất cho \"{suspectId}\".");
+            Debug.LogWarning($"[CaseUI] 沒有 \"{suspectId}\" 的對質。");
             return false;
         }
         if (!force && !CanConfront(suspectId))

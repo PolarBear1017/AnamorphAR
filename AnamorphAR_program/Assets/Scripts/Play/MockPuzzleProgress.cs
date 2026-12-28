@@ -11,10 +11,10 @@ public sealed class MockPuzzleProgress : MonoBehaviour, IAlignmentSource
 {
     public Slider slider;
 
-    [Tooltip("Giữ ở 100% bao lâu (giây) thì coi như ghép xong.")]
+    [Tooltip("保持 100% 多久（秒）才算拼圖完成。")]
     public float holdSeconds = 1f;
 
-    [Tooltip("Từ mức này trở lên coi như 100% (tránh phải kéo đúng tuyệt đối).")]
+    [Tooltip("達到此值以上即視為 100%（不必拖到完全準確）。")]
     [Range(0.9f, 1f)] public float fullThreshold = 0.995f;
 
     private float _holdTime;

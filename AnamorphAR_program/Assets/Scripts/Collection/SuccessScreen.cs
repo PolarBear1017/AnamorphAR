@@ -10,13 +10,13 @@ public sealed class SuccessScreen : MonoBehaviour
     public AnamorphARUIFlow flow;
     public CampusSpots spots;
 
-    [Tooltip("Dòng \"Taipei Tech · tên điểm\".")]
+    [Tooltip("「北科大 · 景點名稱」這一行。")]
     public TMP_Text spotLine;
     public TMP_InputField nameInput;
-    [Tooltip("Thẻ \"Có manh mối mới!\" — chỉ hiện khi còn điểm sau điểm vừa giải.")]
+    [Tooltip("「發現新線索！」卡片，只在剛完成的景點之後還有景點時顯示。")]
     public GameObject clueCard;
 
-    [Tooltip("Rung nhẹ khi mở màn (chỉ trên điện thoại).")]
+    [Tooltip("開啟畫面時輕微震動（僅限手機）。")]
     public bool vibrate = true;
 
     private int _spotIndex = -1;

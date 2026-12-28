@@ -9,7 +9,7 @@ public sealed class CaseLocationRow : MonoBehaviour
     public LocalizedText nameText;
     public LocalizedText statusText;
     public ThemeColor statusColor;
-    [Tooltip("Dòng phụ: mô tả (đang mở) hoặc điều kiện mở khoá (khoá). Ẩn khi đã xong.")]
+    [Tooltip("副標：說明（開放中）或開放條件（未開放）。完成後隱藏。")]
     public LocalizedText hintText;
 
     public void Show(CaseLocation location, CaseLocationState state)
