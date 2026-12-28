@@ -123,6 +123,9 @@ public sealed class LoginScreen : MonoBehaviour
         }
 
         PlayerProgress.SetSignedIn(true);
+#if UNITY_EDITOR
+        AuthService.EditorSignIn();
+#endif
         GoNext();
     }
 

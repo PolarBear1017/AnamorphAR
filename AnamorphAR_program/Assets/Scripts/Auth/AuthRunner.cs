@@ -30,9 +30,12 @@ public sealed class AuthRunner : MonoBehaviour
 
     public InitState State { get; private set; }
     public bool HasUser => _auth != null && _auth.CurrentUser != null;
+    /// <summary>Google 帳號的顯示名稱；未登入或沒有名稱時為 null／空字串。不可寫入 log。</summary>
+    public string DisplayName => HasUser ? _auth.CurrentUser.DisplayName : null;
 
     private FirebaseAuth _auth;
     private bool _signOutWhenReady;
+    private volatile bool _userChanged;
 
     private bool _busy;
     private Action<SignInResult> _done;
@@ -87,6 +90,9 @@ public sealed class AuthRunner : MonoBehaviour
                 _auth.SignOut();
             _signOutWhenReady = false;
             State = InitState.Ready;
+            _auth.StateChanged -= OnAuthStateChanged; // 重新初始化時避免重複訂閱
+            _auth.StateChanged += OnAuthStateChanged;
+            _userChanged = true;
             Debug.Log("[Auth] Firebase ready, signed in: " + HasUser);
         }
         catch (Exception e)
@@ -101,6 +107,25 @@ public sealed class AuthRunner : MonoBehaviour
         State = InitState.Failed;
         // LogWarning: thiếu cấu hình không được coi là crash.
         Debug.LogWarning("[Auth] Firebase init failed: " + Describe(e));
+    }
+
+    // ---------- 使用者變更 ----------
+
+    // Firebase 的事件只做記號，由 Update 在主執行緒通知介面。
+    private void OnAuthStateChanged(object sender, EventArgs e) => _userChanged = true;
+
+    private void Update()
+    {
+        if (!_userChanged)
+            return;
+        _userChanged = false;
+        AuthService.NotifyUserChanged();
+    }
+
+    private void OnDestroy()
+    {
+        if (_auth != null)
+            _auth.StateChanged -= OnAuthStateChanged;
     }
 
     // ---------- Đăng nhập / đăng xuất ----------
