@@ -33,6 +33,9 @@ public sealed class AuthRunner : MonoBehaviour
     /// <summary>Google 帳號的顯示名稱；未登入或沒有名稱時為 null／空字串。不可寫入 log。</summary>
     public string DisplayName => HasUser ? _auth.CurrentUser.DisplayName : null;
 
+    /// <summary>Firebase uid；未登入時為 null。只供 CloudSync 使用，不可寫入 log。</summary>
+    public string UserId => HasUser ? _auth.CurrentUser.UserId : null;
+
     private FirebaseAuth _auth;
     private bool _signOutWhenReady;
     private volatile bool _userChanged;

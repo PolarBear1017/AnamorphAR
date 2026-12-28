@@ -80,7 +80,10 @@ public sealed class CaseConfirmDialog : MonoBehaviour
         if (state == null)
             return;
         CaseUI.ReleaseHeld();
-        state.ResetProgress();
+        if (state is MockCaseState mock)
+            mock.RestartByPlayer(); // 新的一輪，會同步到雲端
+        else
+            state.ResetProgress();
         if (flow != null)
             flow.ShowCaseEmail();
     }

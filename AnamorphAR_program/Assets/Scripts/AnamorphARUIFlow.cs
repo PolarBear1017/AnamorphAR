@@ -131,6 +131,8 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
 
     /// <summary>Thời gian tối đa chờ Firebase ở Splash (giây). Quá hạn thì sang bước tiếp theo, không kẹt.</summary>
     private const float AuthWaitSeconds = 5f;
+    /// <summary>已同步過的裝置在 Splash 等待雲端更新的時間上限（秒）。</summary>
+    private const float CloudWaitSeconds = 4f;
     private bool _waitingForAuth;
 
     /// <summary>
@@ -139,9 +141,11 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     /// </summary>
     public void ContinueFromSplash()
     {
-        if (!AuthService.IsReal || AuthService.IsReady || AuthService.InitFailed)
+        if (_waitingForAuth)
+            return;
+        if (!CloudSync.Enabled && (!AuthService.IsReal || AuthService.IsReady || AuthService.InitFailed))
             ShowNextOnboardingStep();
-        else if (!_waitingForAuth)
+        else
             StartCoroutine(ContinueWhenAuthReady());
     }
 
@@ -149,8 +153,18 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     {
         _waitingForAuth = true;
         float deadline = Time.realtimeSinceStartup + AuthWaitSeconds;
-        while (!AuthService.IsReady && !AuthService.InitFailed && Time.realtimeSinceStartup < deadline)
+        while (AuthService.IsReal && !AuthService.IsReady && !AuthService.InitFailed && Time.realtimeSinceStartup < deadline)
             yield return null;
+
+        // 這台裝置同步過此帳號：離線也能玩；有網路時稍等一下，盡量從最新進度開始。
+        if (PlayerProgress.SignedIn && CloudSync.HasSyncedCopy)
+        {
+            CloudSync.Begin();
+            deadline = Time.realtimeSinceStartup + CloudWaitSeconds;
+            while (CloudSync.Refreshing && Application.internetReachability != NetworkReachability.NotReachable &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+        }
         _waitingForAuth = false;
         if (Current == UIScreen.Splash)
             ShowNextOnboardingStep();
@@ -165,7 +179,7 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
         UIScreen next =
             !LocalizationManager.FirstLaunchDone ? UIScreen.Language :
             !PermissionScreen.PermissionsSatisfied() ? UIScreen.Permission :
-            !PlayerProgress.SignedIn ? UIScreen.Login :
+            !PlayerProgress.SignedIn || !CloudSync.CanPlay ? UIScreen.Login : // 尚未同步 → 登入畫面會自動同步
             UIScreen.Start;
         Show(next);
     }
@@ -173,6 +187,7 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     /// <summary>Cài đặt → Đăng xuất: đăng xuất Firebase thật (trên điện thoại), về màn Đăng nhập.</summary>
     public void SignOut()
     {
+        CloudSync.Detach(); // 必須在登出之前：未上傳的進度依帳號保留
         AuthService.SignOut();
         PlayerProgress.SetSignedIn(false);
         _history.Clear();
@@ -186,6 +201,7 @@ public sealed class AnamorphARUIFlow : MonoBehaviour
     /// </summary>
     public void SimulateFirstLaunch()
     {
+        CloudSync.ForgetForSimulation(); // 必須在清除之前：雲端資料不變
         LocalizationManager.ResetFirstLaunch();
         AuthService.SignOut();       // phiên Firebase thật (trên điện thoại)
         PlayerProgress.ResetAll();   // quyền, đăng nhập, tutorialSeen
