@@ -20,7 +20,7 @@
 
 ## 1. 專案現況（2026-12-02 的狀態）
 
-> **2026-12-28 更新**：AR Foundation、GPS、Mapbox 地圖與多語系都已加入，舊 UI 已 commit，Android package name 已更改；Orientation 仍為 AutoRotation。
+> **2026-12-28 更新**：AR Foundation、GPS、OpenStreetMap 地圖與多語系都已加入，舊 UI 已 commit，Android package name 已更改；Orientation 仍為 AutoRotation。
 
 | 項目 | 狀態 |
 | --- | --- |
@@ -116,9 +116,9 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
 | 未解鎖 | 前一個景點未完成 | 灰色 + 鎖頭 | 卡片：「完成前一個景點後解鎖」 |
 
 - 5 個景點（解鎖順序）：**1. 球**、**2. 紅樓**、**3. 轉角的柱子**、**4–5：暫定**。真實 GPS 座標待組員現場量測。
-- 真實地圖：使用地圖 SDK（Mapbox／Google Maps／Online Maps…），並**依遊戲配色重新上色**。目前可先用畫好的地圖圖片。
+- 真實地圖：使用 OpenStreetMap 圖磚，不使用地圖 SDK；深色主題以 shader 配合遊戲配色。沒有網路時使用畫好的手繪地圖。
 - **已完成（步驟 10.1 — GPS）：** `Assets/Data/CampusSpots.asset` 存放 5 個景點的 lat/lon、手繪校園地圖的四角座標、北科大座標 + 城市地圖四角座標，**全部是暫定座標，待組員現場量測**（直接在 asset 修改；圖釘和玩家圓點會依 lat/lon 自動定位）。≤ 30 m 時顯示「你在這裡」，> 40 m 才算離開（有緩衝以免閃爍）。位置來源在根物件的 `LocationRouter` 選擇（Auto：Editor → 模擬 `EditorLocationSource`，手機 → `GpsLocationSource`）。「模擬已抵達」按鈕只在 Editor + Development Build 出現。
-- **已完成（步驟 10.2 — Mapbox 真實地圖，不使用 SDK）：** 城市地圖（以北科大為中心，zoom 15）與校園地圖（zoom 17–18，剛好容納四角範圍）的底圖是 **Mapbox Styles API 的 raster tiles**（自訂樣式「First Light」，隨主題切換：淺色 `mapbox://styles/jannruann/cmxciwv4l00px01sv5zzs6nfu`、深色 `mapbox://styles/jannruann/cmxcj368w00ec01rchjp2h4av`；程式碼中以 `jannruann/{id}` 的形式寫在 `MapboxTileLayer` 的 `styleLight` / `styleDark` 欄位；樣式 JSON 檔 + 上傳方式：`Document/Mapbox/`），用 `UnityWebRequestTexture` 下載，依 `Cache-Control` 快取在 `Application.persistentDataPath/mapbox_tiles`。圖釘／玩家圓點／虛線依真實座標定位（Web Mercator）。
+- **已完成（步驟 10.2 — 真實地圖，不使用 SDK）：** 城市地圖（以北科大為中心，zoom 15）與校園地圖（zoom 17–18，剛好容納四角範圍）的底圖是 **OpenStreetMap 標準圖磚**（`OsmTileSource`；class 名稱 `MapboxTileLayer`／`MapboxTileCache` 是舊的，因 prefab 已連結而保留）。用 `UnityWebRequest` 下載，依 HTTP 快取標頭存在 `Application.persistentDataPath/osm_tiles`（讀不到標頭時保留 7 天，過期後用 ETag 詢問）。圖磚最大級別 19，再放大時直接放大圖磚。深色主題由 shader `Assets/Resources/Shaders/OsmTileDark.shader` 反轉顏色，不重新下載。圖釘／玩家圓點／虛線依真實座標定位（Web Mercator）。修改前請先讀 [OSM 圖磚使用規範](https://operations.osmfoundation.org/policies/tiles/)。
   - **縮放（步驟 10.3）：** 雙指縮放（Input System，直接讀取 `Touchscreen.current`，在 fix/map-pinch 修正，見下方）、滑鼠滾輪（Editor）、右側版權文字上方的 **+ / −** 與 **⊕ 回到我的位置**按鈕（取得位置時才顯示）（`MapZoomControls`）。小數級別可平滑縮放：圖磚依最接近的整數級別載入（緩衝 0.6），小數部分以圖磚大小縮放；換級別時保留舊圖磚當背景，直到新圖磚鋪滿（不會閃白），過時的下載請求會取消；同樣最多 4 個請求 + 快取。圖釘／圓點／虛線在螢幕上的大小不變。範圍：**城市 2–17，可到世界各地**（zoom 2 可看到全世界；自由拖曳，緯度限制在 Web Mercator ±85.05°，經度可循環，圖磚 x 取 2^z 的餘數，圖釘／圓點畫在離視野中心最近的副本；圖磚級別 < 5 時不多載入圖磚），**校園 15–20**（只能在四角範圍外擴 400 m 內拖曳）。拖曳現在是移動 `MapboxTileLayer` 的視野中心（「Pan」rect 不動）。
   - **圖磚快取上限**：`MapboxTileLayer` 的 `maxCacheMB` 欄位（預設 **150 MB**，兩張地圖共用）；超過時刪除最久未使用的圖磚（依修改時間的 LRU，從快取讀取也會更新時間），直到約上限的 90%，在背景執行緒執行（`MapboxTileCache`）。
   - **以縮放銜接兩個畫面**（「Screens」上的 `MapLevelSwitch`）：城市地圖放大超過 **16.5** 且視野中心距北科大 < **700 m** → 進入校園，中心與縮放級別不變；校園縮小到 **15.5** 以下 → 回到城市。淡入淡出約 0.2 秒，鎖定 0.6 秒避免來回跳動。「進入校園」／「‹ 臺北市」按鈕仍會開啟預設視野。
@@ -126,13 +126,13 @@ public enum UIScreen { Splash, Language, Permission, Login, Start, MapCity, MapC
   - **手機雙指縮放（fix/map-pinch，`MapPanner`）**：
     - 專案只啟用 Input System（`Active Input Handling = Input System`），所以 `Input.touchCount` 永遠是 0，`MapPanner` 不使用它。現在直接讀取 `Touchscreen.current`（不再依賴 `EnhancedTouchSupport.Enable()`），以 `touchId` 追蹤兩指；任一指**從**地圖上開始（或兩指中心在地圖上）就視為雙指縮放。以兩指中心縮放並隨中心移動；單指拖曳仍走 EventSystem（`OnDrag`），雙指縮放後會被擋住，直到手指全部離開。
     - **雙指縮放後不會誤點圖釘**：開始雙指縮放時，「Pan」rect 上的 `CanvasGroup`（執行時自動加入）會關閉 `interactable`；手指全部離開 + `tapGuardSeconds`（0.2 秒）後恢復。Raycast 維持開啟，所以不影響拖曳。
-    - **安裝到手機的版本需要 token**：沒有 `Resources/Secrets/mapbox_token.txt` → 手繪地圖 → **不能縮放，也沒有 + / − 按鈕**（設計如此，不是雙指縮放的錯誤）。判斷方式：看不到 Mapbox 圖磚與 + / − 按鈕。
+    - **沒有網路且沒有快取時** → 手繪地圖 → **不能縮放，也沒有 + / − 按鈕**（設計如此，不是雙指縮放的錯誤）。
     - **在 Editor 測試雙指**（Game view 或 Device Simulator；僅限 Editor + Development Build）：按住 **Alt + 拖曳滑鼠左鍵** → 以按下的點為中心產生兩個對稱的模擬手指，往外（右）拖 = 放大，往回拖 = 縮小；**Alt + Shift + 拖曳** = 兩指一起移動（縮放時平移）。Alt + 按住圖釘再放開，也能測試誤點防護。
-    - **診斷 log**（Editor + Development Build，每個手勢 1 行，logcat 以 `[MapPanner]` 篩選）：「雙指縮放開始」／「忽略雙指縮放：地圖還沒有圖磚（手繪）— Mapbox token：…」／「忽略雙指縮放：兩指都不是從地圖上開始 (觸碰到 "物件名稱")」。
+    - **診斷 log**（Editor + Development Build，每個手勢 1 行，logcat 以 `[MapPanner]` 篩選）：「雙指縮放開始」／「忽略雙指縮放：地圖還沒有圖磚（手繪）— OpenStreetMap 載入中或網路錯誤」／「忽略雙指縮放：兩指都不是從地圖上開始 (觸碰到 "物件名稱")」。
     - ⚠️ **給 `DebugCameraController` 負責人的建議（PR #18 — A 不修改）**：在手機上，這個 script **隨時**都在讀取 `Touchscreen.current`，即使在地圖／收藏冊／設定畫面。它不會擋住 UI 的觸控（Input System 不會「吃掉」觸控，Canvas 是 Overlay），所以**不是雙指縮放失效的原因**，但在地圖上拖曳／縮放時會**同時移動並旋轉後方的 AR 相機**（它只忽略點到 `Selectable` 的觸控，而地圖區域是 Image，不是 Selectable）。建議：只在 Play 畫面處理觸控（例如檢查 `AnamorphARUIFlow` 的目前畫面，或在進入／離開 Play 畫面時開關 component），或忽略所有從 `raycastTarget` 開啟的 Graphic UI 上開始的觸控（不只 Selectable）。
-  - **Token**：每個人自行建立 `AnamorphAR_program/Assets/Resources/Secrets/mapbox_token.txt`，貼上**公開 token** `pk.…`（參考同資料夾的範例 `mapbox_token.example.txt`）。此檔案已在 `.gitignore`，**不要上傳到 Git**。私密 token `sk.…` 會被拒絕。
-  - **沒有 token／沒有網路／下載失敗** → 自動使用原本的手繪地圖，遊戲不會卡住。
-  - **版權**：使用圖磚時，地圖角落顯示「© Mapbox © OpenStreetMap」。⚠️ 組內需閱讀 Mapbox 條款：通常還必須放上 **「mapbox」文字 logo**（已預留 `Mapbox Logo` 空欄位，目前關閉），並確認圖磚快取政策。
+  - **不需要 token**。舊的 `mapbox_token.txt` 已不再使用，但放在 `Assets/Resources` 內仍會被打包進 App：請把它（連同 `.meta`）移出 `Assets`。
+  - **沒有網路／下載失敗且沒有快取** → 自動使用原本的手繪地圖，遊戲不會卡住。
+  - **版權**：使用圖磚時，地圖角落一定要顯示「© OpenStreetMap contributors」（點擊開啟授權頁，不可被介面遮住；校園地圖放在右上角）。prefab 上舊的 Mapbox 文字與 logo 欄位在執行時會被取代並關閉。
 
 ### 3.7 拼圖（AR）
 
@@ -1020,10 +1020,10 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 - **選擇最近的地點**（`CaseSpotStates`）：所有開放中的案件圖釘都會計算是否「在範圍內」（含緩衝）。玩家同時在多個圖釘範圍內時，只有**最近的**圖釘是 `Here`，其他為 `Clue`。
 - **沒有修改 `SpotProgress.cs`。** 給組員的提醒：`SpotProgress.UnlockAllSpotsForTesting` 預設為 `true`（在 Zack 的程式碼中，`PuzzleUIBridge` 會依 `unlockAllStagesForTesting` 重新設定）。開啟時，所有開放中的圖釘都是 `Here`，不論 GPS。要測試真實 GPS 必須關閉此旗標。
 - 校園地圖：`CaseSpots.asset` 的 `campusMapCorners` 縮小為 3 個地點周圍約 200 × 340 m 的範圍（N 25.04468、S 25.04160、W 121.533485、E 121.535485）。
-  - 圖釘、玩家圓點和 Mapbox 的 fit 範圍都符合真實座標；在手繪地圖上，兩個廣場圖釘相距約 65 px。
+  - 圖釘、玩家圓點和真實地圖的 fit 範圍都符合真實座標；在手繪地圖上，兩個廣場圖釘相距約 65 px。
   - `mapPosition` = 投影位置（關閉 `placePinsFromCoordinates` 時的備用值）。
   - 舊的 `CampusSpots.asset` 不變。
-- 圖釘標籤不會互相重疊，Mapbox 和手繪地圖都適用。完整規則見下方**第二輪**。
+- 圖釘標籤不會互相重疊，真實地圖和手繪地圖都適用。完整規則見下方**第二輪**。
 
 **已執行的檢查**（batchmode，Unity 6000.6.7f1，暫時的 script 已刪除）
 - Prefab 還原成 main 的版本後，重新建構 `A_UI_Test` 一次。Validate 0 錯誤。所有立繪／頭像欄位都指向真人圖；import 設定正確（Bilinear、1024、Android / iOS 為 ASTC 6x6）。
@@ -1042,10 +1042,10 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 
 **第二輪（commit 前的追加修正）**
 
-*校園地圖（Mapbox）圖釘不重疊*（`CampusMapScreen`、`SpotPin`、新的 `SpotCluster`、`MapZoomControls`、`PillFit`；沒有修改 Zack 的程式碼）
+*校園地圖（真實地圖）圖釘不重疊*（`CampusMapScreen`、`SpotPin`、新的 `SpotCluster`、`MapZoomControls`、`PillFit`；沒有修改 Zack 的程式碼）
 - 進入地圖：fit 範圍 = 案件圖釘，縮放到每對圖釘相距 ≥ `pinSeparation`（72 px），最大 `caseFitMaxZoom`（19.5）。以目前 3 個地點：zoom ≈ 18.05，紅樓 ↔ 圖書館相距 72 px。
 - ⊕ 按鈕（回到位置）不會縮得比圖釘分開的級別更小（`MapZoomControls.locateZoomFloor`）。
-- 縮小到 2 個圖釘相距 < `clusterDistance`（46 px）：合併成 1 個顯示數量的群組圖釘（`Spot Cluster 0/1`），群組中有開放中的圖釘時顯示橘色圈。點擊 → 移到群組中心並縮放到能分開的級別（Mapbox）；在手繪地圖上則開啟優先順序最高的圖釘。放大到足夠時自動分開。
+- 縮小到 2 個圖釘相距 < `clusterDistance`（46 px）：合併成 1 個顯示數量的群組圖釘（`Spot Cluster 0/1`），群組中有開放中的圖釘時顯示橘色圈。點擊 → 移到群組中心並縮放到能分開的級別（真實地圖）；在手繪地圖上則開啟優先順序最高的圖釘。放大到足夠時自動分開。
 - 標籤：依優先順序排列（選取中 → 開放中 `Here` / `Clue` → `Solved` → `Locked`）。先嘗試把完整標籤放在下方，再放上方；不重要的圖釘改用縮短版（最大寬度 `shortLabelWidth` 92 px，以「…」截斷）；仍放不下就隱藏。選取中／開放中的圖釘一定顯示完整標籤。
 - 點擊範圍：點擊處在顯示中的標籤內時，以標籤為準；否則以離手指**最近**的圖釘／群組為準（圖釘和群組上的 `ICanvasRaycastFilter`）。在相鄰 2 個圖釘之間 40 / 60 % 的位置點擊，只會點到較近的圖釘。
 
@@ -1072,7 +1072,7 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 - Prefab 還原成 main 的版本後重新建構。Validate 0 錯誤。`TestScene_UI_Integration` 的 override：與第一輪相同（Unity 再次對調 2 個「Tap Hint」object 的 fileID，已依 main 改回）。
 - 邏輯：總數 8；合成前 2 個半張顯示；合成後 2 個半張隱藏，`HasClue` 仍正確，計數 5/8，圖書館 1/3；「完成兩個地點」起的所有預設都有完整紀錄；「找回檔案」達到 8/8；開啟 `keepInputs` 的副本中 2 個半張顯示，總數 10。
 - 透過 `EventSystem` 模擬拖放（真實 raycast，`ExecuteEvents`）：快速垂直拖動不會合成；按住後放在空白處，影子飛回，不合成；按住後把「上半張」放到「下半張」會合成，只剩 1 格，計數 6/8 → 7/8。**尚未在實機測試觸控。**
-- Mapbox 地圖（vi）：預設 zoom 18.05，2 個圖釘相距 72 px，紅樓標籤在上／圖書館在下；zoom 16.6 → 1 個群組「3」；zoom 17.3 → 群組「2」+ 獨立的校史館；點群組 → zoom 回到 18.05 並分開。
+- 真實地圖（vi）：預設 zoom 18.05，2 個圖釘相距 72 px，紅樓標籤在上／圖書館在下；zoom 16.6 → 1 個群組「3」；zoom 17.3 → 群組「2」+ 獨立的校史館；點群組 → zoom 回到 18.05 並分開。
 - 結果卡片：zh / en / vi 文字正確；好，出發！會開啟指認；前往校史館！會開啟地圖 + 校史館 sheet；重看時只有「關閉」。
 - 新的 CSV key：`confront_go_accuse`、`acc_go_location`。
 
@@ -1102,7 +1102,7 @@ void OnChenTapped() => CaseUI.StartConfrontation("sus_chen");
 - 校園地圖的四角座標已縮小到三個地點周圍（約 200 × 340 m），地圖圖釘與玩家位置都依真實座標顯示。標籤規則見下方「第二輪」。
 
 **第二輪（提交前追加修正）**
-- **校園地圖圖釘不再重疊**（Mapbox 與手繪地圖都適用）：進入地圖時自動縮放到案件圖釘之間至少相距約 72 px（最大縮放 19.5）；定位按鈕也不會縮得比這更小。縮小後兩個圖釘太近時合併成一個顯示數字的「群組圖釘」，點一下會放大並分開。名稱標籤依優先順序擺放（選取中 → 開放中 → 已完成 → 未開放），放不下時縮短成「…」或隱藏；選取中／開放中的標籤一定完整顯示。點擊時以離手指最近的圖釘為準，不會誤點到旁邊的圖釘。
+- **校園地圖圖釘不再重疊**（真實地圖與手繪地圖都適用）：進入地圖時自動縮放到案件圖釘之間至少相距約 72 px（最大縮放 19.5）；定位按鈕也不會縮得比這更小。縮小後兩個圖釘太近時合併成一個顯示數字的「群組圖釘」，點一下會放大並分開。名稱標籤依優先順序擺放（選取中 → 開放中 → 已完成 → 未開放），放不下時縮短成「…」或隱藏；選取中／開放中的標籤一定完整顯示。點擊時以離手指最近的圖釘為準，不會誤點到旁邊的圖釘。
 - **筆記本拖曳合成**：快速上下滑動＝捲動；按住約 0.25 秒（或直接橫向拖）＝拖動卡片。卡片影子跟著手指，經過可合成的卡片時會亮框；放開即合成，兩張卡片合成一張並有彈出動畫；放錯位置會飛回原處。原本的「選取 → 合成」照舊可用。
 - **用完的素材自動隱藏**：合成後，如果某個素材不再被任何未完成的合成、使用規則、矛盾、指認必要證據、報告欄位或未達成的條件使用，就從「證據」格子與嫌疑人卡的相關證據中隱藏（狀態仍是「已取得」）。`CombineRecipe.keepInputs` 可強制保留。收集數改為計算成品、不計被用掉的素材：v2 總數 8，一定能達到 8/8。v2 中兩半刷卡紀錄合成完整刷卡紀錄後，兩半會隱藏。
 - **除錯預設**：「完成兩個地點」之後的預設都已有完整刷卡紀錄（兩半已合成）。

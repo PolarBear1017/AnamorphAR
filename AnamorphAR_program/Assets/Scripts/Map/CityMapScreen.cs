@@ -15,8 +15,8 @@ public sealed class CityMapScreen : MonoBehaviour
     public CampusSpots spots;
     public RectTransform playerDot;
 
-    [Header("真實地圖（Mapbox）")]
-    [Tooltip("Mapbox 圖磚層；未準備好 → 沿用手繪地圖。")]
+    [Header("真實地圖（OpenStreetMap）")]
+    [Tooltip("地圖圖磚層；未準備好 → 沿用手繪地圖。")]
     public MapboxTileLayer tileLayer;
     public RectTransform ntutPin;
     [Tooltip("北科大在畫面上的位置（0–1），與手繪地圖的圖釘位置一致。")]
@@ -133,7 +133,7 @@ public sealed class CityMapScreen : MonoBehaviour
     {
         IGeoLocationSource geo = Geo;
 
-        // Ghim Taipei Tech: theo toạ độ thật khi có tile Mapbox, không thì giữ chỗ cũ.
+        // Ghim Taipei Tech: theo toạ độ thật khi có tile bản đồ, không thì giữ chỗ cũ.
         if (ntutPin != null)
         {
             Vector2 pin = UseTiles && spots != null && spots.ntut.IsSet

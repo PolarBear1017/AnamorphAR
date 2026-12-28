@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Nối 2 cấp bản đồ bằng zoom (chỉ khi đang dùng tile Mapbox):
+/// Nối 2 cấp bản đồ bằng zoom (chỉ khi đang có tile bản đồ):
 /// · Thành phố: người chơi phóng to quá <see cref="enterCampusZoom"/> khi tâm khung cách NTUT &lt; <see cref="enterRadiusMeters"/>
 ///   → sang khuôn viên, giữ nguyên tâm + mức zoom.
 /// · Khuôn viên: thu nhỏ dưới <see cref="exitCampusZoom"/> → về thành phố.

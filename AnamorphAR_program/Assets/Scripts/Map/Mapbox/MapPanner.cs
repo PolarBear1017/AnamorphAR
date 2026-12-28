@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.Controls;
 #endif
 
 /// <summary>
-/// Thao tác bản đồ (chỉ khi đang dùng tile Mapbox): kéo một ngón / chuột → dời tâm khung nhìn,
+/// Thao tác bản đồ (chỉ khi đang có tile bản đồ): kéo một ngón / chuột → dời tâm khung nhìn,
 /// pinch hai ngón (Input System, đọc thẳng Touchscreen.current) → zoom quanh điểm giữa hai ngón,
 /// con lăn chuột → zoom quanh con trỏ.
 /// Rect "Pan" đứng yên; MapboxTileLayer tự đặt tile và báo OnViewChanged để màn hình đặt lại ghim.
@@ -221,8 +221,7 @@ public sealed class MapPanner : MonoBehaviour, IBeginDragHandler, IDragHandler, 
         if (!Active)
         {
             _pinching = false;
-            LogOnce("忽略雙指縮放：地圖還沒有圖磚（手繪）— Mapbox token：" +
-                    (MapboxToken.HasToken ? "有（載入中／網路錯誤？）" : "找不到檔案 Resources/Secrets/mapbox_token.txt"));
+            LogOnce("忽略雙指縮放：地圖還沒有圖磚（手繪）— OpenStreetMap 載入中或網路錯誤");
             return;
         }
 

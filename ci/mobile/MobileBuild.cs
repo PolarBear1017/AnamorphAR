@@ -87,8 +87,6 @@ public static class MobileBuild
         if (scenes.Length == 0 || scenes.Any(scene => !File.Exists(scene)))
             throw new InvalidOperationException("Missing player scenes.");
         bool development = Environment.GetCommandLineArgs().Contains("-mobileDevelopment");
-        if (development && !ar && !MapboxToken.HasToken)
-            throw new InvalidOperationException("Missing or invalid public Mapbox token in Assets/Resources/Secrets/mapbox_token.txt.");
 
         Directory.CreateDirectory("Builds");
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

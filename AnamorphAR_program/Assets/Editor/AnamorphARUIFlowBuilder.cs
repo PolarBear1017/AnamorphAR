@@ -2148,7 +2148,7 @@ public static partial class AnamorphARUIFlowBuilder
         enterFit.neighborGap = 12;
         enterFit.Fit();
 
-        // Bản quyền Mapbox: ngay trên thẻ trường (phần dưới bị thanh dưới + thẻ che), chỉ hiện khi dùng tile.
+        // Bản quyền bản đồ: ngay trên thẻ trường (phần dưới bị thanh dưới + thẻ che), chỉ hiện khi dùng tile.
         tileLayer.attribution = AddMapAttribution(safe, new Vector2(1, 0), new Vector2(-24, NavHeight + 14 + 84 + 6));
 
         // Nút + / − / ⊕: góc phải, ngay trên chữ bản quyền.
@@ -2159,22 +2159,19 @@ public static partial class AnamorphARUIFlowBuilder
         return panel;
     }
 
-    // ---------- Bản đồ thật (Mapbox) — phần dùng chung ----------
+    // ---------- Bản đồ thật (OpenStreetMap) — phần dùng chung ----------
 
-    /// <summary>Lớp tile Mapbox phủ kín khung (trong "Pan"). Màn hình đặt tâm / zoom khi bật.</summary>
+    /// <summary>Lớp tile bản đồ phủ kín khung (trong "Pan"). Màn hình đặt tâm / zoom khi bật.</summary>
     private static MapboxTileLayer AddTileLayer(RectTransform pan)
     {
         var tiles = (RectTransform)CreateRect("Mapbox Tiles", pan).transform;
         Stretch(tiles);
         var layer = tiles.gameObject.AddComponent<MapboxTileLayer>();
-        layer.styleLight = "jannruann/cmxciwv4l00px01sv5zzs6nfu"; // First Light Sáng
-        layer.styleDark = "jannruann/cmxcj368w00ec01rchjp2h4av";  // First Light Tối
         return layer;
     }
 
     /// <summary>
-    /// Chữ bản quyền "© Mapbox © OpenStreetMap" (bắt buộc theo điều khoản Mapbox), nền tối mờ, chữ trắng nhỏ;
-    /// kèm ô "Mapbox Logo" để trống (tắt) — nhóm đặt logo chữ "mapbox" chính thức vào nếu điều khoản yêu cầu.
+    /// 版權文字「© OpenStreetMap contributors」（OSM 規範要求）；外觀與位置由 MapboxTileLayer 執行時調整。
     /// </summary>
     private static GameObject AddMapAttribution(Transform parent, Vector2 anchor, Vector2 position)
     {
@@ -2185,17 +2182,12 @@ public static partial class AnamorphARUIFlowBuilder
         rect.anchoredPosition = position;
         rect.sizeDelta = new Vector2(10, 10);
 
-        PillFit label = AddLabelPill(group.transform, "Text", Lit("© Mapbox © OpenStreetMap"), ThemeToken.Pale, ThemeToken.Ink,
+        PillFit label = AddLabelPill(group.transform, "Text", Lit(OsmTileSource.AttributionText), ThemeToken.Pale, ThemeToken.Ink,
             10, bold: false, padding: new Vector2(6, 2), radius: 6,
             anchor: anchor, pivot: anchor, position: Vector2.zero);
         FixedColor(label.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.45f));
         FixedColor(label.text, Color.white);
         label.Fit();
-
-        // Chỗ để logo chữ "mapbox" (wordmark) — trống, tắt sẵn.
-        Image logo = AddFixedImage(group.transform, "Mapbox Logo (đặt logo chính thức)", null, Color.white);
-        SetRect(logo.rectTransform, anchor, anchor, new Vector2(anchor.x, 0), new Vector2(0, 22), new Vector2(80, 18));
-        logo.gameObject.SetActive(false);
 
         group.SetActive(false); // MapboxTileLayer bật khi có tile
         return group;
@@ -2238,7 +2230,7 @@ public static partial class AnamorphARUIFlowBuilder
         Button zoomIn = AddControl("Zoom In Button", ZoomInPixels, 2f, yIn);
         Button locate = AddControl("Locate Me Button", LocateMePixels, 1.75f, yLocate);
         locate.gameObject.SetActive(false); // hiện khi có vị trí
-        group.SetActive(false);             // hiện khi có tile Mapbox
+        group.SetActive(false);             // hiện khi có tile bản đồ
 
         var controls = root.AddComponent<MapZoomControls>();
         controls.layer = layer;
@@ -2358,7 +2350,7 @@ public static partial class AnamorphARUIFlowBuilder
         screen.pathRoot = path;
         screen.playerDot = BuildPlayerDot(pan);
 
-        // Bản quyền Mapbox: góc dưới-phải khung khuôn viên (không dời khi kéo), chỉ hiện khi dùng tile.
+        // Bản quyền bản đồ: góc dưới-phải khung khuôn viên (không dời khi kéo), chỉ hiện khi dùng tile.
         tileLayer.attribution = AddMapAttribution(areaRect, new Vector2(1, 0), new Vector2(-10, 8));
 
         // Nút + / − / ⊕: góc phải khung khuôn viên (ngoài Pan, không dời khi kéo), trên chữ bản quyền.

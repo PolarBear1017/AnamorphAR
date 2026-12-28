@@ -14,7 +14,7 @@
 
 ## 第一次部署
 
-- **地圖**｜把同學提供的單行 `pk.` 公開 token 存到 `AnamorphAR_program/Assets/Resources/Secrets/mapbox_token.txt`。Git 已忽略這個檔案，換電腦時要重新放入。每次更換 token 後都要重新部署。
+- **地圖**｜使用 OpenStreetMap，不需要 token。舊的 `mapbox_token.txt` 已不再使用，但放在 `Assets/Resources` 內仍會被打包進 App：請把它（連同 `.meta`）移出 `Assets`。
 - **Mac**｜安裝 Xcode 和專案指定版本的 Unity，並在 Unity Hub 加裝 **iOS Build Support**。如果腳本提示缺少簽署憑證，在 **Xcode → Settings → Accounts** 登入 Apple 帳號，再從 **Manage Certificates** 建立 **Apple Development** 憑證。
 - **iPhone**｜如果 Xcode 提示需要開發者模式，到 **設定 → 隱私權與安全性 → 開發者模式** 開啟，重新啟動後依提示確認。
 - **首次打開 App**｜如果 iPhone 顯示「不受信任的開發者」，到 **設定 → 一般 → VPN 與裝置管理**，選擇自己的開發者帳號，依提示信任或驗證，再從主畫面打開 First Light。
