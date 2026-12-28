@@ -3,10 +3,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Màn Đăng nhập — bản giả lập (UI_Handoff_A.md mục 3.4). Ba trạng thái:
+/// Màn Đăng nhập (UI_Handoff_A.md mục 3.4). Ba trạng thái:
 ///   Bình thường → bấm → Đang đăng nhập (vòng xoay) → thành công: sang màn Bắt đầu,
-///   hoặc Lỗi (bật "Mock Fail" để thử): hiện dòng báo lỗi, nút đổi thành "Thử lại".
-/// Bản thật: thay MockSignIn bằng Firebase Auth + Google Sign-In và dùng nút chính thức của Google.
+///   hoặc Lỗi: hiện dòng báo lỗi, nút đổi thành "Thử lại". Bấm huỷ thì về Bình thường.
+/// Điện thoại: đăng nhập thật qua AuthService. Editor: bản giả lập (bật "Mock Fail" để thử lỗi).
 /// </summary>
 public sealed class LoginScreen : MonoBehaviour
 {
@@ -26,14 +26,19 @@ public sealed class LoginScreen : MonoBehaviour
     public float spinSpeed = 360f;
 
     private State _state;
+    private bool _initErrorShown;
 
     private void OnEnable()
     {
+        _initErrorShown = false;
         SetState(State.Normal);
     }
 
     private void Update()
     {
+        if (AuthService.IsReal && _state != State.Loading)
+            FollowAuthState();
+
         if (_state == State.Loading && spinner != null)
             spinner.Rotate(0f, 0f, -spinSpeed * Time.unscaledDeltaTime);
     }
@@ -43,7 +48,67 @@ public sealed class LoginScreen : MonoBehaviour
     {
         if (_state == State.Loading)
             return;
-        StartCoroutine(MockSignIn());
+        if (AuthService.IsReal)
+        {
+            SetState(State.Loading);
+            AuthService.SignIn(OnSignInDone);
+        }
+        else
+            StartCoroutine(MockSignIn());
+    }
+
+    /// <summary>
+    /// Firebase có thể sẵn sàng sau khi màn này đã hiện (Splash chỉ chờ có hạn):
+    /// đã đăng nhập từ trước → tự đi tiếp; không khởi động được → báo lỗi.
+    /// </summary>
+    private void FollowAuthState()
+    {
+        if (AuthService.IsSignedIn)
+            GoNext();
+        else if (AuthService.InitFailed && !_initErrorShown)
+        {
+            _initErrorShown = true;
+            ShowError("loginErrorSetup");
+        }
+    }
+
+    private void OnSignInDone(SignInResult result)
+    {
+        if (this == null || !isActiveAndEnabled)
+            return;
+        switch (result)
+        {
+            case SignInResult.Success:
+                GoNext();
+                break;
+            case SignInResult.Cancelled:
+                SetState(State.Normal);
+                break;
+            case SignInResult.NetworkError:
+                ShowError("loginErrorNetwork");
+                break;
+            case SignInResult.ConfigError:
+                _initErrorShown = true;
+                ShowError("loginErrorSetup");
+                break;
+            default:
+                ShowError("loginError");
+                break;
+        }
+    }
+
+    private void GoNext()
+    {
+        SetState(State.Normal);
+        if (flow != null)
+            flow.ShowStart();
+    }
+
+    private void ShowError(string key)
+    {
+        SetState(State.Error);
+        if (errorText != null && errorText.TryGetComponent(out LocalizedText text))
+            text.SetKey(key);
     }
 
     private IEnumerator MockSignIn()
@@ -53,14 +118,12 @@ public sealed class LoginScreen : MonoBehaviour
 
         if (mockFail)
         {
-            SetState(State.Error);
+            ShowError("loginError");
             yield break;
         }
 
         PlayerProgress.SetSignedIn(true);
-        SetState(State.Normal);
-        if (flow != null)
-            flow.ShowStart();
+        GoNext();
     }
 
     private void SetState(State state)
