@@ -71,7 +71,7 @@ public class PuzzleUIBridge : MonoBehaviour
     [Tooltip("負責放置與隱藏 PuzzleRoot 的空間放置控制器。")]
     [SerializeField] private PlacementController placementController;
 
-    [Tooltip("選填；電腦端測試用走位攝影機控制器（僅在 Play 畫面啟用）。")]
+    [Tooltip("選填；手機體感、觸控與電腦鍵鼠攝影機控制器（僅在 Play 畫面啟用）。")]
     [SerializeField] private DebugCameraController debugCameraController;
 
     [Header("案件地點 3D 場景整合（紅樓前廣場等）")]
@@ -205,6 +205,68 @@ public class PuzzleUIBridge : MonoBehaviour
         }
     }
 
+    private Button motionButton;
+    private LocalizedText motionLabel;
+    private Button resetViewButton;
+    private string motionKey;
+
+    private void CreateMotionButtons()
+    {
+        if (!Application.isMobilePlatform || playScreen == null || debugCameraController == null)
+            return;
+
+        Transform parent = playScreen.transform.Find("SafeArea") ?? playScreen.transform;
+        motionButton = CreateViewButton(parent, "Motion", 126f, debugCameraController.ToggleMotion);
+        motionLabel = motionButton.GetComponentInChildren<LocalizedText>(true);
+        resetViewButton = CreateViewButton(parent, "Reset View", 178f, debugCameraController.ResetView);
+        resetViewButton.GetComponentInChildren<LocalizedText>(true).SetKey("motion_reset");
+        RefreshMotionButtons();
+    }
+
+    private Button CreateViewButton(Transform parent, string name, float top, UnityEngine.Events.UnityAction action)
+    {
+        GameObject button = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        button.transform.SetParent(parent, false);
+        RectTransform rect = (RectTransform)button.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+        rect.anchoredPosition = new Vector2(-20f, -top);
+        rect.sizeDelta = new Vector2(100f, 44f);
+        button.GetComponent<Image>().color = PanelBgColor;
+        Button control = button.GetComponent<Button>();
+        control.targetGraphic = button.GetComponent<Image>();
+        control.onClick.AddListener(action);
+
+        var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        label.transform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.sizeDelta = Vector2.zero;
+        label.font = ResolveUiFont();
+        label.fontSize = 15f;
+        label.color = TextNormalColor;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.gameObject.AddComponent<LocalizedText>();
+        return control;
+    }
+
+    private void RefreshMotionButtons()
+    {
+        if (motionLabel == null)
+            return;
+
+        bool visible = debugCameraController.isActiveAndEnabled && !debugCameraController.InputLocked;
+        motionButton.gameObject.SetActive(visible);
+
+        resetViewButton.gameObject.SetActive(visible && debugCameraController.MotionActive);
+        string key = debugCameraController.MotionAction;
+        if (motionKey != key)
+        {
+            motionKey = key;
+            motionLabel.SetKey(key);
+        }
+    }
+
     private void OnEnable()
     {
         if (uiFlow != null)
@@ -227,6 +289,7 @@ public class PuzzleUIBridge : MonoBehaviour
 
     private void Start()
     {
+        CreateMotionButtons();
         if (resetCaseProgressOnStart && CaseService.Current is MockCaseState mockCase)
         {
             mockCase.ResetProgress();
@@ -248,6 +311,7 @@ public class PuzzleUIBridge : MonoBehaviour
 
     private void Update()
     {
+        RefreshMotionButtons();
         if (multiTargetPanel != null && multiTargetPanel.activeSelf)
         {
             RefreshMultiTargetHud();

@@ -6,9 +6,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 電腦端測試用攝影機控制器，模擬手持手機繞著錯視碎片走位。
-/// 支援與設定頁 GameSettings.Sensitivity（1~5）同步倍率，並在 UI 暫停／教學開啟時凍結移動。
-/// 注意：此腳本僅供白模驗證階段使用，未來打包手機 AR 版本時應從 Main Camera 移除或停用。
+/// 手機可用 AR 空間追蹤或觸控走位，電腦使用鍵鼠。
+/// 暫停、開啟教學或自動對齊時，所有輸入共用相同的鏡頭鎖定條件。
 /// </summary>
 public class DebugCameraController : MonoBehaviour
 {
@@ -49,8 +48,51 @@ public class DebugCameraController : MonoBehaviour
     private float pitch;
     private float sensitivityScale = 1f;
 
+    private PhoneTracking tracking;
+    private Pose initialView;
+    private bool resumeTracking;
+
+    public string MotionAction => tracking?.ActionKey ?? "motion_enable";
+    public bool MotionActive => tracking != null && tracking.Active;
+    public bool InputLocked => CaseUI.AnyOverlayOpen ||
+        (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.ControlsLocked));
+
+    public void ToggleMotion()
+    {
+        if (InputLocked || !isActiveAndEnabled)
+            return;
+
+        cameraTouches.Clear();
+        if (!MotionActive)
+        {
+            tracking ??= new PhoneTracking(transform);
+            tracking.Start();
+        }
+        else
+        {
+            tracking.Stop();
+        }
+    }
+
+    public void ResetView()
+    {
+        if (InputLocked || !isActiveAndEnabled)
+            return;
+
+        transform.SetPositionAndRotation(initialView.position, initialView.rotation);
+        SyncRotationFromTransform();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        tracking?.Recalibrate();
+    }
+
     private void OnEnable()
     {
+        if (resumeTracking)
+            tracking.Start();
+
         if (syncWithGameSettings)
         {
             GameSettings.OnChanged += RefreshSensitivity;
@@ -65,6 +107,8 @@ public class DebugCameraController : MonoBehaviour
 
     private void OnDisable()
     {
+        resumeTracking = MotionActive;
+        tracking?.Stop();
         cameraTouches.Clear();
         GameSettings.OnChanged -= RefreshSensitivity;
 
@@ -85,6 +129,8 @@ public class DebugCameraController : MonoBehaviour
     /// </summary>
     public void SyncRotationFromTransform()
     {
+        initialView = new Pose(transform.position, transform.rotation);
+        tracking?.Recalibrate();
         Vector3 currentEuler = transform.eulerAngles;
         yaw = currentEuler.y;
         pitch = NormalizePitch(currentEuler.x);
@@ -93,15 +139,18 @@ public class DebugCameraController : MonoBehaviour
     private void Update()
     {
         // 當暫停選單、首次教學、案件覆蓋層（筆記本／線索卡／對話）開啟，或正在進行通關鏡頭自動對齊／已通關時，鎖定鍵鼠操作
-        if (CaseUI.AnyOverlayOpen || (puzzleEvaluator != null && (puzzleEvaluator.Paused || puzzleEvaluator.ControlsLocked)))
+        if (InputLocked)
         {
+            tracking?.Recalibrate();
             cameraTouches.Clear();
             return;
         }
 
-        if (Application.isMobilePlatform && Touchscreen.current != null)
+        if (Application.isMobilePlatform)
         {
-            HandleTouchCamera(Touchscreen.current);
+            bool tracked = tracking != null && tracking.Apply(ref yaw, ref pitch, maxPitchAngle);
+            if (Touchscreen.current != null)
+                HandleTouchCamera(Touchscreen.current, tracked);
             return;
         }
 
@@ -143,7 +192,7 @@ public class DebugCameraController : MonoBehaviour
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
     }
 
-    private void HandleTouchCamera(Touchscreen screen)
+    private void HandleTouchCamera(Touchscreen screen, bool tracked)
     {
         Vector2 movement = Vector2.zero;
         Vector2 look = Vector2.zero;
@@ -178,7 +227,7 @@ public class DebugCameraController : MonoBehaviour
         }
 
         // 左側拖曳走位，右側單指轉視角，右側雙指上下調整高度。
-        if (lookCount == 1)
+        if (!tracked && lookCount == 1)
             RotateLook(look);
 
         float vertical = lookCount > 1

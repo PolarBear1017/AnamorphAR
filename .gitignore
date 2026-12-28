@@ -32,3 +32,14 @@ google-services-desktop.json.meta
 *.jks.meta
 keystore.local.json
 keystore.local.json.meta
+
+# Mobile test outputs and local signing material
+*.apk
+*.aab
+*.ipa
+*.mobileprovision
+*.ulf
+*.mobiledevicepairing
+gha-creds-*.json
+*-firebase-adminsdk-*.json
+*.keystore.b64

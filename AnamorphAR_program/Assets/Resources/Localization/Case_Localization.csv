@@ -277,6 +277,11 @@ li_talk_2,「有喔！大概 21:15 左右，我剛好對著紅樓拍夜景，拍
 li_talk_3,「天太暗看不清臉，只記得他書包上好像掛著一個吊飾。照片我直接傳給你看看吧。」,"""It was too dark to see their face, I only noticed a charm hanging on their backpack. Here, let me send you the photo.""","""Trời tối quá không thấy rõ mặt, chỉ nhớ trên cặp có treo một cái móc. Để mình gửi ảnh cho bạn xem nhé."""
 li_talk_4,太感謝了！這張夜景照片是非常關鍵的線索。,Thank you so much! This night photo is a crucial clue.,Cảm ơn nhiều! Bức ảnh chụp đêm này là manh mối rất quan trọng.
 case_loc_done_toast,本區調查完成！已解鎖下一個地點,Area investigation complete! Next location unlocked,Điều tra khu vực xong! Đã mở địa điểm tiếp theo
+motion_enable,啟用體感,Motion on,Bật cảm biến
+motion_disable,關閉體感,Motion off,Tắt cảm biến
+motion_wait,定位中・取消,Cancel AR,Hủy định vị
+motion_retry,重試體感,Retry AR,Thử lại
+motion_reset,重設視角,Reset view,Đặt lại góc
 puzzle_back_scene,返回現場,Back to scene,Quay lại hiện trường
 case_loc_complete_title,已破解此場景！,Scene Cleared!,Đã phá giải hiện trường!
 case_loc_complete_body,已蒐集此場景所有線索，下一個地點已解鎖。,You have collected all clues in this scene. The next location is now unlocked.,Bạn đã thu thập tất cả manh mối ở hiện trường này. Địa điểm tiếp theo đã được mở khoá.
