@@ -38,6 +38,23 @@ public sealed class SettingsScreen : MonoBehaviour
     public TMP_Text sfxValue;
     public Slider sensitivity;
 
+    private void Awake()
+    {
+        // 帳號名稱與頭像文字在 prefab 上沒有欄位可連結，執行時尋找。
+        TMP_Text nameLabel = null, initialLabel = null;
+        foreach (LocalizedText text in GetComponentsInChildren<LocalizedText>(true))
+        {
+            if (text.key != AccountNameView.FallbackKey)
+                continue;
+            nameLabel = text.GetComponent<TMP_Text>();
+            Transform initial = text.transform.parent.parent.Find("Avatar/Initial");
+            if (initial != null)
+                initialLabel = initial.GetComponent<TMP_Text>();
+            break;
+        }
+        AccountNameView.Attach(gameObject, nameLabel, initialLabel);
+    }
+
     private void OnEnable()
     {
         ThemeManager.OnThemeChanged += RefreshChoices;

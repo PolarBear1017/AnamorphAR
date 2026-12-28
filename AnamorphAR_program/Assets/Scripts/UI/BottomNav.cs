@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -23,6 +24,21 @@ public sealed class BottomNav : MonoBehaviour
     public AnamorphARUIFlow flow;
     public GameObject bar;
     public List<Tab> tabs = new List<Tab>();
+
+    private void Awake()
+    {
+        // 設定分頁的頭像文字：與選取外圈（activeRing）同一個父物件。
+        TMP_Text initialLabel = null;
+        foreach (Tab tab in tabs)
+        {
+            Transform initial = tab.id == TabId.Settings && tab.activeRing != null
+                ? tab.activeRing.transform.parent.Find("Avatar/Initial")
+                : null;
+            if (initial != null)
+                initialLabel = initial.GetComponent<TMP_Text>();
+        }
+        AccountNameView.Attach(gameObject, null, initialLabel);
+    }
 
     private void OnEnable()
     {
