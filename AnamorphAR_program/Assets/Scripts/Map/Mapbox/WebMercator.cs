@@ -1,7 +1,7 @@
 using System;
 
 /// <summary>
-/// Phép chiếu Web Mercator (chuẩn của tile bản đồ: Mapbox, OSM…). Toạ độ "pixel thế giới" ở zoom z:
+/// Phép chiếu Web Mercator (chuẩn của tile bản đồ: OSM…). Toạ độ "pixel thế giới" ở zoom z:
 /// cả trái đất rộng 256·2^z pixel, gốc ở góc trên-trái (x sang Đông, y xuống Nam).
 /// </summary>
 public static class WebMercator

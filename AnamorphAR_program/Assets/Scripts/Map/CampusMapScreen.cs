@@ -23,8 +23,8 @@ public sealed class CampusMapScreen : MonoBehaviour
     public float pathDotSpacing = 11f;
     public RectTransform playerDot;
 
-    [Header("真實地圖（Mapbox）")]
-    [Tooltip("Mapbox 圖磚層。準備好時：圖釘／圓點／虛線依真實座標定位（Web Mercator）；" +
+    [Header("真實地圖（OpenStreetMap）")]
+    [Tooltip("地圖圖磚層。準備好時：圖釘／圓點／虛線依真實座標定位（Web Mercator）；" +
              "無法使用時（沒有 token／沒有網路）：沿用原本的手繪地圖。")]
     public MapboxTileLayer tileLayer;
     [Tooltip("縮放至校園範圍時的最小／最大縮放級別（按按鈕進入畫面時）。")]
@@ -95,6 +95,7 @@ public sealed class CampusMapScreen : MonoBehaviour
             Location.OnLocationChanged += OnLocationChanged;
         if (tileLayer != null)
         {
+            tileLayer.osmAttributionAtTop = true; // 右下角會被地點資訊面板蓋住
             if (spots != null && spots.campusMapCorners.IsSet)
             {
                 tileLayer.SetLimits(viewMinZoom, viewMaxZoom, MapboxTileLayer.Expand(spots.campusMapCorners, panMarginMeters));
@@ -468,7 +469,7 @@ public sealed class CampusMapScreen : MonoBehaviour
         }
     }
 
-    /// <summary>Vị trí ghim của một điểm: toạ độ thật trên tile Mapbox, hoặc cách cũ (bản đồ vẽ tay).</summary>
+    /// <summary>Vị trí ghim của một điểm: toạ độ thật trên tile bản đồ, hoặc cách cũ (bản đồ vẽ tay).</summary>
     private Vector2 SpotPosition(SpotData spot) =>
         UseTiles ? tileLayer.Normalize(spot.latitude, spot.longitude) : spots.PinPosition(spot);
 

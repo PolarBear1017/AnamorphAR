@@ -14,7 +14,6 @@
 | 檔案 | 放在哪裡 |
 | --- | --- |
 | `GoogleService-Info.plist` | `AnamorphAR_program/Assets/` |
-| `mapbox_token.txt` | `AnamorphAR_program/Assets/Resources/Secrets/`（之前放過就不用再放） |
 
 ### 建置
 
@@ -61,7 +60,8 @@
 | 檔案 | 放在哪裡 |
 | --- | --- |
 | `google-services.json` | `AnamorphAR_program/Assets/` |
-| `mapbox_token.txt` | `AnamorphAR_program/Assets/Resources/Secrets/`（要看地圖才需要） |
+
+地圖使用 OpenStreetMap，不需要 token。舊的 `mapbox_token.txt` 已不再使用，但放在 `Assets/Resources` 內仍會被打包進 App：請把它（連同 `.meta`）移出 `Assets`。
 
 這次用你電腦上的 **debug keystore** 簽署，不需要其他金鑰或密碼。
 

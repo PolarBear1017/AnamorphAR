@@ -55,7 +55,5 @@
 | [ ] | `Assets/Scripts/UI/Screens/LoginScreen.cs` | Firebase Auth + Google Sign-In | 假登入協程 `MockSignIn()`（`mockDelay = 1.2f`）與自繪 `G` 圖示按鈕 | 導入 Firebase SDK、設定真實 Package Name／SHA-1／`google-services.json`，並更換為 Google 品牌規範正式按鈕 |
 | [ ] | `Assets/Scripts/Settings/SettingsScreen.cs`<br>`Assets/Scripts/UI/BottomNav.cs` | 使用者名稱與 Google 大頭貼 | 名稱寫死 `user`（「`[使用者名稱]`」）、頭像寫死文字 `"U"` | 登入成功後讀取 Google 帳號顯示名稱與頭像圖檔 |
 | [ ] | `Assets/Scripts/UI/PlayerProgress.cs`<br>`Assets/Scripts/Map/SpotProgress.cs`<br>`Assets/Scripts/Collection/ArtNames.cs` | 雲端存檔同步 | 全部儲存於本地 `PlayerPrefs` | 串接 Firebase Firestore / Realtime Database 跨裝置同步 |
-| [ ] | `Assets/Resources/Secrets/mapbox_token.txt` | Mapbox 公開存取金鑰（`pk.…`） | 僅有範例檔 `mapbox_token.example.txt`，無金鑰時退回手繪備用地圖 | 申請公開 Token 建立本地檔（不進 Git）；若需自訂配色則修改 `MapboxTileLayer.styleLight` / `styleDark` |
-| [ ] | `Assets/Prefabs/UI/FirstLight_UI.prefab`（兩張地圖） | `Mapbox Logo (đặt logo chính thức)` | 停用中之空 `Image`（`sprite = null`） | 依 Mapbox 授權條款置入官方 Wordmark Logo 並於使用圖磚時啟用 |
 | [ ] | `Assets/Scripts/UI/Screens/PermissionScreen.cs`（第 62 行 `// TODO`） | 拒絕相機權限後之遊玩頁提示 | 拒絕後仍進入 `Play`，遊玩頁無權限警告畫面 | 於 `PlayScreen` 新增相機權限未授權提示與「開啟系統設定」引導按鈕 |
 | [ ] | `AnamorphAR_program/Packages/manifest.json`<br>`Assets/Scripts/PlacementController.cs` | AR Foundation / ARCore XR Plugin | 尚未安裝 AR 套件；使用滑鼠 `Physics.Raycast` + `DebugCameraController` | 安裝 AR Foundation & ARCore、替換 `PlacementController` 內 `// TODO: [AR Foundation]` 區塊、打包前移除 `DebugCameraController` |

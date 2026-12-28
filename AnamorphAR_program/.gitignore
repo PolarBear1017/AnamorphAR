@@ -112,6 +112,6 @@ InitTestScene*.unity*
 /.vscode/
 
 # First Light (phần A): token Mapbox riêng của từng người — KHÔNG đưa lên Git.
-# File mẫu mapbox_token.example.txt vẫn được commit.
+# 已不再使用（地圖改用 OpenStreetMap）；仍保留忽略規則，因為有些電腦還有這個檔案。
 /[Aa]ssets/[Rr]esources/[Ss]ecrets/mapbox_token.txt
 /[Aa]ssets/[Rr]esources/[Ss]ecrets/mapbox_token.txt.meta

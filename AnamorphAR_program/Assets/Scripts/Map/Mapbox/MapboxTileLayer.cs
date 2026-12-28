@@ -8,28 +8,23 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 /// <summary>
-/// Nền bản đồ thật từ Mapbox Styles API (raster tiles, KHÔNG dùng Mapbox SDK):
-/// tải tile @2x bằng UnityWebRequestTexture, ghép thành lưới RawImage, cache vào persistentDataPath
-/// (hết hạn theo Cache-Control của Mapbox). Đổi lat/lon ↔ vị trí trong khung bằng Web Mercator (Normalize).
+/// 名稱是舊的（以前使用 Mapbox），現在只使用 OpenStreetMap；prefab 和 scene 已連結此 class，所以不改名。
+///
+/// 真實地圖底圖：下載 OSM 圖磚（見 <see cref="OsmTileSource"/>），拼成 RawImage 網格，依 HTTP 快取標頭存在 persistentDataPath。
+/// Đổi lat/lon ↔ vị trí trong khung bằng Web Mercator (Normalize).
 ///
 /// Khung nhìn động: tâm khung (pixel thế giới ở zoom 0) + zoom lẻ. Tile tải theo zoom nguyên gần nhất
 /// (có trễ), phần lẻ phóng/thu bằng kích thước tile. Đổi cấp tile → giữ tile cấp cũ làm lớp nền tới khi
 /// tile cấp mới phủ kín khung (không chớp trắng); yêu cầu tải không còn cần thì huỷ.
 /// Ghim / chấm đặt bằng Normalize() nên giữ nguyên kích thước trên màn khi zoom.
 ///
-/// Không có token / mất mạng / lỗi → IsReady = false và giữ bản đồ vẽ tay (fallbackArt), không treo game.
+/// 沒有網路／下載失敗且沒有快取 → IsReady = false，保留手繪地圖（fallbackArt），遊戲不會卡住。
 /// Gắn trên một RectTransform kéo giãn đúng bằng khung nhìn (nằm trong "Pan").
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
 public sealed class MapboxTileLayer : MonoBehaviour
 {
     public enum FrameMode { AnchorPoint, FitBounds }
-
-    [Header("樣式（依淺色／深色主題切換）")]
-    [Tooltip("\"user/styleId\" — First Light 淺色（Document/Mapbox/first-light-light.json）。")]
-    public string styleLight = "jannruann/cmxciwv4l00px01sv5zzs6nfu";
-    [Tooltip("\"user/styleId\" — First Light 深色（Document/Mapbox/first-light-dark.json）。")]
-    public string styleDark = "jannruann/cmxcj368w00ec01rchjp2h4av";
 
     [Header("初始視野")]
     public FrameMode frameMode = FrameMode.AnchorPoint;
@@ -62,17 +57,24 @@ public sealed class MapboxTileLayer : MonoBehaviour
     public int lowZoomMarginTiles = 0;
     public int maxConcurrentRequests = 4;
     public int timeoutSeconds = 10;
-    [Tooltip("Mapbox 未提供 Cache-Control 時的快取期限（小時）。")]
-    public float defaultCacheHours = 12f;
     [Tooltip("圖磚快取資料夾的容量上限（MB，共用）。超過 → 刪除最久未使用的圖磚。")]
     public float maxCacheMB = 150f;
     [Tooltip("等待新級別圖磚時，最多保留幾個舊級別圖磚當背景。")]
     public int maxBackTiles = 64;
 
+    [Header("OpenStreetMap")]
+    [Tooltip("只在深色 shader 無法使用時：深色主題乘在圖磚上的顏色。")]
+    public Color osmDarkTint = new Color(0.40f, 0.46f, 0.62f, 1f);
+    [Tooltip("OSM 圖磚下載失敗後，至少隔幾秒才重試。")]
+    public float osmRetrySeconds = 30f;
+
+    /// <summary>把版權文字移到地圖右上角（校園地圖：下方會被地點資訊面板蓋住）。</summary>
+    [NonSerialized] public bool osmAttributionAtTop;
+
     [Header("真實地圖準備好時")]
     [Tooltip("手繪地圖：有圖磚時隱藏，沒有時重新顯示。")]
     public GameObject fallbackArt;
-    [Tooltip("版權文字 \"© Mapbox © OpenStreetMap\"，只在使用 Mapbox 圖磚時顯示。")]
+    [Tooltip("版權文字（執行時改成 \"© OpenStreetMap contributors\"），有圖磚時顯示。")]
     public GameObject attribution;
 
     /// <summary>Đã có ít nhất một tile hiển thị.</summary>
@@ -100,13 +102,14 @@ public sealed class MapboxTileLayer : MonoBehaviour
     {
         public RawImage image;
         public Texture2D texture;
-        public string loadedStyle;
-        public string requestedStyle;
+        public bool loaded;              // 已有圖片
+        public bool requested;           // 已排入佇列或下載中
         public bool loading;
         public int generation;           // tăng khi huỷ → coroutine cũ tự bỏ kết quả
         public UnityWebRequest request;  // đang tải từ mạng
         public int z, x, y;              // x đã quấn quanh kinh tuyến 180 (để tải)
         public int tx;                   // x chưa quấn (để đặt vị trí)
+        public float retryAt;            // 下載失敗：此時間（unscaledTime）之前不重試
     }
 
     private readonly Dictionary<long, Tile> _tiles = new Dictionary<long, Tile>();
@@ -115,11 +118,13 @@ public sealed class MapboxTileLayer : MonoBehaviour
     private readonly List<long> _scratchKeys = new List<long>();
     private RectTransform _rect;
     private Vector2 _lastSize;
-    private bool _tilesDirty = true;     // cần dựng lại lưới (tile tải xong, đổi theme…)
+    private bool _tilesDirty = true;     // cần dựng lại lưới (tile tải xong…)
     private bool _viewDirty = true;      // khung nhìn đổi → báo OnViewChanged
     private bool _queueUnsorted;
     private int _activeRequests;
-    private string _token;
+    private bool _osmAttributionApplied;
+    private PillFit _osmAttributionPill;
+    private const float OsmAttributionInset = 7f;
     private static bool _loggedCachePath;
 
     // Mỗi lần bấm Play (kể cả khi tắt "Reload Domain"): in lại đường dẫn cache.
@@ -127,6 +132,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
     private static void ResetStatics()
     {
         _loggedCachePath = false;
+        _darkShaderUnavailable = false;
     }
 
     // ---- Khung nhìn ----
@@ -147,8 +153,6 @@ public sealed class MapboxTileLayer : MonoBehaviour
     private double _animFromX, _animFromY, _animToX, _animToY, _animFromZ, _animToZ;
     private float _animTime, _animDuration;
 
-    private string CurrentStyle => ThemeManager.Mode == ThemeMode.Dark ? styleDark : styleLight;
-
     // ---------- Vòng đời ----------
 
     private void Awake()
@@ -158,16 +162,18 @@ public sealed class MapboxTileLayer : MonoBehaviour
 
     private void OnEnable()
     {
-        _token = MapboxToken.Get();
+        ThemeManager.OnThemeChanged += ApplyTheme;
         MapboxTileCache.SetLimit(CacheRoot, maxCacheMB);
-        ThemeManager.OnThemeChanged += MarkTilesDirty;
+        foreach (Tile tile in _tiles.Values)
+            tile.retryAt = 0f; // 重新進入畫面：允許立即重試
+        ApplyTheme(); // 停用期間可能換過主題
         _tilesDirty = _viewDirty = true;
         ApplyReadyVisuals();
     }
 
     private void OnDisable()
     {
-        ThemeManager.OnThemeChanged -= MarkTilesDirty;
+        ThemeManager.OnThemeChanged -= ApplyTheme;
         StopAllCoroutines();
         _activeRequests = 0;
         _queue.Clear();
@@ -182,7 +188,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
             }
             tile.generation++;
             tile.loading = false;
-            tile.requestedStyle = tile.loadedStyle; // tile đang tải dở → lần sau bật lại sẽ được xếp hàng tải lại
+            tile.requested = tile.loaded; // tile đang tải dở → lần sau bật lại sẽ được xếp hàng tải lại
         }
     }
 
@@ -269,7 +275,108 @@ public sealed class MapboxTileLayer : MonoBehaviour
             ApplyPendingInit(_rect.rect.size); // tính ngay để Normalize() đúng trong cùng frame
     }
 
-    private void MarkTilesDirty() => _tilesDirty = true;
+    // ---------- 深淺色主題 ----------
+
+    private const string DarkShaderPath = "Shaders/OsmTileDark"; // Assets/Resources
+    private static Material _darkMaterial; // 兩張地圖共用
+    private static bool _darkShaderUnavailable;
+
+    /// <summary>深色圖磚的材質；裝置不支援 shader 時為 null（改用 osmDarkTint）。</summary>
+    private static Material DarkMaterial
+    {
+        get
+        {
+            if (_darkMaterial != null || _darkShaderUnavailable)
+                return _darkMaterial;
+            var shader = Resources.Load<Shader>(DarkShaderPath);
+            if (shader == null || !shader.isSupported)
+            {
+                _darkShaderUnavailable = true;
+                Debug.LogWarning("[OSM] 無法使用深色地圖 shader，改用單色疊加。");
+                return null;
+            }
+            _darkMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            return _darkMaterial;
+        }
+    }
+
+    /// <summary>切換主題：只換材質與版權文字顏色，不重新下載圖磚。</summary>
+    private void ApplyTheme()
+    {
+        foreach (Tile tile in _tiles.Values)
+            if (tile.image != null)
+                ApplyTheme(tile.image);
+        ApplyOsmAttributionColors();
+    }
+
+    private void ApplyTheme(RawImage image)
+    {
+        Material material = ThemeManager.Mode == ThemeMode.Dark ? DarkMaterial : null;
+        image.material = material; // null = 預設 UI 材質
+        image.color = ThemeManager.Mode == ThemeMode.Dark && material == null ? osmDarkTint : Color.white;
+    }
+
+    /// <summary>prefab 上仍是舊的 Mapbox 標示，執行時換成 OSM：改文字、關閉 logo 欄位、點擊開啟授權頁（不修改 prefab）。</summary>
+    private void ApplyOsmAttribution()
+    {
+        if (_osmAttributionApplied || attribution == null)
+            return;
+        _osmAttributionApplied = true;
+
+        var pill = attribution.GetComponentInChildren<PillFit>(true);
+        foreach (Transform child in attribution.transform)
+            if (pill == null || child != pill.transform)
+                child.gameObject.SetActive(false);
+        if (pill == null || pill.text == null)
+        {
+            Debug.LogWarning("[OSM] 找不到版權文字元件，無法顯示 OpenStreetMap 版權。", this);
+            return;
+        }
+
+        pill.text.text = OsmTileSource.AttributionText;
+        var group = (RectTransform)attribution.transform;
+        if (osmAttributionAtTop)
+        {
+            MoveToTop(group);
+            MoveToTop((RectTransform)pill.transform);
+        }
+        // 貼近右側；校園地圖有 26 px 圓角遮罩，再靠近角落文字會被切掉。
+        group.anchoredPosition = new Vector2(-OsmAttributionInset, osmAttributionAtTop ? -OsmAttributionInset : group.anchoredPosition.y);
+        pill.padding = new Vector2(4f, 1f);
+        pill.Fit();
+        _osmAttributionPill = pill;
+        ApplyOsmAttributionColors();
+
+        var background = pill.GetComponent<Image>();
+        if (background == null)
+            return;
+        background.raycastTarget = true;
+        var button = pill.gameObject.AddComponent<Button>();
+        button.targetGraphic = background;
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() => Application.OpenURL(OsmTileSource.CopyrightUrl));
+    }
+
+    /// <summary>淺色主題：深字配淡白底；深色主題：淺字配淡黑底。</summary>
+    private void ApplyOsmAttributionColors()
+    {
+        if (_osmAttributionPill == null)
+            return;
+        bool dark = ThemeManager.Mode == ThemeMode.Dark;
+        _osmAttributionPill.text.color = dark ? new Color(0.95f, 0.95f, 0.95f) : new Color(0.13f, 0.13f, 0.13f);
+        if (_osmAttributionPill.TryGetComponent(out Image background))
+            background.color = dark ? new Color(0f, 0f, 0f, 0.5f) : new Color(1f, 1f, 1f, 0.6f);
+    }
+
+    /// <summary>從下緣對齊改為上緣對齊，與邊緣的距離不變。</summary>
+    private static void MoveToTop(RectTransform rect)
+    {
+        Vector2 position = rect.anchoredPosition;
+        rect.anchorMin = new Vector2(rect.anchorMin.x, 1f);
+        rect.anchorMax = new Vector2(rect.anchorMax.x, 1f);
+        rect.pivot = new Vector2(rect.pivot.x, 1f);
+        rect.anchoredPosition = new Vector2(position.x, -position.y);
+    }
 
     private void MarkViewDirty() => _tilesDirty = _viewDirty = true;
 
@@ -469,12 +576,6 @@ public sealed class MapboxTileLayer : MonoBehaviour
         if (size.x <= 1 || size.y <= 1)
             return;
 
-        if (string.IsNullOrEmpty(_token))
-        {
-            SetReady(false);
-            return;
-        }
-
         if (_pendingInit != PendingInit.None)
             ApplyPendingInit(size);
         if (!_hasView)
@@ -483,7 +584,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
         // 1. Cấp tile = zoom nguyên gần nhất, có trễ.
         int previousLevel = _tileZoom;
         if (_tileZoom < 0 || Math.Abs(_z - _tileZoom) > tileZoomHysteresis)
-            _tileZoom = Mathf.Clamp((int)Math.Round(_z), 0, 22);
+            _tileZoom = Mathf.Clamp((int)Math.Round(_z), 0, OsmTileSource.MaxZoom);
         bool levelChanged = previousLevel != _tileZoom;
 
         int level = _tileZoom;
@@ -500,7 +601,6 @@ public sealed class MapboxTileLayer : MonoBehaviour
         int x0 = vx0 - margin, x1 = vx1 + margin;
         int y0 = Math.Max(0, vy0 - margin), y1 = Math.Min(n - 1, vy1 + margin);
 
-        string style = CurrentStyle;
         bool covers = true;
         _needed.Clear();
         for (int ty = y0; ty <= y1; ty++)
@@ -515,9 +615,9 @@ public sealed class MapboxTileLayer : MonoBehaviour
                     _tiles.Add(key, tile);
                 }
                 PlaceTile(tile, size);
-                if (tile.loadedStyle != style && tile.requestedStyle != style)
+                if (!tile.loaded && !tile.requested && Time.unscaledTime >= tile.retryAt)
                 {
-                    tile.requestedStyle = style;
+                    tile.requested = true;
                     if (!_queue.Contains(tile))
                     {
                         _queue.Add(tile);
@@ -548,7 +648,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
             {
                 backCount++;
                 if (tile.loading || _queue.Contains(tile))
-                    CancelLoad(tile); // tile nền không tải lại (vd đổi theme) — đã có ảnh
+                    CancelLoad(tile); // tile nền không tải lại — đã có ảnh
                 if (levelChanged)
                     tile.image.transform.SetAsFirstSibling(); // nằm dưới tile cấp mới
             }
@@ -616,7 +716,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
                 tile.request = null; // khối using trong coroutine sẽ Dispose
             }
         }
-        tile.requestedStyle = tile.loadedStyle;
+        tile.requested = tile.loaded;
     }
 
     private static void GetQuadPixels(GeoQuad quad, out double minX, out double minY, out double maxX, out double maxY)
@@ -637,6 +737,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
         go.transform.SetParent(transform, false);
         var image = go.GetComponent<RawImage>();
         image.raycastTarget = false;
+        ApplyTheme(image);
         image.enabled = false; // hiện khi đã có ảnh
         var rect = image.rectTransform;
         rect.anchorMin = rect.anchorMax = Vector2.zero;
@@ -670,13 +771,13 @@ public sealed class MapboxTileLayer : MonoBehaviour
                 continue;
             tile.loading = true;
             _activeRequests++;
-            StartCoroutine(LoadTile(tile, tile.requestedStyle, tile.generation));
+            StartCoroutine(LoadTile(tile, tile.generation));
         }
     }
 
-    private IEnumerator LoadTile(Tile tile, string style, int generation)
+    private IEnumerator LoadTile(Tile tile, int generation)
     {
-        string cachePath = CachePath(style, tile.z, tile.x, tile.y);
+        string cachePath = CachePath(tile.z, tile.x, tile.y);
         Texture2D texture = null;
 
         // 1. Cache còn hạn.
@@ -698,37 +799,14 @@ public sealed class MapboxTileLayer : MonoBehaviour
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Mapbox] 讀取圖磚快取 {tile.z}/{tile.x}/{tile.y} 時發生錯誤：{e.Message}");
+                Debug.LogWarning($"[OSM] 讀取圖磚快取 {tile.z}/{tile.x}/{tile.y} 時發生錯誤：{e.Message}");
                 texture = null;
             }
         }
 
-        // 2. Tải từ Mapbox.
-        if (texture == null && !string.IsNullOrEmpty(_token))
-        {
-            string url = $"https://api.mapbox.com/styles/v1/{style}/tiles/256/{tile.z}/{tile.x}/{tile.y}@2x?access_token={_token}";
-            using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(url, true))
-            {
-                request.timeout = timeoutSeconds;
-                tile.request = request;
-                yield return request.SendWebRequest();
-
-                if (tile.generation != generation)
-                    yield break; // đã huỷ (ra khỏi khung / đổi cấp zoom) — không in cảnh báo
-
-                tile.request = null;
-                if (request.result == UnityWebRequest.Result.Success)
-                {
-                    texture = DownloadHandlerTexture.GetContent(request);
-                    SaveCache(cachePath, request.downloadHandler.data, request.GetResponseHeader("Cache-Control"));
-                }
-                else
-                {
-                    // Không in URL (có token) — chỉ tile + mã lỗi.
-                    Debug.LogWarning($"[Mapbox] 下載圖磚 {tile.z}/{tile.x}/{tile.y} 時發生錯誤 (HTTP {request.responseCode}, {request.result})。");
-                }
-            }
-        }
+        // 2. 從 OpenStreetMap 下載。
+        if (texture == null)
+            yield return DownloadOsmTile(tile, cachePath, generation, result => texture = result);
 
         if (tile.generation != generation)
         {
@@ -744,25 +822,85 @@ public sealed class MapboxTileLayer : MonoBehaviour
         {
             if (texture != null)
                 Destroy(texture);
-            if (tile.requestedStyle == style)
-                tile.requestedStyle = tile.loadedStyle; // lỗi → lần dựng lại sau (vd vào lại màn) sẽ thử lại
-            yield break;
-        }
-
-        if (tile.requestedStyle != style)
-        {
-            Destroy(texture); // trong lúc tải đã đổi theme → bỏ ảnh cũ
+            tile.requested = tile.loaded; // lỗi → lần dựng lại sau (vd vào lại màn) sẽ thử lại
             yield break;
         }
 
         texture.wrapMode = TextureWrapMode.Clamp;
         DestroyTexture(tile);
         tile.texture = texture;
-        tile.loadedStyle = style;
+        tile.loaded = true;
         tile.image.texture = texture;
         tile.image.enabled = true;
         _tilesDirty = true; // có thể đã phủ kín → bỏ tile nền cấp cũ
         SetReady(true);
+    }
+
+    /// <summary>
+    /// 下載一張 OSM 圖磚；有過期快取時以 ETag／Last-Modified 詢問，304 就沿用快取。
+    /// 用 UnityWebRequest.Get（不用 GetTexture）：304 沒有內容，貼圖處理器會當成錯誤。
+    /// </summary>
+    private IEnumerator DownloadOsmTile(Tile tile, string cachePath, int generation, Action<Texture2D> onLoaded)
+    {
+        OsmCacheEntry cached = OsmCacheEntry.Read(cachePath);
+        Texture2D texture = null;
+
+        if (!OsmTileSource.NetworkPaused)
+        {
+            using (UnityWebRequest request = UnityWebRequest.Get(OsmTileSource.TileUrl(tile.z, tile.x, tile.y)))
+            {
+                request.SetRequestHeader("User-Agent", OsmTileSource.UserAgent);
+                if (cached != null && !string.IsNullOrEmpty(cached.etag))
+                    request.SetRequestHeader("If-None-Match", cached.etag);
+                if (cached != null && !string.IsNullOrEmpty(cached.lastModified))
+                    request.SetRequestHeader("If-Modified-Since", cached.lastModified);
+                request.timeout = timeoutSeconds;
+                tile.request = request;
+                yield return request.SendWebRequest();
+
+                if (tile.generation != generation)
+                    yield break; // 已取消
+
+                tile.request = null;
+                if (request.responseCode == 304 && cached != null)
+                {
+                    texture = DecodeTexture(cached.bytes);
+                    if (texture != null)
+                        OsmCacheEntry.Write(cachePath, null, request, cached);
+                }
+                else if (request.result == UnityWebRequest.Result.Success && request.responseCode == 200)
+                {
+                    byte[] bytes = request.downloadHandler.data;
+                    texture = DecodeTexture(bytes);
+                    if (texture != null && OsmCacheEntry.Write(cachePath, bytes, request, null))
+                        MapboxTileCache.Added(CacheRoot, bytes.Length);
+                }
+                else
+                {
+                    Debug.LogWarning($"[OSM] 下載圖磚 {tile.z}/{tile.x}/{tile.y} 時發生錯誤 (HTTP {request.responseCode}, {request.result})。");
+                    if (request.responseCode == 403 || request.responseCode == 429)
+                        OsmTileSource.PauseNetwork(request.responseCode, request.GetResponseHeader("Retry-After"));
+                }
+            }
+        }
+
+        // 無法向伺服器確認：在 stale-if-error 期限內沿用過期快取。
+        if (texture == null && cached != null && DateTime.UtcNow.Ticks < cached.staleUntilTicks)
+            texture = DecodeTexture(cached.bytes);
+        if (texture == null)
+            tile.retryAt = Time.unscaledTime + osmRetrySeconds;
+        onLoaded(texture);
+    }
+
+    private static Texture2D DecodeTexture(byte[] bytes)
+    {
+        if (bytes == null || bytes.Length == 0)
+            return null;
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (texture.LoadImage(bytes, true))
+            return texture;
+        Destroy(texture);
+        return null;
     }
 
     private void SetReady(bool ready)
@@ -776,23 +914,24 @@ public sealed class MapboxTileLayer : MonoBehaviour
 
     private void ApplyReadyVisuals()
     {
+        if (IsReady) ApplyOsmAttribution(); // 此時畫面已設定好 osmAttributionAtTop
         if (fallbackArt != null) fallbackArt.SetActive(!IsReady);
         if (attribution != null) attribution.SetActive(IsReady);
     }
 
     // ---------- Cache ----------
 
-    private static string CacheRoot => Path.Combine(Application.persistentDataPath, "mapbox_tiles");
+    private static string CacheRoot => Path.Combine(Application.persistentDataPath, OsmTileSource.CacheFolder);
 
-    private string CachePath(string style, int z, int x, int y)
+    private string CachePath(int z, int x, int y)
     {
         string root = CacheRoot;
         if (!_loggedCachePath)
         {
             _loggedCachePath = true;
-            Debug.Log("[Mapbox] 圖磚快取資料夾：" + root);
+            Debug.Log("[OSM] 圖磚快取資料夾：" + root);
         }
-        return Path.Combine(root, style.Replace('/', '_'), z.ToString(), x.ToString(), y + ".png");
+        return Path.Combine(root, OsmTileSource.StyleId, z.ToString(), x.ToString(), y + ".png");
     }
 
     private bool IsCacheFresh(string path)
@@ -801,7 +940,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
         {
             if (!File.Exists(path) || !File.Exists(path + ".expires"))
                 return false;
-            long ticks = long.Parse(File.ReadAllText(path + ".expires").Trim());
+            long ticks = long.Parse(File.ReadAllText(path + ".expires").Split('\n')[0].Trim()); // 第一行 = 到期時間
             return DateTime.UtcNow.Ticks < ticks;
         }
         catch
@@ -810,32 +949,100 @@ public sealed class MapboxTileLayer : MonoBehaviour
         }
     }
 
-    private void SaveCache(string path, byte[] bytes, string cacheControl)
+    /// <summary>
+    /// OSM 圖磚快取的內容與 HTTP 資訊。「.expires」檔各行：到期時間、ETag、Last-Modified、可沿用過期快取的期限（ticks）。
+    /// </summary>
+    private sealed class OsmCacheEntry
     {
-        if (bytes == null || bytes.Length == 0)
-            return;
-        try
+        private const double FallbackSeconds = 7 * 24 * 3600; // 讀不到快取標頭時，規範要求至少保留 7 天
+
+        public byte[] bytes;
+        public string etag, lastModified;
+        public long staleUntilTicks;
+
+        /// <summary>讀取快取（不論是否過期）；沒有或損壞時回傳 null。</summary>
+        public static OsmCacheEntry Read(string path)
         {
-            double seconds = defaultCacheHours * 3600.0;
-            if (!string.IsNullOrEmpty(cacheControl))
+            try
             {
-                if (cacheControl.Contains("no-store"))
-                    return; // Mapbox không cho lưu
-                Match m = Regex.Match(cacheControl, @"max-age\s*=\s*(\d+)");
-                if (m.Success)
-                    seconds = double.Parse(m.Groups[1].Value);
+                if (!File.Exists(path) || !File.Exists(path + ".expires"))
+                    return null;
+                string[] lines = File.ReadAllText(path + ".expires").Split('\n');
+                if (lines.Length < 4)
+                    return null;
+                return new OsmCacheEntry
+                {
+                    bytes = File.ReadAllBytes(path),
+                    etag = lines[1].Trim(),
+                    lastModified = lines[2].Trim(),
+                    staleUntilTicks = long.Parse(lines[3].Trim()),
+                };
             }
-            if (seconds <= 0)
-                return;
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllBytes(path, bytes);
-            File.WriteAllText(path + ".expires", DateTime.UtcNow.AddSeconds(seconds).Ticks.ToString());
-            MapboxTileCache.Added(CacheRoot, bytes.Length);
+            catch
+            {
+                return null;
+            }
         }
-        catch (Exception e)
+
+        /// <summary>寫入新圖磚；304 時 <paramref name="bytes"/> 為 null，只更新期限。有寫入圖磚才回傳 true。</summary>
+        public static bool Write(string path, byte[] bytes, UnityWebRequest response, OsmCacheEntry previous)
         {
-            Debug.LogWarning("[Mapbox] 無法寫入快取：" + e.Message);
+            try
+            {
+                string cacheControl = response.GetResponseHeader("Cache-Control") ?? "";
+                if (cacheControl.Contains("no-store"))
+                    return false;
+                DateTime now = DateTime.UtcNow;
+                DateTime expires = now.AddSeconds(FreshSeconds(response, cacheControl));
+                double stale = Directive(cacheControl, "stale-if-error") ?? 0;
+                string etag = response.GetResponseHeader("ETag") ?? previous?.etag;
+                string lastModified = response.GetResponseHeader("Last-Modified") ?? previous?.lastModified;
+
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                if (bytes != null)
+                    File.WriteAllBytes(path, bytes);
+                else
+                    MapboxTileCache.Touch(path);
+                File.WriteAllText(path + ".expires",
+                    string.Join("\n", expires.Ticks, etag, lastModified, expires.AddSeconds(stale).Ticks));
+                return bytes != null;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[OSM] 無法寫入快取：" + e.Message);
+                return false;
+            }
         }
+
+        /// <summary>還能直接使用幾秒：max-age 減 Age → Expires → 7 天。</summary>
+        private static double FreshSeconds(UnityWebRequest response, string cacheControl)
+        {
+            if (Regex.IsMatch(cacheControl, @"\bno-cache\b"))
+                return 0; // 可以儲存，但每次使用前都要詢問
+            double? maxAge = Directive(cacheControl, "max-age");
+            if (maxAge.HasValue)
+            {
+                double.TryParse(response.GetResponseHeader("Age"), out double age);
+                return Math.Max(0, maxAge.Value - age);
+            }
+            if (TryParseDate(response.GetResponseHeader("Expires"), out DateTimeOffset expires))
+            {
+                if (!TryParseDate(response.GetResponseHeader("Date"), out DateTimeOffset date))
+                    date = DateTimeOffset.UtcNow;
+                return Math.Max(0, (expires - date).TotalSeconds);
+            }
+            return FallbackSeconds;
+        }
+
+        private static double? Directive(string cacheControl, string name)
+        {
+            Match m = Regex.Match(cacheControl, @"(?:^|[\s,])" + name + @"\s*=\s*""?(\d+)");
+            return m.Success ? double.Parse(m.Groups[1].Value) : (double?)null;
+        }
+
+        private static bool TryParseDate(string text, out DateTimeOffset date) =>
+            DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out date);
     }
 
     // ---------- Tiện ích ----------

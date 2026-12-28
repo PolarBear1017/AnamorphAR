@@ -1,3 +1,5 @@
+> **不再使用**：遊戲地圖已改用 OpenStreetMap（見 `OsmTileSource.cs`）。此資料夾只保留作為紀錄。
+
 # Mapbox 地圖樣式 — First Light（淺色／深色）
 
 依遊戲 THEMES 配色製作的兩個向量樣式，供 `MapboxTileLayer` 使用（透過公開的 Styles API 取得 raster tile）。

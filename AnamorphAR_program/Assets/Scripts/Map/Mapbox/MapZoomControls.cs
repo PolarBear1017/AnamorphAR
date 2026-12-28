@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Nút + / − (zoom ±1 quanh tâm khung) và ⊕ "về vị trí của tôi" ở góc bản đồ.
-/// Cả nhóm chỉ hiện khi đang dùng tile Mapbox; ⊕ chỉ hiện khi đã có vị trí. Nút mờ khi chạm giới hạn zoom.
+/// Cả nhóm chỉ hiện khi đang có tile bản đồ; ⊕ chỉ hiện khi đã có vị trí. Nút mờ khi chạm giới hạn zoom.
 /// Gắn trên một object luôn bật; <see cref="buttons"/> là nhóm con được bật / tắt.
 /// </summary>
 public sealed class MapZoomControls : MonoBehaviour
