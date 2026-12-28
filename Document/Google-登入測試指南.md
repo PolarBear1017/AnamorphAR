@@ -89,12 +89,18 @@ Console 出現 `[Keystore] Không có keystore.local.json … ký bằng debug k
 
 | 狀況 | 請傳 |
 | --- | --- |
-| 建置失敗 | `%LOCALAPPDATA%\Unity\Editor\Editor.log` |
+| 建置失敗 | Console 裡的**紅色錯誤**：點選錯誤，複製下方的完整文字 |
 | 登入失敗或閃退 | 重現問題後，執行下面的指令，傳 `login-log.txt` |
 
 ```powershell
 & "C:\Program Files\Unity\Hub\Editor\6000.6.7f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe" logcat -d -s Unity GoogleSignInHelper AndroidRuntime > login-log.txt
 ```
+
+如果紅色錯誤不夠判斷，才需要傳 `AnamorphAR_program/Logs/Editor.log`（Unity 6000.6 的 log 在專案資料夾裡）。傳之前請先：
+
+1. 複製一份，用文字編輯器開啟，搜尋 `accessToken`。
+2. 刪除每一個 `-accessToken` 那行，**以及它的下一行**。token 本身寫在下一行，只刪有 `accessToken` 的那行並不夠。
+3. 只用私訊傳給負責的組員，不要貼到群組、GitHub 或其他公開的地方。
 
 選了帳號卻直接回到登入畫面，或一直顯示登入失敗，最常見的原因是這台電腦的 SHA 指紋沒有登記在 Firebase。
 
