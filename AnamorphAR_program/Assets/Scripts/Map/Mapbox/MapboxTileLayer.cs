@@ -25,54 +25,54 @@ public sealed class MapboxTileLayer : MonoBehaviour
 {
     public enum FrameMode { AnchorPoint, FitBounds }
 
-    [Header("Style (đổi theo theme Sáng / Tối)")]
-    [Tooltip("\"user/styleId\" — First Light Sáng (Document/Mapbox/first-light-light.json).")]
+    [Header("樣式（依淺色／深色主題切換）")]
+    [Tooltip("\"user/styleId\" — First Light 淺色（Document/Mapbox/first-light-light.json）。")]
     public string styleLight = "jannruann/cmxciwv4l00px01sv5zzs6nfu";
-    [Tooltip("\"user/styleId\" — First Light Tối (Document/Mapbox/first-light-dark.json).")]
+    [Tooltip("\"user/styleId\" — First Light 深色（Document/Mapbox/first-light-dark.json）。")]
     public string styleDark = "jannruann/cmxcj368w00ec01rchjp2h4av";
 
-    [Header("Khung nhìn ban đầu")]
+    [Header("初始視野")]
     public FrameMode frameMode = FrameMode.AnchorPoint;
-    [Tooltip("AnchorPoint: toạ độ đặt tại vị trí anchorNormalized của khung.")]
+    [Tooltip("AnchorPoint：放在框內 anchorNormalized 位置的座標。")]
     public double anchorLatitude = 25.0423;
     public double anchorLongitude = 121.5352;
     public Vector2 anchorNormalized = new Vector2(0.5f, 0.5f);
-    [Tooltip("AnchorPoint: mức zoom (có thể lẻ).")]
+    [Tooltip("AnchorPoint：縮放級別（可為小數）。")]
     public float zoom = 15f;
-    [Tooltip("FitBounds: 4 góc vùng cần vừa khung; zoom tự tính rồi kẹp trong [minZoom, maxZoom].")]
+    [Tooltip("FitBounds：要完整顯示的區域四角；自動計算縮放級別後限制在 [minZoom, maxZoom]。")]
     public GeoQuad fitBounds;
     public float minZoom = 17f;
     public float maxZoom = 18f;
-    [Tooltip("FitBounds: chừa lề (px) quanh vùng.")]
+    [Tooltip("FitBounds：區域四周的留白（px）。")]
     public float fitPadding = 20f;
 
-    [Header("Zoom / kéo tự do (màn hình đặt qua SetLimits)")]
+    [Header("自由縮放／拖曳（由畫面透過 SetLimits 設定）")]
     public float viewMinZoom = 11f;
     public float viewMaxZoom = 17f;
-    [Tooltip("Tâm khung chỉ được nằm trong vùng này (khi IsSet).")]
+    [Tooltip("視野中心只能在此區域內（IsSet 時）。")]
     public GeoQuad panBounds;
-    [Tooltip("Đổi cấp tile (zoom nguyên) chỉ khi zoom lệch quá giá trị này — tránh đổi qua lại khi pinch rung quanh x.5.")]
+    [Tooltip("縮放偏差超過此值才切換圖磚級別（整數縮放），避免雙指在 x.5 附近抖動時來回切換。")]
     [Range(0.5f, 0.9f)] public float tileZoomHysteresis = 0.6f;
 
-    [Header("Tải tile")]
-    [Tooltip("Số tile dư mỗi phía (tải trước để kéo không lộ nền).")]
+    [Header("載入圖磚")]
+    [Tooltip("每側多載入的圖磚數（預先載入，拖曳時不會露出背景）。")]
     public int marginTiles = 1;
-    [Tooltip("Cấp tile nhỏ hơn mức này dùng lowZoomMarginTiles (đỡ tải khi nhìn cả thế giới).")]
+    [Tooltip("圖磚級別低於此值時使用 lowZoomMarginTiles（看全世界時減少下載量）。")]
     public int lowZoomLevel = 5;
     public int lowZoomMarginTiles = 0;
     public int maxConcurrentRequests = 4;
     public int timeoutSeconds = 10;
-    [Tooltip("Hạn cache (giờ) khi Mapbox không gửi Cache-Control.")]
+    [Tooltip("Mapbox 未提供 Cache-Control 時的快取期限（小時）。")]
     public float defaultCacheHours = 12f;
-    [Tooltip("Dung lượng tối đa của thư mục cache tile (MB, dùng chung). Vượt → xoá tile dùng lâu nhất.")]
+    [Tooltip("圖磚快取資料夾的容量上限（MB，共用）。超過 → 刪除最久未使用的圖磚。")]
     public float maxCacheMB = 150f;
-    [Tooltip("Số tile cấp cũ tối đa được giữ làm nền trong lúc chờ tile cấp mới.")]
+    [Tooltip("等待新級別圖磚時，最多保留幾個舊級別圖磚當背景。")]
     public int maxBackTiles = 64;
 
-    [Header("Khi bản đồ thật sẵn sàng")]
-    [Tooltip("Bản đồ vẽ tay — ẩn khi có tile, hiện lại khi không có.")]
+    [Header("真實地圖準備好時")]
+    [Tooltip("手繪地圖：有圖磚時隱藏，沒有時重新顯示。")]
     public GameObject fallbackArt;
-    [Tooltip("Chữ bản quyền \"© Mapbox © OpenStreetMap\" — chỉ hiện khi đang dùng tile Mapbox.")]
+    [Tooltip("版權文字 \"© Mapbox © OpenStreetMap\"，只在使用 Mapbox 圖磚時顯示。")]
     public GameObject attribution;
 
     /// <summary>Đã có ít nhất một tile hiển thị.</summary>
@@ -698,7 +698,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Mapbox] Đọc cache tile {tile.z}/{tile.x}/{tile.y} lỗi: {e.Message}");
+                Debug.LogWarning($"[Mapbox] 讀取圖磚快取 {tile.z}/{tile.x}/{tile.y} 時發生錯誤：{e.Message}");
                 texture = null;
             }
         }
@@ -725,7 +725,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
                 else
                 {
                     // Không in URL (có token) — chỉ tile + mã lỗi.
-                    Debug.LogWarning($"[Mapbox] Tải tile {tile.z}/{tile.x}/{tile.y} lỗi (HTTP {request.responseCode}, {request.result}).");
+                    Debug.LogWarning($"[Mapbox] 下載圖磚 {tile.z}/{tile.x}/{tile.y} 時發生錯誤 (HTTP {request.responseCode}, {request.result})。");
                 }
             }
         }
@@ -790,7 +790,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
         if (!_loggedCachePath)
         {
             _loggedCachePath = true;
-            Debug.Log("[Mapbox] Thư mục cache tile: " + root);
+            Debug.Log("[Mapbox] 圖磚快取資料夾：" + root);
         }
         return Path.Combine(root, style.Replace('/', '_'), z.ToString(), x.ToString(), y + ".png");
     }
@@ -834,7 +834,7 @@ public sealed class MapboxTileLayer : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[Mapbox] Không ghi được cache: " + e.Message);
+            Debug.LogWarning("[Mapbox] 無法寫入快取：" + e.Message);
         }
     }
 

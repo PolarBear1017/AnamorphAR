@@ -17,8 +17,8 @@ public sealed class AlignFeedback : MonoBehaviour
 {
     public PlayScreen playScreen;
 
-    [Header("Vòng giữ (trong viên 保持不動)")]
-    [Tooltip("Vòng xoay cũ của viên 保持不動 — ẩn đi, thay bằng vòng tiến độ.")]
+    [Header("保持進度環（在「保持不動」標籤內）")]
+    [Tooltip("「保持不動」標籤原本的旋轉圈，隱藏後改用進度環。")]
     public GameObject spinner;
     public GameObject holdRing;
     [Tooltip("Image Filled / Radial360, fillAmount = HoldProgress.")]
@@ -31,11 +31,11 @@ public sealed class AlignFeedback : MonoBehaviour
     public CanvasGroup doneGroup;
     public RectTransform doneText;
 
-    [Header("Thời gian (giây, không phụ thuộc timeScale)")]
+    [Header("時間（秒，不受 timeScale 影響）")]
     public float punchSeconds = 0.35f;
     public float flashSeconds = 0.35f;
     public float fadeOutSeconds = 0.3f;
-    [Tooltip("Số lần nhịp sáng của khung mỗi giây.")]
+    [Tooltip("外框每秒閃爍的次數。")]
     public float pulsePerSecond = 1.6f;
 
     private enum Phase { Idle, Showing, Fading }

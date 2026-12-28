@@ -19,7 +19,7 @@ public sealed class CaseReportOverlay : MonoBehaviour
 
     [Header("Khung")]
     public GameObject overlay;
-    [Tooltip("Tờ giấy (rung nhẹ khi đóng dấu).")]
+    [Tooltip("紙張（蓋章時輕微震動）。")]
     public RectTransform paper;
     public GameObject closeButton;
     public TMP_Text caseLine;
@@ -39,7 +39,7 @@ public sealed class CaseReportOverlay : MonoBehaviour
     public GameObject evidenceRow;
     public TMP_Text evidenceLabel;
     public RectTransform evidenceParent;
-    [Tooltip("Hàng mẫu: con Image \"Icon\", GameObject \"Icon Fallback\", TMP_Text \"Name\".")]
+    [Tooltip("列範本：子物件為 Image \"Icon\"、GameObject \"Icon Fallback\"、TMP_Text \"Name\"。")]
     public GameObject evidenceTemplate;
 
     [Header("日期")]
@@ -60,7 +60,7 @@ public sealed class CaseReportOverlay : MonoBehaviour
     public CanvasGroup stampGroup;
     public TMP_Text stampText;
 
-    [Header("Chữ chạy")]
+    [Header("打字效果")]
     public float charsPerSecond = 26f;
 
     public bool IsOpen => overlay != null && overlay.activeSelf;

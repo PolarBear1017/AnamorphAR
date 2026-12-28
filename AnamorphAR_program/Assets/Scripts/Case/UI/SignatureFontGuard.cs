@@ -11,11 +11,11 @@ using UnityEngine;
 /// </summary>
 public sealed class SignatureFontGuard : MonoBehaviour
 {
-    [Tooltip("Các chữ cần kiểm tra (ô nhập: textComponent; nhãn hiện tên).")]
+    [Tooltip("需要檢查的文字（輸入欄：textComponent；以及顯示名字的標籤）。")]
     public TMP_Text[] targets;
-    [Tooltip("Font chữ ký (WenKai Bold).")]
+    [Tooltip("簽名字型（WenKai Bold）。")]
     public TMP_FontAsset primaryFont;
-    [Tooltip("Dùng khi font chữ ký thiếu ký tự (Noto Sans TC Bold).")]
+    [Tooltip("簽名字型缺字時使用（Noto Sans TC Bold）。")]
     public TMP_FontAsset fallbackFont;
 
     /// <summary>true nếu lần kiểm tra gần nhất phải dùng font dự phòng.</summary>

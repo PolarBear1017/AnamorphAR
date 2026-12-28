@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>Kết quả 指認.</summary>
+/// <summary>指認的結果。</summary>
 public enum AccuseResult
 {
     Correct,
@@ -10,19 +10,19 @@ public enum AccuseResult
 }
 
 /// <summary>
-/// Trạng thái tiến độ vụ án mà giao diện (Phần D) đọc và gọi.
-/// Bản giả: MockCaseState (PlayerPrefs). B/C làm bản thật thì cài interface này rồi gọi
-/// CaseService.Register(state); dùng lại CaseRules để không phải viết lại luật.
-/// Mọi hàm đổi trạng thái phải phát OnChanged khi có thay đổi.
+/// 案件進度狀態，供介面（D 部分）讀取與呼叫。
+/// 模擬版：MockCaseState（PlayerPrefs）。B/C 製作正式版時請實作此介面，再呼叫
+/// CaseService.Register(state)；請沿用 CaseRules，不必重寫規則。
+/// 所有會改變狀態的方法，在狀態有變動時都必須觸發 OnChanged。
 /// </summary>
 public interface ICaseState
 {
     CaseScenario Scenario { get; }
 
-    /// <summary>Phát ra sau mỗi lần trạng thái đổi.</summary>
+    /// <summary>每次狀態改變後觸發。</summary>
     event Action OnChanged;
 
-    // ---------- Đọc ----------
+    // ---------- 讀取 ----------
     CaseLocationState GetLocationState(string locationId);
     bool IsLocationCompleted(string locationId);
     bool HasClue(string clueId);
@@ -35,15 +35,15 @@ public interface ICaseState
     bool EmailRead { get; }
 
     // ---------- Ghi ----------
-    /// <summary>Nhận một manh mối / vật phẩm. false nếu không có ID hoặc đã có.</summary>
+    /// <summary>取得一個線索／道具。ID 不存在或已取得時回傳 false。</summary>
     bool Collect(string clueId);
-    /// <summary>Ghép a + b theo CombineRecipe (cả 2 phải đã có). Thành công → nhận result.</summary>
+    /// <summary>依 CombineRecipe 合成 a + b（兩者都必須已取得）。成功 → 取得 result。</summary>
     bool Combine(string a, string b, out string result);
-    /// <summary>Dùng vật phẩm lên mục tiêu theo UseRule (cả 2 phải đã có). Thành công → nhận result.</summary>
+    /// <summary>依 UseRule 對目標使用道具（兩者都必須已取得）。成功 → 取得 result。</summary>
     bool Use(string itemId, string targetId, out string result);
-    /// <summary>Nhập mật mã. Đúng → mở khoá + nhận manh mối thưởng.</summary>
+    /// <summary>輸入密碼。正確 → 開鎖 + 取得獎勵線索。</summary>
     bool TryUnlock(string lockId, string input);
-    /// <summary>出示證據 cho một câu khai. Đúng một Contradiction → đánh dấu đã phát hiện.</summary>
+    /// <summary>針對一句證詞出示證據。符合 Contradiction → 標記為已發現。</summary>
     bool RevealContradiction(string statementId, string evidenceId);
     AccuseResult TryAccuse(string suspectId, IList<string> evidenceIds);
     void CompleteLocation(string locationId);
@@ -51,21 +51,21 @@ public interface ICaseState
     void MarkReportSubmitted();
     void MarkEmailRead();
 
-    // ---------- D4: 結案報告 + thành tích ----------
-    /// <summary>Số lần 出示證據 sai trong màn 對質 (không tính khi xem lại).</summary>
+    // ---------- D4：結案報告 + 成績 ----------
+    /// <summary>在對質畫面出示錯誤證據的次數（重看時不計）。</summary>
     int WrongPresentCount { get; }
-    /// <summary>Số lần 指認 sai (sai người hoặc sai chứng cứ) trước khi chỉ đúng. TryAccuse tự tăng.</summary>
+    /// <summary>指認正確之前的指認錯誤次數（指錯人或證據錯誤）。由 TryAccuse 自動累加。</summary>
     int WrongAccuseCount { get; }
-    /// <summary>Tổng số giây chơi vụ án (app đang mở, sau khi đọc tin nhắn mở đầu, trước khi nộp báo cáo).</summary>
+    /// <summary>案件遊玩總秒數（App 在前景、已讀開場訊息之後、提交報告之前）。</summary>
     float PlaySeconds { get; }
-    /// <summary>Tên thám tử đã ký trong 結案報告 (rỗng nếu chưa ký).</summary>
+    /// <summary>結案報告上的偵探簽名（尚未簽名則為空）。</summary>
     string DetectiveName { get; }
-    /// <summary>Đối chất: đưa sai chứng cứ một lần.</summary>
+    /// <summary>對質：記錄一次出示錯誤證據。</summary>
     void RecordWrongPresent();
-    /// <summary>Cộng thời gian chơi. Lưu lại nhưng KHÔNG phát OnChanged (gọi vài giây một lần).</summary>
+    /// <summary>累加遊玩時間。會存檔，但不會觸發 OnChanged（每隔幾秒呼叫一次）。</summary>
     void AddPlayTime(float seconds);
-    /// <summary>Nộp 結案報告 với chữ ký. Tên rỗng / chỉ có khoảng trắng → false, không ghi gì.</summary>
+    /// <summary>提交附簽名的結案報告。名字為空／只有空白 → false，不寫入任何資料。</summary>
     bool MarkReportSubmitted(string signature);
-    /// <summary>"Chơi lại từ đầu": xoá toàn bộ tiến độ vụ án, kể cả cờ đã đọc tin nhắn, bộ đếm và chữ ký.</summary>
+    /// <summary>「從頭開始調查」：清除案件的所有進度，包含訊息已讀標記、計數與簽名。</summary>
     void ResetProgress();
 }

@@ -14,13 +14,13 @@ public sealed class PlayScreen : MonoBehaviour
     public AnamorphARUIFlow flow;
     public CampusSpots spots;
 
-    [Tooltip("Nguồn % khớp (bây giờ MockPuzzleProgress; phần D thay bằng bản thật cài IAlignmentSource).")]
+    [Tooltip("對齊 % 的來源（目前為 MockPuzzleProgress；D 部分會換成實作 IAlignmentSource 的正式版）。")]
     public MonoBehaviour alignmentSource;
 
-    [Tooltip("Ảnh camera giả. Phần B: tắt object này và đặt camera AR phía sau Canvas (nền màn Play đã trong suốt).")]
+    [Tooltip("假的相機畫面。B 部分：請關閉此物件，並把 AR 相機放在 Canvas 後方（Play 畫面背景已是透明）。")]
     public GameObject cameraPlaceholder;
 
-    [Tooltip("Chữ \"[Hình camera · AR]\" — ẩn khi hướng dẫn lần đầu đang mở.")]
+    [Tooltip("「[相機畫面 · AR]」文字，首次教學開啟時隱藏。")]
     public GameObject cameraLabel;
 
     [Header("HUD")]
@@ -28,27 +28,27 @@ public sealed class PlayScreen : MonoBehaviour
     public TMP_Text percentText;
     public GameObject holdLabel;
 
-    [Header("Viền màn hình (theo prototype, p = % khớp 0–1)")]
-    [Tooltip("Quầng cam: inset 0 0 (20 + p·70)px rgba(240,169,59, p²·0.75). Ảnh edge_glow 9-slice.")]
+    [Header("螢幕邊框（依 prototype，p = 對齊程度 0–1）")]
+    [Tooltip("橘色光暈：inset 0 0 (20 + p·70)px rgba(240,169,59, p²·0.75)。使用 9-slice 圖片 edge_glow。")]
     public Image edgeGlow;
-    [Tooltip("Độ rộng vùng sáng trong ảnh edge_glow.png (px) — để đổi ra bề rộng thật trên màn hình.")]
+    [Tooltip("edge_glow.png 中發光區的寬度（px），用來換算成螢幕上的實際寬度。")]
     public float edgeGlowSpritePx = 48f;
-    [Tooltip("Viền xanh mảnh: inset 0 0 0 (2 + p·6)px rgba(143,168,230, 0.2 + p·0.75). Thứ tự: trên, dưới, trái, phải.")]
+    [Tooltip("藍色細框：inset 0 0 0 (2 + p·6)px rgba(143,168,230, 0.2 + p·0.75)。順序：上、下、左、右。")]
     public Image[] edgeLines = new Image[0];
 
-    [Header("Gợi ý")]
+    [Header("提示")]
     public GameObject hintLayer;
     public ThemeColor hintButtonFace;
     public List<ThemeColor> hintButtonContent = new List<ThemeColor>();
 
-    [Header("Lớp phủ")]
+    [Header("覆蓋層")]
     public GameObject pauseMenu;
     public GameObject tutorial;
 
-    [Header("Cho phần B (không cần sửa code A)")]
-    [Tooltip("Gọi khi bấm \"Chơi lại từ đầu\" — B nối ResetLevel() vào đây.")]
+    [Header("給 B 部分（不需修改 A 的程式碼）")]
+    [Tooltip("按下「重新開始」時呼叫，B 請在此接上 ResetLevel()。")]
     public UnityEvent onRestart = new UnityEvent();
-    [Tooltip("Gọi khi bấm \"Về bản đồ\" — B nối ExitLevel() vào đây.")]
+    [Tooltip("按下「回到地圖」時呼叫，B 請在此接上 ExitLevel()。")]
     public UnityEvent onExit = new UnityEvent();
 
     private IAlignmentSource Source => alignmentSource as IAlignmentSource;

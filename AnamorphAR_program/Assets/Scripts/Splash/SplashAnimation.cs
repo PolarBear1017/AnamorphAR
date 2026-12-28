@@ -48,14 +48,14 @@ public sealed class SplashAnimation : MonoBehaviour
     /// <summary>Tâm quầng sáng trong prototype (chưa cộng offsetY): elip 300×280 tại left 45, top 160.</summary>
     public static readonly Vector2 BloomCenter = new Vector2(195f, 300f);
 
-    [Header("Vị trí")]
-    [Tooltip("Dời cả cụm (gạch + tâm quỹ đạo, quầng sáng, \"First Light\", \"PERSPECTIVE PUZZLE\") xuống chừng này px " +
-             "so với prototype để nằm giữa màn hình. \"TAP TO START\" giữ cách đáy 70.")]
+    [Header("位置")]
+    [Tooltip("整組（磚塊 + 軌道中心、光暈、\"First Light\"、\"PERSPECTIVE PUZZLE\"）相對於 prototype 往下移動幾 px，" +
+             "讓畫面置中。\"TAP TO START\" 維持距離底部 70。")]
     public float offsetY = 58f;
 
     // ---------- Tham chiếu (builder gán) ----------
 
-    [Tooltip("Khung 390×844 chứa các viên (gốc trên-trái).")]
+    [Tooltip("放置磚塊的 390×844 框（原點在左上角）。")]
     public RectTransform tileRoot;
     public List<RectTransform> tiles = new List<RectTransform>();
     [SerializeField, HideInInspector] private List<Vector2> targets = new List<Vector2>(); // (fx, fy) mỗi viên
@@ -67,8 +67,8 @@ public sealed class SplashAnimation : MonoBehaviour
     [Tooltip("\"TAP TO START · 輕觸開始\".")]
     public CanvasGroup tapGroup;
 
-    [Header("Kiểm tra")]
-    [Tooltip("Tick khi đang Play để chạy lại hoạt cảnh từ đầu (tự bỏ tick).")]
+    [Header("檢查")]
+    [Tooltip("Play 時勾選可從頭重播動畫（會自動取消勾選）。")]
     public bool replay;
 
     private float _startTime;

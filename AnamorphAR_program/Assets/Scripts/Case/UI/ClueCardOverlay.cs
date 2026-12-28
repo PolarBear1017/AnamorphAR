@@ -14,7 +14,7 @@ public sealed class ClueCardOverlay : MonoBehaviour
 {
     public CaseUIController controller;
 
-    [Header("Thẻ")]
+    [Header("卡片")]
     public GameObject overlay;
     public RectTransform card;
     public LocalizedText header;
@@ -27,12 +27,12 @@ public sealed class ClueCardOverlay : MonoBehaviour
     public GameObject itemBadge;
     public TMP_Text messageText;
 
-    [Header("Bay vào sổ")]
+    [Header("飛入筆記本")]
     public RectTransform ghost;
     public Image ghostIcon;
     public float flyDuration = 0.45f;
 
-    [Header("Thông báo ngắn")]
+    [Header("短訊息")]
     public CanvasGroup toast;
     public TMP_Text toastText;
     public PillFit toastFit;

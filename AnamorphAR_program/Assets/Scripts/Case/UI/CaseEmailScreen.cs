@@ -13,20 +13,20 @@ public sealed class CaseEmailScreen : MonoBehaviour
 {
     public AnamorphARUIFlow flow;
 
-    [Header("Chữ (khoá lấy từ CaseScenario.email)")]
+    [Header("文字（key 來自 CaseScenario.email）")]
     public LocalizedText sender;
-    [Tooltip("Dòng phụ dưới tên (email.senderAddressKey).")]
+    [Tooltip("名稱下方的副標（email.senderAddressKey）。")]
     public LocalizedText senderRole;
     public LocalizedText time;
 
     [Header("Khung chat")]
-    [Tooltip("Avatar ở header (email.avatar).")]
+    [Tooltip("標題列的頭像（email.avatar）。")]
     public Image avatarImage;
-    [Tooltip("Hàng bong bóng mẫu (ẩn). Con phải có LocalizedText cho chữ và Image tên \"Avatar Face\" cho avatar nhỏ.")]
+    [Tooltip("泡泡列範本（隱藏）。子物件需有顯示文字的 LocalizedText，以及名為 \"Avatar Face\" 的小頭像 Image。")]
     public GameObject bubbleTemplate;
     public Transform bubbleParent;
 
-    [Header("Nút")]
+    [Header("按鈕")]
     public LocalizedText primaryLabel;
     public ScrollRect scroll;
 

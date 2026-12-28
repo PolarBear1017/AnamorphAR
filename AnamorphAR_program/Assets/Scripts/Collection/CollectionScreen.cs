@@ -11,14 +11,14 @@ public sealed class CollectionScreen : MonoBehaviour
     public CampusSpots spots;
     public List<CollectionCard> cards = new List<CollectionCard>();
     public TMP_Text countText;
-    [Tooltip("Dòng \"Taipei Tech · Chạm vào hình để đổi tên\".")]
+    [Tooltip("「北科大 · 輕觸作品即可重新命名」這一行。")]
     public TMP_Text subLine;
     public RenameDialog renameDialog;
 
-    [Header("Phần D — 偵探筆記本")]
-    [Tooltip("Có vụ án: màn này mở sổ tay (chế độ tab) thay cho lưới cũ.")]
+    [Header("D 部分 — 偵探筆記本")]
+    [Tooltip("有案件時：此畫面開啟筆記本（分頁模式），取代舊的格狀列表。")]
     public CaseNotebook notebook;
-    [Tooltip("Lưới bộ sưu tập cũ (ẩn khi có vụ án).")]
+    [Tooltip("舊的收藏冊格狀列表（有案件時隱藏）。")]
     public GameObject legacyContent;
 
     private void OnEnable()

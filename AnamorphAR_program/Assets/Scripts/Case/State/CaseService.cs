@@ -2,18 +2,18 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Chỗ giao diện lấy trạng thái vụ án đang dùng.
-/// MockCaseState (trên root FirstLight_UI) tự đăng ký nếu chưa có ai; bản thật của B/C gọi Register(...)
-/// để thay (gọi lúc nào cũng được — UI nghe OnChanged nên tự vẽ lại).
+/// 介面從這裡取得目前使用的案件狀態。
+/// MockCaseState（在 FirstLight_UI 根物件上）會在沒有人註冊時自動註冊；B/C 的正式版呼叫 Register(...)
+/// 來取代它（任何時候呼叫都可以，UI 會監聽 OnChanged 並自動重繪）。
 /// </summary>
 public static class CaseService
 {
     private static ICaseState _current;
 
-    /// <summary>Trạng thái đang dùng (null = chưa có vụ án → bản đồ chạy như cũ).</summary>
+    /// <summary>目前使用的狀態（null = 還沒有案件 → 地圖照舊運作）。</summary>
     public static ICaseState Current => _current;
 
-    /// <summary>Phát khi trạng thái đổi hoặc khi đổi sang trạng thái khác.</summary>
+    /// <summary>狀態改變，或換成另一個狀態物件時觸發。</summary>
     public static event Action OnChanged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -23,7 +23,7 @@ public static class CaseService
         OnChanged = null;
     }
 
-    /// <summary>Dùng <paramref name="state"/> làm trạng thái chính (thay bản cũ nếu có).</summary>
+    /// <summary>將 <paramref name="state"/> 設為主要狀態（若已有舊的則取代）。</summary>
     public static void Register(ICaseState state)
     {
         if (ReferenceEquals(_current, state))
@@ -36,7 +36,7 @@ public static class CaseService
         Raise();
     }
 
-    /// <summary>Chỉ đăng ký nếu chưa có ai (bản giả dùng cái này để không đè bản thật).</summary>
+    /// <summary>沒有人註冊時才註冊（模擬版用這個，避免蓋掉正式版）。</summary>
     public static void RegisterDefault(ICaseState state)
     {
         if (_current == null)

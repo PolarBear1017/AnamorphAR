@@ -17,16 +17,16 @@ public sealed class ObjectiveStrip : MonoBehaviour
     public TMP_Text clueCount;
     public PillFit clueCountFit;
     public CaseLocationListSheet locationList;
-    [Tooltip("Phần hiển thị (ẩn khi chưa có vụ án). Để trống = chính object này không bị ẩn.")]
+    [Tooltip("顯示內容（沒有案件時隱藏）。留空 = 此物件本身不會被隱藏。")]
     public GameObject content;
 
-    [Header("Thu nhỏ (D2)")]
-    [Tooltip("Cột chữ \"目前目標\" + mục tiêu — mờ dần khi thu nhỏ.")]
+    [Header("縮小狀態（D2）")]
+    [Tooltip("「目前目標」+ 目標文字欄，縮小時淡出。")]
     public CanvasGroup textGroup;
     public float announceSeconds = 3f;
     public float animSeconds = 0.25f;
     public float collapsedHeight = 34f;
-    [Tooltip("Bề rộng viên nhỏ = phần chấm bên trái + viên số đếm + lề phải.")]
+    [Tooltip("小標籤的寬度 = 左側圓點區 + 計數標籤 + 右邊距。")]
     public float collapsedLeft = 28f;
     public float collapsedRight = 8f;
 

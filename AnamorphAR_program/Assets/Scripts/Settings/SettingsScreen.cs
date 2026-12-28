@@ -23,15 +23,15 @@ public sealed class SettingsScreen : MonoBehaviour
 
     public AnamorphARUIFlow flow;
 
-    [Header("Giao diện")]
+    [Header("外觀")]
     public Choice lightChoice;
     public Choice darkChoice;
 
-    [Header("Ngôn ngữ")]
+    [Header("語言")]
     public TMP_Text languageHeader;
     public List<Choice> languageChoices = new List<Choice>();
 
-    [Header("Âm thanh")]
+    [Header("聲音")]
     public Slider music;
     public TMP_Text musicValue;
     public Slider sfx;

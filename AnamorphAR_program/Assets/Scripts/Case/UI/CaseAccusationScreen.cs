@@ -21,34 +21,34 @@ public sealed class CaseAccusationScreen : MonoBehaviour
 
     [Header("Khung")]
     public GameObject overlay;
-    [Tooltip("Lớp rung khi 「就是你！」.")]
+    [Tooltip("「就是你！」出現時震動的圖層。")]
     public RectTransform stage;
     public GameObject closeButton;
-    [Tooltip("Viên 「重看」 khi xem lại / thử.")]
+    [Tooltip("重看／測試時顯示的「重看」標籤。")]
     public PillFit replayTag;
-    [Tooltip("Viên 「1/2」 / 「2/2」 trên dải tiêu đề, chỉ hiện khi đang chọn.")]
+    [Tooltip("標題橫條上的「1/2」／「2/2」標籤，只在選擇階段顯示。")]
     public PillFit stepCounter;
 
-    [Header("Nền (sáng / tối theo theme)")]
+    [Header("背景（依主題切換淺色／深色）")]
     public Image background;
     public Sprite backgroundLight;
     public Sprite backgroundDark;
 
-    [Header("Tiêu đề bước")]
+    [Header("步驟標題")]
     public TMP_Text stepTitle;
     public TMP_Text stepHint;
-    [Tooltip("Lớp tối sau tiêu đề bước + gợi ý (ẩn khi có thoại).")]
+    [Tooltip("步驟標題與提示後方的暗色層（有台詞時隱藏）。")]
     public GameObject stepShade;
     public Color hintNormal = new Color32(0xF7, 0xF3, 0xE8, 0xCC);
     public Color hintWarn = new Color32(0xF0, 0xB3, 0x4A, 0xFF);
 
-    [Header("Bước 1 — nghi phạm")]
+    [Header("第一步 — 嫌疑人")]
     public GameObject step1;
     public RectTransform cardParent;
     public AccuseSuspectCard cardTemplate;
     public Button nextButton;
 
-    [Header("Bước 2 — chứng cứ")]
+    [Header("第二步 — 證據")]
     public GameObject step2;
     public Image chosenPortrait;
     public TMP_Text chosenName;
@@ -57,7 +57,7 @@ public sealed class CaseAccusationScreen : MonoBehaviour
     public Button backButton;
     public Button submitButton;
 
-    [Header("Thoại")]
+    [Header("台詞")]
     public GameObject dialogRoot;
     public Image portrait;
     public RectTransform portraitRect;
@@ -74,16 +74,16 @@ public sealed class CaseAccusationScreen : MonoBehaviour
     public CanvasGroup burstGroup;
     public GameObject flash;
 
-    [Header("Thẻ kết quả")]
+    [Header("結果卡片")]
     public GameObject resultCard;
     public TMP_Text resultBody;
     public TMP_Text resultNext;
-    [Tooltip("Nút 「撰寫結案報告」 trong thẻ kết quả — chỉ hiện khi đã tới lượt viết báo cáo.")]
+    [Tooltip("結果卡片上的「撰寫結案報告」按鈕，輪到撰寫報告時才顯示。")]
     public GameObject resultReportButton;
-    [Tooltip("Nút 「前往校史館！」: chỉ đúng lần đầu → đóng và mở bản đồ khuôn viên, chọn sẵn ghim địa điểm vừa mở.")]
+    [Tooltip("「前往校史館！」按鈕：首次指認正確 → 關閉並開啟校園地圖，自動選取剛開放的地點圖釘。")]
     public GameObject resultGoButton;
     public TMP_Text resultGoLabel;
-    [Tooltip("Nút 「關閉」 thường (ẩn khi đang hiện nút đi tiếp; nút X ở góc thẻ vẫn đóng được).")]
+    [Tooltip("一般的「關閉」按鈕（顯示前往按鈕時隱藏；卡片角落的 X 仍可關閉）。")]
     public GameObject resultCloseButton;
 
     public bool IsOpen => overlay != null && overlay.activeSelf;

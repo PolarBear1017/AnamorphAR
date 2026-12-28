@@ -8,9 +8,9 @@ using UnityEngine;
 /// </summary>
 public sealed class CasePlayTimer : MonoBehaviour
 {
-    [Tooltip("Ghi vào trạng thái sau mỗi bấy nhiêu giây.")]
+    [Tooltip("每隔幾秒寫入狀態一次。")]
     public float flushSeconds = 5f;
-    [Tooltip("Một khung hình dài hơn thế này (máy treo / debugger) chỉ tính bằng giá trị này.")]
+    [Tooltip("單一影格超過此時間（裝置卡頓／debugger）時，只以此值計算。")]
     public float maxFrameSeconds = 1f;
 
     private float _pending;

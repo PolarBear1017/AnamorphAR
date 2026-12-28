@@ -12,7 +12,7 @@ public sealed class AccuseSuspectCard : MonoBehaviour
     public TMP_Text roleText;
     public TMP_Text statusText;
     public Image statusBg;
-    [Tooltip("Viền Warm khi thẻ đang được chọn.")]
+    [Tooltip("卡片被選取時的 Warm 色外框。")]
     public GameObject selectedFrame;
 
     public static readonly Color StatusInvestigating = new Color32(0x6B, 0x6F, 0x80, 0xFF);

@@ -11,10 +11,10 @@ public sealed class CampusMapScreen : MonoBehaviour
     public AnamorphARUIFlow flow;
     public CampusSpots spots;
 
-    [Tooltip("Nguồn vị trí (LocationRouter trên root: GPS thật trên điện thoại, giả lập trong Editor).")]
+    [Tooltip("位置來源（根物件上的 LocationRouter：手機用真實 GPS，Editor 用模擬）。")]
     public MonoBehaviour locationSource;
 
-    [Header("Bản đồ")]
+    [Header("地圖")]
     public RectTransform mapArea;
     public List<SpotPin> pins = new List<SpotPin>();
     public RectTransform pathRoot;
@@ -23,33 +23,33 @@ public sealed class CampusMapScreen : MonoBehaviour
     public float pathDotSpacing = 11f;
     public RectTransform playerDot;
 
-    [Header("Bản đồ thật (Mapbox)")]
-    [Tooltip("Lớp tile Mapbox. Khi sẵn sàng: ghim / chấm / đường chấm theo toạ độ thật (Web Mercator); " +
-             "khi không có (không token / mất mạng): dùng bản đồ vẽ tay như cũ.")]
+    [Header("真實地圖（Mapbox）")]
+    [Tooltip("Mapbox 圖磚層。準備好時：圖釘／圓點／虛線依真實座標定位（Web Mercator）；" +
+             "無法使用時（沒有 token／沒有網路）：沿用原本的手繪地圖。")]
     public MapboxTileLayer tileLayer;
-    [Tooltip("Zoom nhỏ nhất / lớn nhất khi vừa khung khuôn viên (lúc vào màn bằng nút).")]
+    [Tooltip("縮放至校園範圍時的最小／最大縮放級別（按按鈕進入畫面時）。")]
     public float minZoom = 17f;
     public float maxZoom = 18f;
-    [Tooltip("Phạm vi zoom tự do (pinch / con lăn / nút + −).")]
+    [Tooltip("自由縮放範圍（雙指縮放／滾輪／+ − 按鈕）。")]
     public float viewMinZoom = 15f;
     public float viewMaxZoom = 20f;
-    [Tooltip("Tâm khung chỉ được kéo trong khung 4 góc khuôn viên nới thêm (m).")]
+    [Tooltip("視野中心只能在校園四角範圍再外擴此距離（m）內拖曳。")]
     public float panMarginMeters = 400f;
 
-    [Header("Ghim gần nhau (vụ án: 紅樓前廣場 ↔ 圖書館前廣場 ~37 m)")]
-    [Tooltip("Vào màn: zoom ít nhất tới mức các ghim vụ án cách nhau chừng này (px), không quá caseFitMaxZoom.")]
+    [Header("距離很近的圖釘（案件：紅樓前廣場 ↔ 圖書館前廣場 約 37 m）")]
+    [Tooltip("進入畫面：至少縮放到案件圖釘彼此相距這麼多（px），但不超過 caseFitMaxZoom。")]
     public float pinSeparation = 72f;
     public float caseFitMaxZoom = 19.5f;
-    [Tooltip("Thu nhỏ mà tâm hai ghim gần hơn chừng này (px) → gom thành một ghim nhóm.")]
+    [Tooltip("縮小後兩個圖釘中心比此距離（px）更近 → 合併成一個群組圖釘。")]
     public float clusterDistance = 46f;
-    [Tooltip("Ghim nhóm dựng sẵn (ẩn khi không dùng).")]
+    [Tooltip("預先建立的群組圖釘（未使用時隱藏）。")]
     public List<SpotCluster> clusters = new List<SpotCluster>();
-    [Tooltip("Nhãn ghim không đang mở / không được chọn mà không đủ chỗ: rút gọn \"…\" về bề rộng này, vẫn không đủ thì ẩn.")]
+    [Tooltip("未開放／未選取的圖釘標籤放不下時：縮短成此寬度並加「…」，還是放不下就隱藏。")]
     public float shortLabelWidth = 92f;
-    [Tooltip("Nút + / − / ⊕ (⊕ cũng zoom tới mức tách ghim).")]
+    [Tooltip("+／−／⊕ 按鈕（⊕ 也會縮放到圖釘能分開的級別）。")]
     public MapZoomControls zoomControls;
 
-    [Header("Tiến độ")]
+    [Header("進度")]
     public LocalizedText progressText;
     public RectTransform progressFill;
 
@@ -614,7 +614,7 @@ public sealed class CampusMapScreen : MonoBehaviour
             sheet.Hide();
     }
 
-    [ContextMenu("Xoá tiến độ phong cảnh (thử lại từ đầu)")]
+    [ContextMenu("清除景點進度（從頭測試）")]
     private void ResetProgress()
     {
         SpotProgress.ResetAll();

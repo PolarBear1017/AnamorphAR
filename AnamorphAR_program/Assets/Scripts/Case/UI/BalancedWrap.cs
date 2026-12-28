@@ -14,7 +14,7 @@ using UnityEngine.UI;
 public sealed class BalancedWrap : MonoBehaviour
 {
     [Min(1)] public int maxLines = 2;
-    [Tooltip("Cỡ chữ lớn nhất (0 = lấy cỡ chữ đang đặt lúc khởi động).")]
+    [Tooltip("最大字級（0 = 使用啟動時設定的字級）。")]
     public float maxFontSize;
     public float minFontSize = 16f;
 

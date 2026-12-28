@@ -97,13 +97,13 @@ public static class MapboxTileCache
                             total -= Delete(expires);
                         removed++;
                     }
-                    Debug.Log($"[Mapbox] Cache vượt {limit / (1024 * 1024)} MB → đã xoá {removed} tile cũ nhất.");
+                    Debug.Log($"[Mapbox] 快取超過 {limit / (1024 * 1024)} MB → 已刪除 {removed} 個最舊的圖磚。");
                 }
             }
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[Mapbox] Dọn cache lỗi: " + e.Message);
+            Debug.LogWarning("[Mapbox] 清理快取時發生錯誤：" + e.Message);
         }
         finally
         {

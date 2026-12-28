@@ -24,7 +24,7 @@ public sealed class CaseEndingOverlay : MonoBehaviour
     private Color? _tapHintDefault;
     public CanvasGroup pageGroup;
 
-    [Header("a) Bản đồ kho báu")]
+    [Header("a) 藏寶圖")]
     public GameObject mapPage;
     public RectTransform mapImage;
     public Image fog;
@@ -33,20 +33,20 @@ public sealed class CaseEndingOverlay : MonoBehaviour
     public TMP_Text mapTeaser;
     public TMP_Text tbcLabel;
 
-    [Header("b) Tin nhắn")]
+    [Header("b) 訊息")]
     public GameObject chatPage;
     public Image chatAvatar;
     public TMP_Text chatName;
     public TMP_Text chatRole;
     public TMP_Text chatTime;
-    [Tooltip("Bong bóng mẫu (ẩn): con TMP_Text \"Text\" và Image \"Avatar Face\".")]
+    [Tooltip("泡泡範本（隱藏）：子物件為 TMP_Text \"Text\" 與 Image \"Avatar Face\"。")]
     public GameObject bubbleTemplate;
     public RectTransform bubbleParent;
     public GameObject typingIndicator;
     public ScrollRect chatScroll;
     public float bubbleDelay = 0.9f;
 
-    [Header("c) Thành tích")]
+    [Header("c) 成績")]
     public GameObject statsPage;
     public TMP_Text solvedTitle;
     public TMP_Text statClues;

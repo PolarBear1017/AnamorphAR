@@ -20,7 +20,7 @@ public sealed class NotebookSuspectCard : MonoBehaviour
     public NotebookColor statusColor;
     public NotebookColor statusBorder;
     public PillFit statusFit;
-    [Tooltip("備註 (CaseSuspect.noteKey) — ẩn khi trống.")]
+    [Tooltip("備註（CaseSuspect.noteKey），留空時隱藏。")]
     public GameObject noteRoot;
     public TMP_Text noteText;
     public GameObject motiveRoot;

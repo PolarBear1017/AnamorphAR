@@ -7,9 +7,9 @@ public sealed class AccuseEvidenceSlot : MonoBehaviour
 {
     public Button button;
     public Image icon;
-    [Tooltip("Kính lúp pixel khi manh mối chưa có icon.")]
+    [Tooltip("線索沒有圖示時顯示的像素放大鏡。")]
     public GameObject iconFallback;
-    [Tooltip("Khung nét đứt + dấu + khi ô trống.")]
+    [Tooltip("格子為空時的虛線框與 + 號。")]
     public GameObject emptyMark;
     public TMP_Text nameText;
 

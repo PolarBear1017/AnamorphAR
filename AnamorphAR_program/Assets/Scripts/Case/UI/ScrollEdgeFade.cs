@@ -10,7 +10,7 @@ public class ScrollEdgeFade : MonoBehaviour
 {
     public ScrollRect scroll;
 
-    [Tooltip("Ẩn hẳn khi phần còn lại bên phải nhỏ hơn số pixel này.")]
+    [Tooltip("右側剩餘內容少於此像素數時完全隱藏。")]
     public float threshold = 4f;
 
     private Graphic _graphic;

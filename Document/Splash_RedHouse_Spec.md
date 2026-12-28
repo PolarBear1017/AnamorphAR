@@ -1,13 +1,13 @@
-# Splash Hồng Lâu: thông số chép từ prototype (Bước 9)
+# 紅樓 Splash：從 prototype 抄下的參數（步驟 9）
 
-Nguồn: `Prototype.dc.html` trên canvas Design (bản Red House 2 phòng gầy). Toạ độ tính theo khung 390×844 (gốc ở góc trên trái, y hướng xuống), đúng như Canvas Scaler 390×844.
-Mục tiêu: dựng lại **đúng** hoạt cảnh này trong Unity. Mỗi viên gạch là một Image 15×15.
+來源：Design canvas 上的 `Prototype.dc.html`（兩側各一間的瘦長版 Red House）。座標以 390×844 的框計算（原點在左上角，y 向下），與 Canvas Scaler 390×844 相同。
+目標：在 Unity 中**準確**重現這段動畫。每塊磚是一個 15×15 的 Image。
 
-> **Ghi chú (bản Unity): cả cụm đã dời xuống 58 px so với prototype** để nằm giữa màn hình — `SplashAnimation.offsetY = 58` (chỉnh được trong Inspector).
-> Dời: 96 viên gạch (`fy` và tâm quỹ đạo `CY` cùng cộng 58, công thức giữ nguyên), quầng sáng, "First Light", "PERSPECTIVE PUZZLE". **Không dời**: "TAP TO START" (vẫn cách đáy 70).
-> Số liệu bên dưới ghi theo bản Unity, kèm số gốc của prototype trong ngoặc.
+> **說明（Unity 版）：整組比 prototype 往下移 58 px**，讓畫面置中 — `SplashAnimation.offsetY = 58`（可在 Inspector 調整）。
+> 有移動：96 塊磚（`fy` 和軌道中心 `CY` 都加 58，公式不變）、光暈、「First Light」、「PERSPECTIVE PUZZLE」。**沒有移動**：「TAP TO START」（仍距底部 70）。
+> 以下數值以 Unity 版為準，括號內為 prototype 原值。
 
-## Lưới ảnh (10 cột × 11 hàng, '.' = trống → 96 viên)
+## 圖片網格（10 欄 × 11 列，'.' = 空 → 96 塊）
 ```
 const ART = [
   '....RR....',
@@ -24,14 +24,14 @@ const ART = [
 ];
 const ARTC = { R: '#4A4F5C', r: '#6B7080', B: '#B5452F', b: '#87301F', W: '#F3EEDF', Y: '#F0B34A', D: '#3A2A22', S: '#C9B8A6' };
 ```
-Vị trí đích của viên ở (cột cx, hàng ry): `fx = 120 + cx*15`, `fy = 273 + ry*15` (góc trên trái của viên; prototype: `fy = 215 + ry*15`, đã cộng offsetY 58).
-Thứ tự viên `i` = duyệt hàng trên xuống, trong hàng trái sang phải (bỏ qua '.'); `N = 96`.
+磚塊在（欄 cx, 列 ry）的目標位置：`fx = 120 + cx*15`、`fy = 273 + ry*15`（磚塊左上角；prototype：`fy = 215 + ry*15`，已加上 offsetY 58）。
+磚塊順序 `i` = 由上到下逐列，每列由左到右（略過 '.'）；`N = 96`。
 
-## Hàm phụ (JS gốc)
+## 輔助函式（原始 JS）
 ```js
 const hash = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 const ease = (u) => 1 - Math.pow(1 - Math.min(Math.max(u, 0), 1), 3);
-const CX = 188, CY = 351, TAU = Math.PI * 2;   // bản Unity: CY = 293 (prototype) + offsetY 58
+const CX = 188, CY = 351, TAU = Math.PI * 2;   // Unity 版：CY = 293（prototype）+ offsetY 58
 const polar = (a, r) => [CX + r * Math.cos(a), CY - r * Math.sin(a)];
 function tileAt(tl, i, ft) {
   const N = TILES.length;
@@ -61,26 +61,26 @@ function tileAt(tl, i, ft) {
   return { left: x.toFixed(1) + 'px', top: y.toFixed(1) + 'px', rot: rot.toFixed(0) + 'deg', c: tl.c };
 }
 ```
-`ft` = thời gian tính bằng giây từ lúc vào Splash, chạy tới 3.8 s rồi dừng.
-Lưu ý: `polar` dùng `CY - r*sin(a)` (y hướng xuống) nên góc tăng = quay **ngược chiều kim đồng hồ** trên màn hình (từ phải sang trái ở phía trên).
+`ft` = 進入 Splash 後的秒數，執行到 3.8 秒後停止。
+注意：`polar` 使用 `CY - r*sin(a)`（y 向下），所以角度增加 = 在畫面上**逆時針**旋轉（上方由右往左）。
 
-## Dòng thời gian
-| ft (s) | Việc xảy ra |
+## 時間軸
+| ft (s) | 發生的事 |
 | --- | --- |
-| 0 → 0.9 | Các viên bay theo vòng tròn bán kính 230 → 138 quanh (188, 351) (prototype: (188, 293)), quay ngược chiều kim đồng hồ, xoay 360° → 0°, rồi ghép vào vị trí đích (Hồng Lâu hiện ra) |
-| 0.9 → 1.15 | Đứng yên, Hồng Lâu hoàn chỉnh |
-| 1.15 → 1.45 | Vỡ vụn: mỗi viên văng ra ngoài 70–120 px theo hướng từ tâm, xoay ngẫu nhiên (±270°) |
-| 1.45 → 2.25 | Các mảnh quay trọn 1 vòng quanh tâm (giữ bán kính của mình), xoay thêm 360° |
-| 2.25 → 2.95 | Quay thêm 0.8π rồi ghép lại vào vị trí đích, góc xoay về 0 |
-| ≥ 2.85 | Quầng sáng (bloom) hiện dần trong 0.6 s: `fin = clamp((ft-2.85)/0.6)`, opacity = fin, scale = 0.4 + 0.6·fin |
-| ≥ 3.0 | Chữ "First Light" và "PERSPECTIVE PUZZLE" hiện dần trong 0.5 s: `clamp((ft-3.0)/0.5)` |
-| ≥ 3.4 | Hiện dòng "TAP TO START · 輕觸開始", nhấp nháy (opacity 0.25 ↔ 1, chu kỳ 1.6 s, ease-in-out) |
+| 0 → 0.9 | 磚塊繞 (188, 351)（prototype：(188, 293)）以半徑 230 → 138 逆時針飛行，自轉 360° → 0°，再組合到目標位置（紅樓出現） |
+| 0.9 → 1.15 | 靜止，完整的紅樓 |
+| 1.15 → 1.45 | 碎裂：每塊磚從中心往外飛 70–120 px，隨機旋轉（±270°） |
+| 1.45 → 2.25 | 碎片繞中心轉完整 1 圈（保持各自半徑），再自轉 360° |
+| 2.25 → 2.95 | 再轉 0.8π 後組合回目標位置，旋轉角度歸 0 |
+| ≥ 2.85 | 光暈（bloom）在 0.6 秒內淡入：`fin = clamp((ft-2.85)/0.6)`，opacity = fin，scale = 0.4 + 0.6·fin |
+| ≥ 3.0 | 「First Light」和「PERSPECTIVE PUZZLE」在 0.5 秒內淡入：`clamp((ft-3.0)/0.5)` |
+| ≥ 3.4 | 顯示「TAP TO START · 輕觸開始」並閃爍（opacity 0.25 ↔ 1，週期 1.6 秒，ease-in-out） |
 
-## Bố cục và màu (cố định, KHÔNG theo theme)
-- Nền toàn màn hình `#0E1830`. Chạm bất kỳ đâu (kể cả khi đang chạy hoạt cảnh) → bỏ qua, đi tiếp (`ContinueFromSplash`).
-- Quầng sáng: hình elip 300×280 tại (45, 218) — tâm (195, 358) (prototype: (45, 160), tâm (195, 300)), màu `rgba(240,179,74,0.3)` + toả mờ `0 0 120px 50px rgba(240,179,74,0.3)`, nằm **dưới** các viên gạch. Ảnh `splash_bloom.png` rộng 760×740 để bóng tan hết trước mép.
-- "First Light": top 470 (prototype: 430; bản Unity lên thêm 18 px — trong builder top 412 + offsetY 58 — để gần Hồng Lâu), căn giữa, 52 px, đậm (Noto Sans TC Bold), giãn chữ 1 px, màu `#F3EEDF`.
-- "PERSPECTIVE PUZZLE": top 572 (prototype: 500; bản Unity xuống thêm 14 px — trong builder top 514 + offsetY 58), căn giữa, Noto Sans TC Bold 13 px (tắt kerning; Pixelify đã bỏ ở D3), giãn chữ 4 px, màu `#8FA8E6`.
-- Lý do lệch prototype: Noto Sans TC Bold có ascent cao (1.16 em, WenKai 1.03 em) nên chân chữ "First Light" thấp hơn; với số prototype, nét "g" chạm "PERSPECTIVE PUZZLE".
-- "TAP TO START · 輕觸開始": cách đáy 70 (không dời), căn giữa, Noto Sans TC Bold 14 px (tắt kerning; Pixelify đã bỏ ở D3), giãn chữ 2 px, màu `#F0B34A`.
-- Màu viên gạch: R `#4A4F5C` (mái), r `#6B7080` (mép mái), B `#B5452F` (gạch đỏ), b `#87301F` (cột gạch đậm), W `#F3EEDF` (cửa sổ sáng), Y `#F0B34A` (cửa sổ đèn vàng), D `#3A2A22` (cửa chính), S `#C9B8A6` (bậc thềm).
+## 版面與顏色（固定，不隨主題變化）
+- 全螢幕背景 `#0E1830`。點擊任何地方（包括動畫播放中）→ 跳過並繼續（`ContinueFromSplash`）。
+- 光暈：300×280 的橢圓，位於 (45, 218) — 中心 (195, 358)（prototype：(45, 160)，中心 (195, 300)），顏色 `rgba(240,179,74,0.3)` + 擴散 `0 0 120px 50px rgba(240,179,74,0.3)`，位於磚塊**下方**。圖片 `splash_bloom.png` 為 760×740，讓陰影在邊緣前完全淡出。
+- 「First Light」：top 470（prototype：430；Unity 版往上 18 px — Builder 中為 top 412 + offsetY 58 — 以靠近紅樓），置中，52 px，粗體（Noto Sans TC Bold），字距 1 px，顏色 `#F3EEDF`。
+- 「PERSPECTIVE PUZZLE」：top 572（prototype：500；Unity 版再往下 14 px — Builder 中為 top 514 + offsetY 58），置中，Noto Sans TC Bold 13 px（關閉 kerning；D3 已移除 Pixelify），字距 4 px，顏色 `#8FA8E6`。
+- 與 prototype 不同的原因：Noto Sans TC Bold 的 ascent 較高（1.16 em，WenKai 為 1.03 em），使「First Light」的字底較低；若沿用 prototype 數值，「g」會碰到「PERSPECTIVE PUZZLE」。
+- 「TAP TO START · 輕觸開始」：距底部 70（未移動），置中，Noto Sans TC Bold 14 px（關閉 kerning；D3 已移除 Pixelify），字距 2 px，顏色 `#F0B34A`。
+- 磚塊顏色：R `#4A4F5C`（屋頂）、r `#6B7080`（屋頂邊緣）、B `#B5452F`（紅磚）、b `#87301F`（深色磚柱）、W `#F3EEDF`（亮窗）、Y `#F0B34A`（黃燈窗）、D `#3A2A22`（大門）、S `#C9B8A6`（石階）。

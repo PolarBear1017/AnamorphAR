@@ -18,28 +18,28 @@ public sealed class ThemePalette : ScriptableObject
     public Color deco = Color.gray;
     public Color accent = Color.blue;
 
-    [Header("Nút chính")]
+    [Header("主要按鈕")]
     public Color btnBg = Color.black;
     public Color btnFg = Color.white;
     public Color btnShadow = Color.black;
 
-    [Header("Thành công / manh mối")]
+    [Header("完成／線索")]
     public Color warm = Color.yellow;
 
-    [Header("Bản đồ")]
+    [Header("地圖")]
     public Color mapLand = Color.white;
     public Color mapBlock = Color.white;
     public Color mapRoad = Color.white;
     public Color mapWater = Color.blue;
     public Color mapLawn = Color.green;
 
-    [Header("Quầng sáng / minh hoạ / lỗi")]
+    [Header("光暈／插圖／錯誤")]
     [FormerlySerializedAs("glowFill")] public Color orb = Color.white;
     [FormerlySerializedAs("glow")] public Color orbGlow = Color.yellow;
     public Color shadow = Color.black;
     public Color danger = Color.red;
 
-    [Header("Bản đồ: lớp tối sau bottom sheet / chữ trên nền vàng")]
+    [Header("地圖：bottom sheet 後方的暗色層／黃底上的文字")]
     public Color scrim = new Color(0, 0, 0, 0.5f);
     public Color onWarm = Color.black;
 

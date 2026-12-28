@@ -20,7 +20,7 @@ public sealed class CaseLockOverlay : MonoBehaviour
 
     [Header("Khung")]
     public GameObject overlay;
-    [Tooltip("Tấm bảng (lắc khi sai).")]
+    [Tooltip("面板（輸入錯誤時搖晃）。")]
     public RectTransform panel;
     public LocalizedText title;
     public TMP_Text message;
@@ -28,17 +28,17 @@ public sealed class CaseLockOverlay : MonoBehaviour
     public GameObject hintNote;
     public LocalizedText hintText;
 
-    [Header("Khoá xoay")]
+    [Header("轉盤鎖")]
     public GameObject dialRoot;
     public RectTransform dialParent;
     public LockDialWheel wheelTemplate;
-    [Tooltip("Gốc của bánh xe mẫu (gồm ▲, cửa sổ số, ▼). Nhân bản cả gốc này để mỗi bánh có mũi tên riêng.")]
+    [Tooltip("滾輪範本的根物件（含 ▲、數字視窗、▼）。複製整個根物件，讓每個滾輪都有自己的箭頭。")]
     public GameObject wheelTemplateRoot;
     public GameObject drawerArt;
     public RectTransform drawerFront;
     public GameObject drawerShadow;
 
-    [Header("Bàn phím")]
+    [Header("數字鍵盤")]
     public GameObject keypadRoot;
     public TMP_Text display;
     public GameObject lockerArt;
@@ -49,8 +49,8 @@ public sealed class CaseLockOverlay : MonoBehaviour
     public Color ledIdle = new Color32(0xC8, 0x46, 0x3B, 0xFF);
     public Color ledOpen = new Color32(0x4B, 0xC8, 0x6A, 0xFF);
 
-    [Header("Cảm giác")]
-    [Tooltip("Rung điện thoại khi nhập sai (chỉ chạy trên máy thật).")]
+    [Header("觸感")]
+    [Tooltip("輸入錯誤時手機震動（僅實機有效）。")]
     public bool vibrate = true;
     public float shakeSeconds = 0.35f;
     public float shakeDistance = 14f;

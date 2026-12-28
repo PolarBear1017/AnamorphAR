@@ -12,22 +12,22 @@ public sealed class PillFit : MonoBehaviour
 {
     public TMP_Text text;
 
-    [Tooltip("Padding mỗi bên: x = trái/phải, y = trên/dưới (px).")]
+    [Tooltip("每側的 padding：x = 左／右，y = 上／下（px）。")]
     public Vector2 padding = new Vector2(10, 4);
 
-    [Tooltip("Tắt nếu muốn giữ chiều cao cố định (vd nút cao 44).")]
+    [Tooltip("想固定高度時請關閉（例如高度 44 的按鈕）。")]
     public bool fitHeight = true;
 
     public float minWidth;
 
-    [Tooltip("≥ 0: bề rộng tối đa = bề rộng khung cha trừ lề này mỗi bên; chữ dài hơn sẽ xuống dòng (chữ cần bật wrapping). < 0: không giới hạn.")]
+    [Tooltip("≥ 0：最大寬度 = 父物件寬度減去兩側此邊距；文字過長會換行（需開啟 wrapping）。< 0：不限制。")]
     public float maxWidthMargin = -1f;
 
-    [Tooltip("> 0: bề rộng tối đa tuyệt đối (px); chữ không xuống dòng thì đặt overflow Ellipsis để rút gọn \"…\". 0: không giới hạn.")]
+    [Tooltip("> 0：絕對最大寬度（px）；文字不換行時請將 overflow 設為 Ellipsis，以「…」縮短。0：不限制。")]
     public float maxWidth;
 
-    [Header("Tuỳ chọn: phần tử bên trái co lại nhường chỗ")]
-    [Tooltip("Phần tử kéo giãn ngang nằm bên trái (vd tên trường); mép phải của nó lùi theo bề rộng khung này.")]
+    [Header("選填：左側元素縮小讓出空間")]
+    [Tooltip("位於左側、水平延展的元素（例如學校名稱）；它的右緣會依此框的寬度內縮。")]
     public RectTransform shrinkNeighbor;
     public float neighborGap = 12f;
 

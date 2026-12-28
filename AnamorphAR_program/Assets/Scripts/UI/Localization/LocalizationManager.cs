@@ -56,7 +56,7 @@ public sealed class LocalizationManager : MonoBehaviour
         var asset = Resources.Load<TextAsset>(ResourcePath);
         if (asset == null)
         {
-            Debug.LogError($"[Localization] Không tìm thấy Resources/{ResourcePath}.csv — chạy menu AnamorphAR → Sync Localization CSV.");
+            Debug.LogError($"[Localization] 找不到 Resources/{ResourcePath}.csv，請執行選單 AnamorphAR → Sync Localization CSV。");
             _table = LocalizationTable.Parse("key");
             return;
         }
@@ -71,7 +71,7 @@ public sealed class LocalizationManager : MonoBehaviour
                 continue;
             List<string> duplicates = _table.Merge(LocalizationTable.Parse(extra.text));
             if (duplicates.Count > 0)
-                Debug.LogWarning($"[Localization] {extraPath}.csv có khoá trùng với bảng chính (giữ bảng chính): {string.Join(", ", duplicates)}");
+                Debug.LogWarning($"[Localization] {extraPath}.csv 有與主表重複的 key（以主表為準）：{string.Join(", ", duplicates)}");
         }
     }
 
@@ -90,7 +90,7 @@ public sealed class LocalizationManager : MonoBehaviour
             return value;
 
         if (_warnedKeys.Add(key ?? string.Empty))
-            Debug.LogWarning($"[Localization] Thiếu khoá \"{key}\" trong UI_Localization.csv.");
+            Debug.LogWarning($"[Localization] UI_Localization.csv 缺少 key \"{key}\"。");
         return "#" + key;
     }
 
@@ -105,7 +105,7 @@ public sealed class LocalizationManager : MonoBehaviour
     {
         if (!IsSupported(code))
         {
-            Debug.LogWarning($"[Localization] Ngôn ngữ không hỗ trợ: {code}");
+            Debug.LogWarning($"[Localization] 不支援的語言：{code}");
             return;
         }
         Apply(code, save: true);

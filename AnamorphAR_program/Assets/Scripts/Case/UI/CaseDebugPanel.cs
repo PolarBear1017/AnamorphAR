@@ -38,6 +38,6 @@ public sealed class CaseDebugPanel : MonoBehaviour
         if (CaseService.Current is MockCaseState mock)
             mock.ApplyPreset(preset);
         else
-            Debug.LogWarning("[Case] Trạng thái đang dùng không phải MockCaseState — panel debug chỉ đổi được bản giả.");
+            Debug.LogWarning("[Case] 目前使用的狀態不是 MockCaseState，除錯面板只能修改模擬版。");
     }
 }

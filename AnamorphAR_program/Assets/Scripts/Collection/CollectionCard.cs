@@ -12,9 +12,9 @@ public sealed class CollectionCard : MonoBehaviour
     public Button button;
     public GameObject solvedVisual;
     public GameObject unsolvedVisual;
-    [Tooltip("Tên đã đặt (đã giải) / tên điểm hoặc \"???\" (chưa giải).")]
+    [Tooltip("玩家取的名字（已完成）／景點名稱或 \"???\"（尚未完成）。")]
     public TMP_Text title;
-    [Tooltip("Tên điểm (đã giải) / \"Chưa giải\".")]
+    [Tooltip("景點名稱（已完成）／「尚未完成」。")]
     public LocalizedText subtitle;
 
     public bool IsSolved { get; private set; }

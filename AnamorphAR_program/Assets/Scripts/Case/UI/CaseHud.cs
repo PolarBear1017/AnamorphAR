@@ -16,11 +16,11 @@ public sealed class CaseHud : MonoBehaviour
     private static bool _suppressed;
 
     public AnamorphARUIFlow flow;
-    [Tooltip("Lớp gợi ý hướng của PlayScreen (mũi tên + câu) — khi bật thì ẩn khung ngắm.")]
+    [Tooltip("PlayScreen 的方向提示層（箭頭 + 文字），開啟時隱藏準星框。")]
     public GameObject playHintLayer;
     public GameObject content;
 
-    [Header("Khung ngắm")]
+    [Header("準星框")]
     public RectTransform viewfinder;
     public List<Graphic> cornerGraphics = new List<Graphic>();
     public float idleSize = 220f;
@@ -29,7 +29,7 @@ public sealed class CaseHud : MonoBehaviour
     public ThemeToken lockedColor = ThemeToken.Warm;
     public float lerpSpeed = 10f;
 
-    [Header("Gợi ý / tên vật")]
+    [Header("提示／物件名稱")]
     public GameObject hintPill;
     public LocalizedText hintText;
     public PillFit hintFit;
@@ -37,26 +37,26 @@ public sealed class CaseHud : MonoBehaviour
     public LocalizedText focusText;
     public PillFit focusFit;
 
-    [Header("Đếm manh mối của địa điểm")]
+    [Header("地點線索計數")]
     public GameObject counter;
     public TMP_Text counterText;
     public PillFit counterFit;
 
-    [Header("Nút sổ tay + đang cầm")]
+    [Header("筆記本按鈕 + 手上道具")]
     public RectTransform notebookButton;
     public GameObject heldBar;
     public Image heldIcon;
     public GameObject heldIconFallback;
     public LocalizedText heldName;
 
-    [Header("Đối chất (D3)")]
-    [Tooltip("Nút 「開始對質」 / 「重看對質」 — hiện ở địa điểm có màn đối chất khi đủ điều kiện; ẩn khi đang cầm vật phẩm.")]
+    [Header("對質（D3）")]
+    [Tooltip("「開始對質」／「重看對質」按鈕：在有對質的地點，符合條件時顯示；手上拿著道具時隱藏。")]
     public GameObject confrontButton;
     public LocalizedText confrontLabel;
     public PillFit confrontFit;
 
     [Header("指認 (D4)")]
-    [Tooltip("Nút 「指認犯人」 / 「重看指認」 — ở địa điểm đối chất sau khi đối chất xong; xếp trên nút đối chất.")]
+    [Tooltip("「指認犯人」／「重看指認」按鈕：對質完成後在對質地點顯示，位於對質按鈕上方。")]
     public GameObject accuseButton;
     public LocalizedText accuseLabel;
     public PillFit accuseFit;
