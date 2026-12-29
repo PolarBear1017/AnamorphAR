@@ -3105,7 +3105,7 @@ MonoBehaviour:
   focusId: 
   scanSeconds: 1.5
   dialogueLines: []
-  puzzleData: {fileID: 11400000, guid: 42de2a78ac30dd3489eceafc387c4418, type: 2}
+  puzzleData: {fileID: 11400000, guid: f482b98cfe384ec5aa58e00b72d91364, type: 2}
   hideWhenCollected:
   - {fileID: 3566060227501824840}
   highlight: {fileID: 5445391136857389520}

@@ -493,7 +493,7 @@ MonoBehaviour:
   caseLocations:
   - locationId: loc_redhouse
     scenePrefab: {fileID: 982667224854763696, guid: 0a742d4717b6dd749a51780768e44ef0, type: 3}
-    puzzleData: {fileID: 11400000, guid: 42de2a78ac30dd3489eceafc387c4418, type: 2}
+    puzzleData: {fileID: 11400000, guid: f482b98cfe384ec5aa58e00b72d91364, type: 2}
     puzzleRewardClueId: clue_charm
     puzzleAnchorName: CharmPuzzleAnchor
     cameraStartOffset: {x: 0, y: 1.6, z: 4.6}
