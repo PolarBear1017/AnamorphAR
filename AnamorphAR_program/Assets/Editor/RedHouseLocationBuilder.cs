@@ -22,7 +22,7 @@ public static class RedHouseLocationBuilder
     private const string IdCardSpritePath = "Assets/Sprites/Case/Clues/clue_idcard.png";
     private const string CharmSpritePath = "Assets/Sprites/Case/Clues/clue_charm.png";
     private const string LiPortraitPath = "Assets/Sprites/Case/Portraits/sus_li.png";
-    private const string DefaultCharmPuzzlePath = "Assets/Data/Puzzles/Puzzle_FadingTexture.asset";
+    private const string DefaultCharmPuzzlePath = "Assets/Data/Puzzles/Puzzle_Sunflower.asset";
 
     [MenuItem("AnamorphAR/Case/Build Red House Location Prefab")]
     public static void BuildRedHousePrefab()
