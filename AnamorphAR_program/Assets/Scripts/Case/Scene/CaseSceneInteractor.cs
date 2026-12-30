@@ -125,6 +125,12 @@ public sealed class CaseSceneInteractor : MonoBehaviour
     {
         ClearFocus();
 
+        if (target.Mode == CaseInteractMode.Confrontation)
+        {
+            CaseUI.StartConfrontation(target.FocusId);
+            return;
+        }
+
         if (target.Mode == CaseInteractMode.Puzzle)
         {
             if (OnPuzzleRequested != null)

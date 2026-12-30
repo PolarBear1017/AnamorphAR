@@ -306,7 +306,7 @@ MonoBehaviour:
       id: loc_library
       ids: []
       count: 0
-    requireAtLocation: 0
+    requireAtLocation: 1
     credibility: 5
     intro:
     - speaker: 

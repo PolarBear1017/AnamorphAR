@@ -499,6 +499,22 @@ MonoBehaviour:
     cameraStartOffset: {x: 0, y: 1.6, z: 4.6}
     cameraLookAtOffset: {x: 0, y: 1.3, z: -2}
     defaultCameraFov: 55
+  - locationId: loc_library
+    scenePrefab: {fileID: 100000, guid: 58d24f6f08f844b682ba9a7c3e21d509, type: 3}
+    puzzleData: {fileID: 0}
+    puzzleRewardClueId: ""
+    puzzleAnchorName: ""
+    cameraStartOffset: {x: 0, y: 1.6, z: 4.6}
+    cameraLookAtOffset: {x: 0, y: 1.3, z: -2}
+    defaultCameraFov: 55
+  - locationId: loc_history
+    scenePrefab: {fileID: 100000, guid: 3d1b95e1ac204870ba6b31b8f56d42c9, type: 3}
+    puzzleData: {fileID: 0}
+    puzzleRewardClueId: ""
+    puzzleAnchorName: ""
+    cameraStartOffset: {x: 0, y: 1.6, z: 4.6}
+    cameraLookAtOffset: {x: 0, y: 1.3, z: -2}
+    defaultCameraFov: 55
   autoShowPuzzleOnEnter: 1
   defaultPuzzlePosition: {x: 0, y: 0, z: 0}
   autoFocusCameraOnModel: 1

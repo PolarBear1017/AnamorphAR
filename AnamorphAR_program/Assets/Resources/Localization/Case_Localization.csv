@@ -1,4 +1,4 @@
-﻿key,zh-Hant,en,vi
+key,zh-Hant,en,vi
 case_title,紅樓失竊案,The Red House Theft,Vụ trộm ở Hồng Lâu
 case_email_sender,林學姊,Senior Lin,Chị Lâm
 case_email_sender_role,圖書館工讀生・紅樓值班,Library student worker · Red House duty,Sinh viên làm thêm thư viện · trực Hồng Lâu
@@ -43,7 +43,7 @@ st_chen_5,「十點多我就收拾東西回宿舍了。」,"""A little after ten
 st_chen_5_press,「隔天一早還要跟教授開會，不想熬太晚。」,"""I had a meeting with my professor early the next morning, so I didn't want to stay up late.""","""Sáng sớm hôm sau còn họp với giáo sư, tôi không muốn thức khuya."""
 sus_zhang,張同學,Zhang,Bạn Trương
 sus_zhang_role,圖書館晚班工讀生,Library night-shift student worker,Sinh viên làm ca tối ở thư viện
-sus_zhang_alibi,「我一直在櫃檯，只有 21:05 去還書離開 15 分鐘。」,"""I was at the counter the whole time, except at 21:05 when I left for 15 minutes to return books.""","""Tôi ở quầy suốt, chỉ rời đi 15 phút lúc 21:05 để trả sách."""
+sus_zhang_alibi,「我一直在櫃檯，只有 21:05 去還書離開 20 分鐘。」,"""I was at the counter the whole time, except at 21:05 when I left for 20 minutes to return books.""","""Tôi ở quầy suốt, chỉ rời đi 20 phút lúc 21:05 để trả sách."""
 clue_door,紅樓大門,Red House door,Cửa chính Hồng Lâu
 clue_door_desc,紅樓的木造大門。門鎖完好，沒有被撬開或破壞的痕跡。,"The Red House's wooden front door. The lock is intact, with no sign of being forced or damaged.","Cửa gỗ chính của Hồng Lâu. Ổ khoá còn nguyên, không có dấu vết bị cạy hay phá."
 clue_door_proves,犯人是用鑰匙開門進去的。,The thief opened the door with a key.,Kẻ trộm đã mở cửa bằng chìa khoá.
@@ -54,8 +54,8 @@ clue_keylog,櫃檯鑰匙登記簿,Counter key log,Sổ đăng ký chìa khoá �
 clue_keylog_desc,圖書館櫃檯的鑰匙登記簿。17:00：林學姊繳回紅樓鑰匙。之後沒有任何借出紀錄。,The library counter's key log. 17:00: Lin returned the Red House key. No one signed it out after that.,Sổ chìa khoá ở quầy thư viện. 17:00: chị Lâm nộp lại chìa Hồng Lâu. Sau đó không có lượt mượn nào.
 clue_keylog_proves,紅樓鑰匙 17:00 起放在櫃檯，被拿走時沒有登記。,"From 17:00 the key was at the counter, and it was taken without being signed out.","Từ 17:00 chìa khoá ở quầy, và nó bị lấy đi mà không ghi sổ."
 clue_zhang_statement,張同學的證詞,Zhang's statement,Lời khai của Trương
-clue_zhang_statement_desc,「21:05 到 21:20 我離開櫃檯去還書，紅樓鑰匙和我的識別證都放在桌上。回來的時候，我沒注意鑰匙還在不在。」,"""From 21:05 to 21:20 I left the counter to return books. The Red House key and my ID were on the desk. When I came back, I didn't notice whether the key was still there.""","""Từ 21:05 đến 21:20 tôi rời quầy đi trả sách, chìa Hồng Lâu và thẻ của tôi để trên bàn. Lúc quay lại tôi không để ý chìa còn hay không."""
-clue_zhang_statement_proves,21:05–21:20 櫃檯沒有人，鑰匙和識別證可能就在這時被拿走。,The counter was unattended from 21:05 to 21:20; the key and ID could have been taken then.,Từ 21:05 đến 21:20 quầy không có ai; chìa và thẻ có thể đã bị lấy đúng lúc đó.
+clue_zhang_statement_desc,「21:05 到 21:25 我離開櫃檯去還書，紅樓鑰匙和我的識別證都放在桌上。回來的時候，我沒注意鑰匙還在不在。」,"""From 21:05 to 21:25 I left the counter to return books. The Red House key and my ID were on the desk. When I came back, I didn't notice whether the key was still there.""","""Từ 21:05 đến 21:25 tôi rời quầy đi trả sách, chìa Hồng Lâu và thẻ của tôi để trên bàn. Lúc quay lại tôi không để ý chìa còn hay không."""
+clue_zhang_statement_proves,21:05–21:25 櫃檯沒有人，鑰匙和識別證可能就在這時被拿走。,The counter was unattended from 21:05 to 21:25; the key and ID could have been taken then.,Từ 21:05 đến 21:25 quầy không có ai; chìa và thẻ có thể đã bị lấy đúng lúc đó.
 clue_swipe_a,刷卡紀錄（上半張）,Swipe log (top half),Nhật ký quẹt thẻ (nửa trên)
 clue_swipe_a_desc,圖書館門口刷卡機印出的紀錄，被撕成兩半，只剩上半張。,"A printout from the card reader at the library entrance, torn in two. Only the top half is left.","Bản in từ máy quẹt thẻ ở cửa thư viện, bị xé đôi, chỉ còn nửa trên."
 clue_swipe_b,刷卡紀錄（下半張）,Swipe log (bottom half),Nhật ký quẹt thẻ (nửa dưới)
