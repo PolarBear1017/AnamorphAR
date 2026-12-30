@@ -11,7 +11,9 @@ public enum CaseInteractMode
     /// <summary>準星對準後點擊開啟簡易對話，對話結束後取得線索（例：李同學 → 夜景照片）。</summary>
     Dialogue,
     /// <summary>準星對準後點擊觸發錯視謎題關卡，解完後返回現場並取得線索（例：書包吊飾）。</summary>
-    Puzzle
+    Puzzle,
+    /// <summary>點擊嫌疑人以開啟已解鎖的對質。</summary>
+    Confrontation
 }
 
 /// <summary>

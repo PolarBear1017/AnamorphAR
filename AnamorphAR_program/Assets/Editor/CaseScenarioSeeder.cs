@@ -281,7 +281,7 @@ public static class CaseScenarioSeeder
                 locationId = Library,
                 unlock = Reqs(Req(CaseRequirementKind.LocationCompleted, RedHouse),
                     Req(CaseRequirementKind.LocationCompleted, Library)),
-                requireAtLocation = false,
+                requireAtLocation = true,
                 credibility = 5,
                 intro = new List<CaseDialogLine>
                 {
