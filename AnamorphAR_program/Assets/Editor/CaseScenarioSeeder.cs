@@ -190,6 +190,7 @@ public static class CaseScenarioSeeder
                 scanHintKey = "scan_hint_redhouse" },
             new CaseLocation { id = Library, nameKey = Library, descKey = Library + "_desc", spotId = 1,
                 unlock = Reqs(Req(CaseRequirementKind.LocationCompleted, RedHouse)),
+                completeWhenAllCluesCollected = false,
                 lockedHintKey = "case_locked_after_redhouse", scanHintKey = "scan_hint_library" },
             new CaseLocation { id = History, nameKey = History, descKey = History + "_desc", spotId = 5,
                 unlock = Reqs(Req(CaseRequirementKind.AccusationCorrect)),
@@ -280,7 +281,9 @@ public static class CaseScenarioSeeder
                 suspectId = "sus_chen",
                 locationId = Library,
                 unlock = Reqs(Req(CaseRequirementKind.LocationCompleted, RedHouse),
-                    Req(CaseRequirementKind.LocationCompleted, Library)),
+                    Req(CaseRequirementKind.ClueCollected, "clue_keylog"),
+                    Req(CaseRequirementKind.ClueCollected, "clue_zhang_statement"),
+                    Req(CaseRequirementKind.ClueCollected, "clue_swipe_full")),
                 requireAtLocation = true,
                 credibility = 5,
                 intro = new List<CaseDialogLine>

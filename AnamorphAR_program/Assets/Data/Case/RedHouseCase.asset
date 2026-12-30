@@ -57,7 +57,7 @@ MonoBehaviour:
       ids: []
       count: 0
     lockedHintKey: case_locked_after_redhouse
-    completeWhenAllCluesCollected: 1
+    completeWhenAllCluesCollected: 0
     scanHintKey: scan_hint_library
   - id: loc_history
     nameKey: loc_history
@@ -302,8 +302,16 @@ MonoBehaviour:
       id: loc_redhouse
       ids: []
       count: 0
-    - kind: 0
-      id: loc_library
+    - kind: 2
+      id: clue_keylog
+      ids: []
+      count: 0
+    - kind: 2
+      id: clue_zhang_statement
+      ids: []
+      count: 0
+    - kind: 2
+      id: clue_swipe_full
       ids: []
       count: 0
     requireAtLocation: 1

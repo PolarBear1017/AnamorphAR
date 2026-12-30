@@ -491,6 +491,17 @@ public sealed class MockCaseState : MonoBehaviour, ICaseState
         foreach (CaseLocation l in scenario.locations)
             if (l.completeWhenAllCluesCollected && CaseRules.HasAllCluesAt(this, l.id))
                 _completed.Add(l.id);
+        // 舊存檔可能在對質前就完成圖書館，依目前對質規則校正。
+        foreach (CaseConfrontation c in scenario.confrontations)
+        {
+            CaseLocation location = scenario.FindLocation(c.locationId);
+            if (location == null || location.completeWhenAllCluesCollected)
+                continue;
+            if (_data.confrontationDone)
+                _completed.Add(location.id);
+            else
+                _completed.Remove(location.id);
+        }
     }
 
     private static HashSet<string> Known(List<string> ids, Func<string, bool> exists)

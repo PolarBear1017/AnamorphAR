@@ -348,6 +348,11 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
         while (!done)
             yield return null;
 
+        done = false;
+        Play(_session.Data.outro, () => done = true);
+        while (!done)
+            yield return null;
+
         if (!_session.Replay)
         {
             ICaseState state = CaseService.Current;
@@ -355,14 +360,12 @@ public sealed class CaseConfrontationScreen : MonoBehaviour
             {
                 state.RevealContradiction(statement.id, evidenceId);
                 state.MarkConfrontationDone();
+                CaseLocation location = state.Scenario?.FindLocation(_session.Data.locationId);
+                if (location != null && !location.completeWhenAllCluesCollected)
+                    state.CompleteLocation(location.id);
             }
             CaseUI.RaiseConfrontationFinished(_session.Suspect.id);
         }
-
-        done = false;
-        Play(_session.Data.outro, () => done = true);
-        while (!done)
-            yield return null;
 
         ShowResult(statement, evidenceId);
     }
