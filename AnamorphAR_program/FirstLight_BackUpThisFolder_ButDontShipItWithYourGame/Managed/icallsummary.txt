@@ -916,6 +916,7 @@ UnityEngine.Material::SetMatrixArrayImpl_Injected
 UnityEngine.Material::SetMatrixImpl_Injected
 UnityEngine.Material::SetShaderKeywords_Injected
 UnityEngine.Material::SetTextureImpl_Injected
+UnityEngine.Material::SetTextureScaleImpl_Injected
 UnityEngine.Material::SetVectorArrayImpl_Injected
 UnityEngine.Material::set_shader_Injected
 UnityEngine.Material::get_globalIlluminationFlags_Injected
@@ -966,6 +967,7 @@ UnityEngine.Mesh::GetIndexBufferImpl_Injected
 UnityEngine.Mesh::GetVertexBufferImpl_Injected
 UnityEngine.Mesh::GetIndexCountImpl_Injected
 UnityEngine.Mesh::ClearImpl_Injected
+UnityEngine.Mesh::CombineMeshesImpl_Injected
 UnityEngine.Mesh::GetArrayFromChannelImpl_Injected
 UnityEngine.Mesh::GetIndicesImpl_Injected
 UnityEngine.Mesh::GetSubMesh_Injected
@@ -1837,6 +1839,12 @@ UnityEngine.TextGenerator::GetLinesInternal_Injected
 UnityEngine.TextGenerator::GetVerticesInternal_Injected
 UnityEngine.TextGenerator::Internal_Destroy
 UnityEngine.TextGenerator::get_rectExtents_Injected
+UnityEngine.TextMesh::set_alignment_Injected
+UnityEngine.TextMesh::set_anchor_Injected
+UnityEngine.TextMesh::set_characterSize_Injected
+UnityEngine.TextMesh::set_color_Injected
+UnityEngine.TextMesh::set_fontSize_Injected
+UnityEngine.TextMesh::set_text_Injected
 UnityEngine.Texture::get_isReadable_Injected
 UnityEngine.Texture::get_streamingTextureDiscardUnusedMips
 UnityEngine.Texture::GetDataHeight_Injected

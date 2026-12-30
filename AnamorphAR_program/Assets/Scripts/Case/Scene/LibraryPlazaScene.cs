@@ -161,18 +161,19 @@ public sealed class LibraryPlazaScene : MonoBehaviour
         var wood = PixelMaterial("Desk wood", new Color(.42f,.28f,.18f));
         var paper = PixelMaterial("Paper", new Color(.94f,.85f,.64f), true);
         var blue = PixelMaterial("Blue paper", new Color(.47f,.70f,.74f), true);
-        MakeClue("Key log", "clue_keylog", new Vector3(-2.5f,0,.2f), wood, paper, "KEY LOG");
+        MakeClue("Key log", "clue_keylog", new Vector3(-2.5f,0,.2f), wood, paper);
         var zhang = MakePerson("Zhang", new Vector3(-.8f,0,.2f), new Color(.32f,.46f,.36f));
-        zhang.Configure("clue_zhang_statement", CaseInteractMode.Dialogue, "sus_zhang");
+        zhang.Configure("clue_zhang_statement", CaseInteractMode.Dialogue, "sus_zhang",
+            highlightObject: MakeHighlight(zhang.transform, 2.1f));
         zhang.SetDialogue(new List<CaseDialogLine> {
             CaseDialogLine.Of("sus_zhang", "sus_zhang_alibi"),
             CaseDialogLine.Of("sus_zhang", "clue_zhang_statement_desc")
         });
-        MakeClue("Swipe upper", "clue_swipe_a", new Vector3(1f,0,.2f), wood, blue, "LOG A");
-        MakeClue("Swipe lower", "clue_swipe_b", new Vector3(2.6f,0,.2f), wood, paper, "LOG B");
+        MakeClue("Swipe upper", "clue_swipe_a", new Vector3(1f,0,.2f), wood, blue);
+        MakeClue("Swipe lower", "clue_swipe_b", new Vector3(2.6f,0,.2f), wood, paper);
     }
 
-    private CaseClueTarget MakeClue(string name, string id, Vector3 pos, Material stand, Material paper, string label)
+    private CaseClueTarget MakeClue(string name, string id, Vector3 pos, Material stand, Material paper)
     {
         var root = new GameObject(name);
         root.transform.SetParent(geometry, false);
@@ -181,13 +182,41 @@ public sealed class LibraryPlazaScene : MonoBehaviour
         var evidence = new GameObject("Evidence");
         evidence.transform.SetParent(root.transform, false);
         Box("Document", evidence.transform, new Vector3(0,.82f,0), new Vector3(.7f,.1f,.55f), paper);
-        Label(evidence.transform, label, new Vector3(0,1.08f,0), .025f, Color.white);
         var collider = evidence.AddComponent<BoxCollider>();
         collider.center = new Vector3(0,.87f,0);
         collider.size = new Vector3(.8f,.36f,.65f);
         var target = root.AddComponent<CaseClueTarget>();
-        target.Configure(id, CaseInteractMode.AimPickup, hideOnCollected: new[] { evidence });
+        target.Configure(id, CaseInteractMode.AimPickup, hideOnCollected: new[] { evidence },
+            highlightObject: MakeHighlight(root.transform, 1.2f));
         return target;
+    }
+
+    private GameObject MakeHighlight(Transform parent, float beaconHeight)
+    {
+        const string name = "Pickup gold";
+        if (!materials.TryGetValue(name, out Material gold))
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            gold = new Material(shader) { name = name };
+            Color color = new Color(.941f,.663f,.231f);
+            if (gold.HasProperty("_BaseColor")) gold.SetColor("_BaseColor", color);
+            if (gold.HasProperty("_Color")) gold.SetColor("_Color", color);
+            materials.Add(name, gold);
+            owned.Add(gold);
+        }
+        var highlight = new GameObject("PickupHighlight");
+        highlight.transform.SetParent(parent, false);
+        var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disc.transform.SetParent(highlight.transform, false);
+        disc.transform.localPosition = new Vector3(0,.015f,0);
+        disc.transform.localScale = new Vector3(.95f,.008f,.95f);
+        disc.GetComponent<Renderer>().sharedMaterial = gold;
+        disc.GetComponent<Collider>().enabled = false;
+        Destroy(disc.GetComponent<Collider>());
+        var beacon = Box("BeaconDiamond", highlight.transform, new Vector3(0,beaconHeight,0),
+            new Vector3(.11f,.11f,.11f), gold);
+        beacon.transform.localRotation = Quaternion.Euler(45,45,0);
+        return highlight;
     }
 
     private void BuildChen()
@@ -204,7 +233,6 @@ public sealed class LibraryPlazaScene : MonoBehaviour
         var root = new GameObject(name);
         root.transform.SetParent(geometry, false);
         root.transform.localPosition = position;
-        Label(root.transform, name.ToUpperInvariant(), new Vector3(0,2.15f,0), .035f, Color.white);
         Box("Body", root.transform, new Vector3(0,1.03f,0), new Vector3(.62f,.84f,.36f), coat);
         Box("Head", root.transform, new Vector3(0,1.62f,0), new Vector3(.4f,.4f,.4f), skin);
         Box("Hair", root.transform, new Vector3(0,1.83f,-.03f), new Vector3(.44f,.18f,.43f), hair);

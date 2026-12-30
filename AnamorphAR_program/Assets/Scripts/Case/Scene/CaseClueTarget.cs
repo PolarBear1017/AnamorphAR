@@ -88,6 +88,7 @@ public sealed class CaseClueTarget : MonoBehaviour
         scanSeconds = scan;
         hideWhenCollected = hideOnCollected;
         highlight = highlightObject;
+        Sync();
     }
 
     /// <summary>給編輯器建置腳本使用：設定對話內容。</summary>
