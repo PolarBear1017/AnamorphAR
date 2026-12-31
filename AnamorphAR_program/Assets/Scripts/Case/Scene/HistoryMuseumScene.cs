@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>校史館門口與看板後方的線索。</summary>
 public sealed class HistoryMuseumScene : MonoBehaviour
 {
+    [SerializeField] private Material surfaceTemplate;
     private readonly List<Object> owned = new List<Object>();
     private readonly Dictionary<string, Material> palette = new Dictionary<string, Material>();
     private Transform geometry;
@@ -79,7 +80,7 @@ public sealed class HistoryMuseumScene : MonoBehaviour
             tex.SetPixel(x,y,new Color(color.r*v,color.g*v,color.b*v));
         }
         tex.Apply();
-        mat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { name = name };
+        mat = CaseSceneMaterials.Create(surfaceTemplate, name);
         if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap",tex);
         if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex",tex);
         palette.Add(name,mat);
