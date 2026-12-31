@@ -39,3 +39,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0dc1ba3291d24e23a1c430f956b7e208, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  surfaceTemplate: {fileID: 2100000, guid: 150771a50604f1740857d199d37f9d03, type: 2}
+  highlightTemplate: {fileID: 2100000, guid: 9247c402633fd8f4f8c503806458f91c, type: 2}

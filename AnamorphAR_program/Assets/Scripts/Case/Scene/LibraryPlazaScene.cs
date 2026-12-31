@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>圖書館前廣場的低多邊形像素場景，桌面與 AR 共用。</summary>
 public sealed class LibraryPlazaScene : MonoBehaviour
 {
+    [SerializeField] private Material surfaceTemplate;
+    [SerializeField] private Material highlightTemplate;
     private readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
     private readonly List<Object> owned = new List<Object>();
     private Transform geometry;
@@ -35,8 +37,7 @@ public sealed class LibraryPlazaScene : MonoBehaviour
             tex.SetPixel(x, y, new Color(baseColor.r * shade, baseColor.g * shade, baseColor.b * shade));
         }
         tex.Apply();
-        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var mat = new Material(shader) { name = name };
+        var mat = CaseSceneMaterials.Create(surfaceTemplate, name);
         if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
         if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
         if (name == "Plaza tile")
@@ -196,8 +197,7 @@ public sealed class LibraryPlazaScene : MonoBehaviour
         const string name = "Pickup gold";
         if (!materials.TryGetValue(name, out Material gold))
         {
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            gold = new Material(shader) { name = name };
+            gold = CaseSceneMaterials.Create(highlightTemplate != null ? highlightTemplate : surfaceTemplate, name);
             Color color = new Color(.941f,.663f,.231f);
             if (gold.HasProperty("_BaseColor")) gold.SetColor("_BaseColor", color);
             if (gold.HasProperty("_Color")) gold.SetColor("_Color", color);
