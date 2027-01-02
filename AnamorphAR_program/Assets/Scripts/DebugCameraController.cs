@@ -148,6 +148,10 @@ public class DebugCameraController : MonoBehaviour
 
         if (Application.isMobilePlatform)
         {
+            // 首次可操作時自動啟動一次。手動關閉或定位失敗後，保留觸控模式直到玩家重啟體感。
+            if (tracking == null)
+                ToggleMotion();
+
             bool tracked = tracking != null && tracking.Apply(ref yaw, ref pitch, maxPitchAngle);
             if (Touchscreen.current != null)
                 HandleTouchCamera(Touchscreen.current, tracked);
