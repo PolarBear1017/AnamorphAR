@@ -279,7 +279,7 @@ li_talk_4,太感謝了！這張夜景照片是非常關鍵的線索。,Thank you
 case_loc_done_toast,本區調查完成！已解鎖下一個地點,Area investigation complete! Next location unlocked,Điều tra khu vực xong! Đã mở địa điểm tiếp theo
 motion_enable,啟用體感,Motion on,Bật cảm biến
 motion_disable,關閉體感,Motion off,Tắt cảm biến
-motion_wait,定位中・取消,Cancel AR,Hủy định vị
+motion_wait,啟動中・取消,Cancel motion,Hủy cảm biến
 motion_retry,重試體感,Retry AR,Thử lại
 motion_reset,重設視角,Reset view,Đặt lại góc
 puzzle_back_scene,返回現場,Back to scene,Quay lại hiện trường
