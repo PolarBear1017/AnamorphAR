@@ -14,7 +14,9 @@ public sealed class PhoneTracking
     private HandheldARInputDevice device;
     private Vector3 previousPosition;
     private Quaternion roomToGame;
-    private float pitchOffset;
+    private float previousHeading;
+    private float initialTilt;
+    private float initialPitch;
     private AttitudeSensor sensor;
     private bool ownsSensor;
     private double sensorTimeAtStart;
@@ -129,7 +131,7 @@ public sealed class PhoneTracking
         return PoseSource.None;
     }
 
-    public bool Apply(ref float yaw, ref float pitch, float maxPitch)
+    public bool Apply(ref float yaw, ref float pitch, float maxPitch, float moveScale, float lookScale)
     {
         if (!Active)
             return false;
@@ -162,7 +164,9 @@ public sealed class PhoneTracking
         if (next != source)
         {
             roomToGame = Quaternion.Euler(0f, yaw - heading, 0f);
-            pitchOffset = pitch - tilt;
+            previousHeading = heading;
+            initialTilt = tilt;
+            initialPitch = pitch;
             previousPosition = position;
             source = next;
         }
@@ -170,13 +174,17 @@ public sealed class PhoneTracking
         // 累加實體位移，保留左手觸控走位及雙指調整的高度。
         if (source == PoseSource.AR)
         {
-            camera.position += roomToGame * (position - previousPosition);
+            camera.position += roomToGame * (position - previousPosition) * moveScale;
             previousPosition = position;
         }
-        Vector3 direction = roomToGame * forward;
-        if (direction.x * direction.x + direction.z * direction.z > 0.0001f)
-            yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
-        pitch = Mathf.Clamp(tilt + pitchOffset, -maxPitch, maxPitch);
+        // 只放大轉動量，跨過 ±180 度時取最短角差，避免鏡頭跳轉。
+        if (forward.x * forward.x + forward.z * forward.z > 0.0001f)
+        {
+            yaw += Mathf.DeltaAngle(previousHeading, heading) * lookScale;
+            previousHeading = heading;
+        }
+        // 以校正姿勢為基準，碰到俯仰上限後仍能回到原視角。
+        pitch = Mathf.Clamp(initialPitch + (tilt - initialTilt) * lookScale, -maxPitch, maxPitch);
         camera.rotation = Quaternion.Euler(pitch, yaw, 0f);
         return true;
     }

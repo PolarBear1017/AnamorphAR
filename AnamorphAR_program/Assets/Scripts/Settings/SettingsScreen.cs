@@ -36,7 +36,10 @@ public sealed class SettingsScreen : MonoBehaviour
     public TMP_Text musicValue;
     public Slider sfx;
     public TMP_Text sfxValue;
-    public Slider sensitivity;
+
+    [Header("操作")]
+    public Slider moveSensitivity;
+    public Slider lookSensitivity;
 
     private void Awake()
     {
@@ -62,7 +65,8 @@ public sealed class SettingsScreen : MonoBehaviour
 
         if (music != null) music.SetValueWithoutNotify(GameSettings.MusicVolume);
         if (sfx != null) sfx.SetValueWithoutNotify(GameSettings.SfxVolume);
-        if (sensitivity != null) sensitivity.SetValueWithoutNotify(GameSettings.Sensitivity);
+        if (moveSensitivity != null) moveSensitivity.SetValueWithoutNotify(GameSettings.MoveSensitivity);
+        if (lookSensitivity != null) lookSensitivity.SetValueWithoutNotify(GameSettings.LookSensitivity);
         RefreshValues();
         RefreshChoices();
     }
@@ -95,9 +99,14 @@ public sealed class SettingsScreen : MonoBehaviour
         RefreshValues();
     }
 
-    public void OnSensitivityChanged(float value)
+    public void OnMoveSensitivityChanged(float value)
     {
-        GameSettings.Sensitivity = Mathf.RoundToInt(value);
+        GameSettings.MoveSensitivity = Mathf.RoundToInt(value);
+    }
+
+    public void OnLookSensitivityChanged(float value)
+    {
+        GameSettings.LookSensitivity = Mathf.RoundToInt(value);
     }
 
     // ---------- Hiển thị ----------

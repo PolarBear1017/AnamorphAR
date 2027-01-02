@@ -1275,13 +1275,9 @@ public static partial class AnamorphARUIFlowBuilder
         screen.sfxValue = AddValueRow(sound, "Sfx Row", K("sfx"), "80%");
         screen.sfx = BuildThemedSlider(sound, 0, 100, wholeNumbers: true);
         UnityEventTools.AddPersistentListener(screen.sfx.onValueChanged, screen.OnSfxChanged);
-        AddValueRow(sound, "Sensitivity Row", K("sens"), string.Empty);
-        screen.sensitivity = BuildThemedSlider(sound, 1, 5, wholeNumbers: true);
-        UnityEventTools.AddPersistentListener(screen.sensitivity.onValueChanged, screen.OnSensitivityChanged);
-        RectTransform sensLabels = AddFixedRow(sound, "Sensitivity Labels", 16);
-        AddEdgeLabel(sensLabels, K("slow"), TextAlignmentOptions.MidlineLeft);
-        AddEdgeLabel(sensLabels, K("normal"), TextAlignmentOptions.Midline);
-        AddEdgeLabel(sensLabels, K("fast"), TextAlignmentOptions.MidlineRight);
+
+        screen.moveSensitivity = AddSensitivitySlider(sound, "Sensitivity", "sens", screen.OnMoveSensitivityChanged);
+        screen.lookSensitivity = AddSensitivitySlider(sound, "Look Sensitivity", "look_sens", screen.OnLookSensitivityChanged);
 
         // Phần D: thư uỷ thác (mở lại email) + debug vụ án.
         AddCaseSettings(column, flow);
@@ -1472,6 +1468,19 @@ public static partial class AnamorphARUIFlowBuilder
     }
 
     /// <summary>Thanh trượt theo theme: rãnh Pale, phần đã kéo Accent, núm Card viền Accent.</summary>
+    private static Slider AddSensitivitySlider(Transform parent, string name, string key,
+        UnityEngine.Events.UnityAction<float> onChanged)
+    {
+        AddValueRow(parent, name + " Row", K(key), string.Empty);
+        Slider slider = BuildThemedSlider(parent, 1, 5, wholeNumbers: true);
+        UnityEventTools.AddPersistentListener(slider.onValueChanged, onChanged);
+        RectTransform labels = AddFixedRow(parent, name + " Labels", 16);
+        AddEdgeLabel(labels, K("slow"), TextAlignmentOptions.MidlineLeft);
+        AddEdgeLabel(labels, K("normal"), TextAlignmentOptions.Midline);
+        AddEdgeLabel(labels, K("fast"), TextAlignmentOptions.MidlineRight);
+        return slider;
+    }
+
     private static Slider BuildThemedSlider(Transform parent, float min, float max, bool wholeNumbers)
     {
         var go = new GameObject("Slider", typeof(RectTransform), typeof(Slider), typeof(LayoutElement));

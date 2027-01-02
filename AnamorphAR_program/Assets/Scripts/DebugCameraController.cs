@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// </summary>
 public class DebugCameraController : MonoBehaviour
 {
-    // 對應 GameSettings.Sensitivity 1 ~ 5 段的靈敏度倍率（3 為標準 1.0x）
+    // 對應 走位與視角各自的 1 ~ 5 段的靈敏度倍率（3 為標準 1.0x）
     private static readonly float[] SensitivityMultipliers = { 0.5f, 0.75f, 1.0f, 1.35f, 1.75f };
 
     [Header("移動設定")]
@@ -31,8 +31,15 @@ public class DebugCameraController : MonoBehaviour
     [Tooltip("上下俯仰角的最大限制（度），避免視角翻轉。")]
     [SerializeField] private float maxPitchAngle = 85f;
 
+    [Header("手機體感（設定第 3 段的基準倍率）")]
+    [Tooltip("手機每移動 1 公尺，遊戲鏡頭移動的 Unity 單位數。")]
+    [SerializeField, Min(0f)] private float motionMoveScale = 3f;
+
+    [Tooltip("手機每轉動 1 度，遊戲鏡頭水平或上下轉動的度數。")]
+    [SerializeField, Min(0f)] private float motionLookScale = 1.6f;
+
     [Header("設定與 UI 連動")]
-    [Tooltip("勾選後會自動讀取設定頁 GameSettings.Sensitivity（1~5）調整轉動與移動靈敏度。")]
+    [Tooltip("勾選後會自動讀取設定頁的走位與視角靈敏度（1~5）調整轉動與移動靈敏度。")]
     [SerializeField] private bool syncWithGameSettings = true;
 
     [Tooltip("選填；綁定後於暫停選單或首次教學開啟（Paused == true）時凍結攝影機操作。")]
@@ -46,7 +53,8 @@ public class DebugCameraController : MonoBehaviour
     private readonly List<RaycastResult> touchHits = new();
     private float yaw;
     private float pitch;
-    private float sensitivityScale = 1f;
+    private float moveScale = 1f;
+    private float lookScale = 1f;
 
     private PhoneTracking tracking;
     private Pose initialView;
@@ -152,7 +160,8 @@ public class DebugCameraController : MonoBehaviour
             if (tracking == null)
                 ToggleMotion();
 
-            bool tracked = tracking != null && tracking.Apply(ref yaw, ref pitch, maxPitchAngle);
+            bool tracked = tracking != null && tracking.Apply(ref yaw, ref pitch, maxPitchAngle,
+                motionMoveScale * moveScale, motionLookScale * lookScale);
             if (Touchscreen.current != null)
                 HandleTouchCamera(Touchscreen.current, tracked);
             return;
@@ -165,14 +174,8 @@ public class DebugCameraController : MonoBehaviour
 
     private void RefreshSensitivity()
     {
-        if (!syncWithGameSettings)
-        {
-            sensitivityScale = 1f;
-            return;
-        }
-
-        int index = Mathf.Clamp(GameSettings.Sensitivity - 1, 0, SensitivityMultipliers.Length - 1);
-        sensitivityScale = SensitivityMultipliers[index];
+        moveScale = syncWithGameSettings ? SensitivityMultipliers[GameSettings.MoveSensitivity - 1] : 1f;
+        lookScale = syncWithGameSettings ? SensitivityMultipliers[GameSettings.LookSensitivity - 1] : 1f;
     }
 
     private void HandleLookRotation()
@@ -189,7 +192,7 @@ public class DebugCameraController : MonoBehaviour
 
     private void RotateLook(Vector2 delta)
     {
-        float effectiveSensitivity = lookSensitivity * sensitivityScale;
+        float effectiveSensitivity = lookSensitivity * lookScale;
         yaw += delta.x * effectiveSensitivity;
         pitch = Mathf.Clamp(pitch - delta.y * effectiveSensitivity, -maxPitchAngle, maxPitchAngle);
 
@@ -309,7 +312,7 @@ public class DebugCameraController : MonoBehaviour
             return;
         }
 
-        float currentSpeed = moveSpeed * speedMultiplier * sensitivityScale;
+        float currentSpeed = moveSpeed * speedMultiplier * moveScale;
 
         // 限制單幀最大時間步長，避免 Unity 編輯器卡頓掉幀時一次移動過大距離而錯過最佳視角
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
